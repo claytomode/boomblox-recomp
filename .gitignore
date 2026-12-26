@@ -1,0 +1,16 @@
+# Game files are never committed: users supply their own disc dump
+orig/*
+!orig/README.md
+*.iso
+*.rvz
+*.wbfs
+*.7z
+*.dol
+*.rel
+*.elf
+
+# Build output
+/target/
+/build/
+/generated/
+.DS_Store
