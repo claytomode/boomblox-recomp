@@ -6,7 +6,7 @@ at the target, hold left click (A), pull the mouse down to charge, release.
 | Pull | Strength | Grade |
 |---|---|---|
 | none (plain click) | 20% | light |
-| about 40 pt | 26.5% | medium |
+| about 20 pt | 26.5% | medium |
 | about 75 pt | 43.5% | heavy |
 | about 155 pt | 70% | perfect |
 | 250 pt or more | 100% | perfect |
