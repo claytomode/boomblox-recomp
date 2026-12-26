@@ -14,3 +14,6 @@ orig/*
 /build/
 /generated/
 .DS_Store
+
+# Fetched toolchains (recreated by tools/setup.sh)
+/third_party/
