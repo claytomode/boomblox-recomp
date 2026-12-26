@@ -48,6 +48,18 @@ Releasing the click plays a short emulated shake while A is still held, which is
 game detects a throw. Throws currently always have the same strength; variable power is
 planned (see Status).
 
+## Display
+
+- **Widescreen:** Boom Blox renders native 16:9; the emulated console is set to
+  widescreen by default.
+- **Resolution:** rendered at 3x the Wii's resolution (about 1080p) by default.
+  Change `resolution=` in `runtime/user/config.ini` (created on first run) to
+  `1280x720`, `1920x1080`, `2560x1440`, `3840x2160`, `5120x2880` or `7680x4320`.
+- **Renderer:** Vulkan through MoltenVK on macOS (steady 60 FPS). Override with
+  `GRAPHICS=OGL tools/run.sh` or `GRAPHICS=Metal tools/run.sh`.
+- **Frame rate:** capped at 60, the game's own rate. Going higher needs a game
+  patch; see the status list.
+
 ## Status
 
 - [x] Disc extraction
@@ -57,7 +69,9 @@ planned (see Status).
 - [x] Throwing works with mouse release (fixed strength)
 - [ ] Variable throw power: mouse drag mod, motion-controller profile
 - [ ] One level playable
-- [ ] Resolution, frame rate and mouse-control improvements
+- [x] Widescreen (native) and HD rendering
+- [ ] Above 60 FPS (needs a patch to the game loop; being investigated)
+- [ ] Pull-back throw with a strength meter (mod; being designed)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
