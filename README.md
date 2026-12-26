@@ -71,7 +71,8 @@ X11 (Linux); only macOS has been played so far.
 - [x] Boots to the title screen, no interpreter fallback
 - [x] Full speed: steady 60 FPS on macOS with Vulkan (MoltenVK); OpenGL drops to 30-45
 - [x] Throwing with the mouse, with pull-back strength (mod)
-- [ ] One level playable
+- [x] Playable: the throwing tutorial and the first real levels played through on macOS
+- [ ] Every tool checked with mouse and keyboard (in progress)
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Strength meter for the pull-back throw, in the game's font and colors
@@ -83,7 +84,7 @@ X11 (Linux); only macOS has been played so far.
 - `mods/`: mods built and installed by `tools/run.sh`
 - `tools/`: setup and run scripts
 - `runtime/user/`: runner configuration (controller bindings, settings)
-- `mods/`: mods and patches
+- `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
 - `docs/`: notes on the engine, file formats and progress
 - `third_party/`: fetched toolchain (git-ignored)
 
