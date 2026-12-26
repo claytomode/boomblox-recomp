@@ -72,7 +72,8 @@ X11 (Linux); only macOS has been played so far.
 - [x] Full speed: steady 60 FPS on macOS with Vulkan (MoltenVK); OpenGL drops to 30-45
 - [x] Throwing with the mouse, with pull-back strength (mod)
 - [x] Playable: the throwing tutorial and the first real levels played through on macOS
-- [ ] Every tool checked with mouse and keyboard (in progress)
+- [x] Tools checked with mouse and keyboard: ball throw, camera, hose, grab, build and the
+  Six Shooter work; laser, ghost gun and color wheel not reached yet (see `docs/tools-status.md`)
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Strength meter for the pull-back throw, in the game's font and colors
