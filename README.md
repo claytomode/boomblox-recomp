@@ -35,7 +35,7 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 | Action | Input |
 |---|---|
 | Point | Mouse |
-| Throw | Hold left click to lock the target, release to throw |
+| Throw | Point at the target, hold left click, pull the mouse down to charge, release |
 | A (select, grab) | Left click or Z |
 | B | Right click or X |
 | A + B (title screen) | Left and right click, or Z + X |
@@ -44,9 +44,11 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 | − / + / Home | Q / E / Return |
 | 1 / 2 | 1 / 2 |
 
-Releasing the click plays a short emulated shake while A is still held, which is how the
-game detects a throw. Throws currently always have the same strength; variable power is
-planned (see Status).
+Throw strength comes from the `pullback-throw` mod (`mods/pullback-throw/`), which
+`tools/run.sh` builds and installs. A plain click and release is a light throw; pulling the
+mouse about 250 points down before releasing is full power. The game grades throws as
+light, medium, heavy or perfect from that strength. There is no on-screen meter yet. The
+mod reads the mouse through macOS APIs, so it currently builds on macOS only.
 
 ## Display
 
@@ -66,17 +68,17 @@ planned (see Status).
 - [x] Full DOL translated to C (1.39M instructions, none unknown)
 - [x] Boots to the title screen, no interpreter fallback
 - [x] Full speed: steady 60 FPS on macOS with Vulkan (MoltenVK); OpenGL drops to 30-45
-- [x] Throwing works with mouse release (fixed strength)
-- [ ] Variable throw power: mouse drag mod, motion-controller profile
+- [x] Throwing with the mouse, with pull-back strength (mod)
 - [ ] One level playable
 - [x] Widescreen (native) and HD rendering
-- [ ] Above 60 FPS (needs a patch to the game loop; being investigated)
-- [ ] Pull-back throw with a strength meter (mod; being designed)
+- [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
+- [ ] Strength meter for the pull-back throw (needs an overlay hook in the runtime)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
 
 - `orig/`: your disc extraction (git-ignored)
+- `mods/`: mods built and installed by `tools/run.sh`
 - `tools/`: setup and run scripts
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `mods/`: mods and patches

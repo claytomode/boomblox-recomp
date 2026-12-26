@@ -30,6 +30,7 @@ fi
 # Call moderngekko-port directly rather than `make run`: make reconfigures
 # the toolchain builds on every launch, which breaks when newly installed
 # Homebrew libraries change what CMake detects. Rebuild with tools/setup.sh.
+"$ROOT/tools/build-mods.sh"
 cd "$TEMPLATE"
 exec lib/ModernGekko/build/moderngekko-port run extracted/BoomBlox \
     --backend "${BACKEND:-c}" --toolchain auto --output build/modules -- \

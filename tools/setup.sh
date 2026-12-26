@@ -53,6 +53,7 @@ for p in "$ROOT"/patches/moderngekko-*.patch; do
 done
 
 make -C "$TEMPLATE" tools
+"$ROOT/tools/build-mods.sh"
 
 # The template looks for games under extracted/<slug>/; point it at ours.
 mkdir -p "$TEMPLATE/extracted"
