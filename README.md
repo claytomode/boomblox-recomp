@@ -59,3 +59,7 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 - `mods/`: mods and patches
 - `docs/`: notes on the engine, file formats and progress
 - `third_party/`: fetched toolchain (git-ignored)
+
+## License
+
+GPL-3.0, see `LICENSE`. Boom Blox is a trademark of its owners; this project is not affiliated with them.
