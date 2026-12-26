@@ -31,22 +31,29 @@ tools/run.sh                                # recompile (cached) and play
 
 Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 
-| Wii Remote | Key |
+| Action | Input |
 |---|---|
-| Pointer | Mouse |
-| A (grab) | Left click or Z |
-| B (throw / fire) | Right click or X |
-| Swing forward | Space |
-| Shake | Shift |
+| Point | Mouse |
+| Throw | Hold left click to lock the target, release to throw |
+| A (select, grab) | Left click or Z |
+| B | Right click or X |
+| A + B (title screen) | Left and right click, or Z + X |
+| Shake / swing | Shift / Space |
 | D-pad | Arrow keys |
 | − / + / Home | Q / E / Return |
 | 1 / 2 | 1 / 2 |
+
+Releasing the click plays a short emulated shake while A is still held, which is how the
+game detects a throw. Throws currently always have the same strength; variable power is
+planned (see Status).
 
 ## Status
 
 - [x] Disc extraction
 - [x] Full DOL translated to C (1.39M instructions, none unknown)
 - [x] Boots to the title screen (58 FPS on macOS with OpenGL, no interpreter fallback)
+- [x] Throwing works with mouse release (fixed strength)
+- [ ] Variable throw power: mouse drag mod, motion-controller profile
 - [ ] One level playable
 - [ ] Resolution, frame rate and mouse-control improvements
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
