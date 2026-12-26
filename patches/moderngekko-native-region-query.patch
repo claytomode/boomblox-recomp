@@ -1,13 +1,13 @@
 diff --git a/GXRuntime/src/core/cpu.c b/GXRuntime/src/core/cpu.c
-index 345b960..530e5c5 100644
+index 345b960..e918044 100644
 --- a/GXRuntime/src/core/cpu.c
 +++ b/GXRuntime/src/core/cpu.c
-@@ -141,6 +141,32 @@ bool ppc_host_call(CPUState* cpu, u32 address) {
+@@ -141,6 +141,36 @@ bool ppc_host_call(CPUState* cpu, u32 address) {
      return cpu->host_call ? cpu->host_call(cpu, address) : false;
  }
  
 +/* Called by DolRecomp's LLVM backend before entering a native region, so a
-+   host with interception hooks can veto it. Mirrors DolRecomp's cpu.c; the
++   host with interception hooks can veto it. Based on DolRecomp's cpu.c; the
 +   C backend never calls it, which is why this runtime lacked it. */
 +#ifndef PPC_HOST_CALL_NATIVE_REGION_QUERY
 +#define PPC_HOST_CALL_NATIVE_REGION_QUERY 0xFFFFFFFCu
@@ -29,7 +29,11 @@ index 345b960..530e5c5 100644
 +    cpu->external_addr = saved_addr;
 +    cpu->external_value = saved_value;
 +    cpu->external_rid = saved_rid;
-+    return handled && !blocked;
++    /* This runtime's host_call does not implement the query protocol, so an
++       unhandled query means "no interception here": allow native entry.
++       (DolRecomp's own runtime treats unhandled as blocked, which here made
++       every native region exit immediately.) */
++    return handled ? !blocked : true;
 +}
 +
  void ppc_system_call_exception(CPUState* cpu, u32 cia) {

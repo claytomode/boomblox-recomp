@@ -10,4 +10,11 @@ Fixes to upstream code that `tools/setup.sh` applies after fetching it.
   `ppc_native_region_available`, which ModernGekko's runtime CPU helpers
   (`GXRuntime/src/core/cpu.c`) do not define, so LLVM modules fail to link.
   Adds it, mirroring DolRecomp's implementation. The two `CPUState` layouts
-  were checked to match field for field.
+  were checked to match field for field. ModernGekko's host_call does not
+  implement the query, so an unhandled query allows native entry.
+
+Status: with both patches the LLVM module builds and links, but it crashes
+shortly after boot (`Oversized range in GetPointerForRange`). The C backend
+is the supported path. Benchmarks show the C build runs the CPU side at 1.6x
+to 2.7x real time with rendering disabled, so frame rate is bound by
+rendering, not the recompiled code.
