@@ -1,0 +1,24 @@
+diff --git a/Source/Core/InputCommon/ControllerInterface/Touch/InputOverrider.cpp b/Source/Core/InputCommon/ControllerInterface/Touch/InputOverrider.cpp
+index 9ddbaff..197b405 100644
+--- a/Source/Core/InputCommon/ControllerInterface/Touch/InputOverrider.cpp
++++ b/Source/Core/InputCommon/ControllerInterface/Touch/InputOverrider.cpp
+@@ -5,6 +5,7 @@
+ #include "InputCommon/ControllerInterface/Touch/InputOverrider.h"
+ 
+ #include <array>
++#include <cmath>
+ #include <map>
+ #include <optional>
+ #include <string>
+@@ -158,7 +159,10 @@ ControllerEmu::InputOverrideFunction GetInputOverrideFunction(const ControlsMap&
+ 
+     const ControlID control = it->second;
+     InputState& input_state = state_array[control];
+-    if (input_state.normal_state != controller_state)
++    // A hidden cursor reports NaN, which never equals itself; without this
++    // check an unfocused window would cancel every override each frame.
++    const bool both_nan = std::isnan(input_state.normal_state) && std::isnan(controller_state);
++    if (input_state.normal_state != controller_state && !both_nan)
+     {
+       input_state.normal_state = controller_state;
+       input_state.overriding = false;

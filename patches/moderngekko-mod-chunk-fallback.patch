@@ -1,0 +1,19 @@
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
+index e3581cc..523e72a 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
+@@ -336,7 +336,13 @@ void StaticRecompCore::LoadModule()
+   if (m_module_source.host_call_range_contains)
+   {
+     for (u32 i = 0; i < desc->num_chunk_ranges; ++i)
+-      ChunkContainsHostCall(i);
++    {
++      // Inside a chunk, calls compile to direct jumps that never reach the
++      // host-call check, so a mod patch or hook there would be skipped. Run
++      // such chunks on the fallback path, which checks every instruction.
++      if (ChunkContainsHostCall(i))
++        m_forced_fallback_ranges.push_back({desc->chunk_ranges[i].start, desc->chunk_ranges[i].end});
++    }
+   }
+ 
+   std::fprintf(stderr, "[staticrecomp] module loaded: %s entry=0x%08X\n", path.c_str(),
