@@ -52,6 +52,22 @@ static cursor_point g_anchor; /* cursor at the press, in screen points */
 static double g_pull = 0;     /* accumulated downward pull, in points */
 static double g_pct = PCT_MIN;
 static uint32_t g_tool = 0;   /* the throw tool, for the grade log */
+static int g_served = 0;      /* the game asked for the strength: it fired */
+
+/* The tool's controller is at tool+0x44 -> +0x8 -> +0xC; its held Wii
+ * Remote buttons are a u16 at +0x54 (WPAD bits: B 0x0400, A 0x0800).
+ * Pressing B while charging makes the game drop the throw on release. */
+#define WPAD_BUTTON_B 0x0400u
+
+static int b_held(CPUState* state, uint32_t tool)
+{
+    uint32_t p = (uint32_t)moderngekko_mod_read(state, tool + 0x44u, 4);
+    if (p)
+        p = (uint32_t)moderngekko_mod_read(state, p + 0x8u, 4);
+    if (p)
+        p = (uint32_t)moderngekko_mod_read(state, p + 0xCu, 4);
+    return p && (moderngekko_mod_read(state, p + 0x54u, 2) & WPAD_BUTTON_B);
+}
 
 static cursor_point cursor(void)
 {
@@ -124,8 +140,18 @@ static void on_press(CPUState* state)
 
 static void on_held(CPUState* state)
 {
-    (void)state;
-    if (g_active) {
+    if (!g_active)
+        return;
+    uint32_t tool = moderngekko_mod_arg_u32(state, 0);
+    if (b_held(state, tool)) {
+        /* B pressed while charging: the game will not throw. */
+        g_active = 0;
+        meter_cancel();
+        if (g_log)
+            fprintf(stderr, "[pullback] cancelled with B\n");
+        return;
+    }
+    {
         track_pull();
         g_pct = pull_to_pct(g_pull);
         meter_charge(g_pct);
@@ -148,18 +174,26 @@ static void on_release(CPUState* state)
         track_pull();
         g_pct = pull_to_pct(g_pull);
         g_latched = 1;
-        meter_release(g_pct, -1);
+        g_served = 0;
     }
     g_active = 0;
     if (g_log)
         fprintf(stderr, "[pullback] release pct=%.3f\n", g_pct);
 }
 
-/* Return hook: log the grade the game gave the throw, 0 light .. 3 perfect. */
+/* Return hook: show the grade the game gave the throw (0 light .. 3
+ * perfect), or drop the meter if the game never asked for the strength,
+ * which means it did not throw (cancelled with B, or blocked by the game). */
 static void on_release_return(CPUState* state)
 {
     if (!g_latched || !g_tool)
         return;
+    if (!g_served) {
+        meter_cancel();
+        if (g_log)
+            fprintf(stderr, "[pullback] no throw\n");
+        return;
+    }
     int grade = (int)moderngekko_mod_read(state, g_tool + 0x2FCu, 4);
     meter_release(g_pct, grade);
     if (g_log)
@@ -171,6 +205,7 @@ static void on_release_return(CPUState* state)
 static void get_percent(CPUState* state)
 {
     if (g_latched) {
+        g_served = 1;
         return_f32(state, g_pct);
         return;
     }

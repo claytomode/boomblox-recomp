@@ -28,6 +28,15 @@ the player's disc (`bbfont.c`, see `docs/fonts.md`). Set `BOOMBLOX_LANG` to
 `fr-us` or `es-us` for French or Spanish labels. Drawing uses the runtime's
 overlay API (`patches/*mod-overlay*.patch`).
 
+## Cancelling
+
+Press B (right click or X) while charging and the game drops the throw: no
+ball is thrown when you let go. That is the game's own behavior; the mod
+watches the Wii Remote's B button (a u16 at `+0x54` in the tool's controller
+object, reached through `tool+0x44 -> +0x8 -> +0xC`) and hides the meter at
+once. As a backstop, if the game never asks for the strength on release, the
+mod treats it as no throw and shows no grade.
+
 ## How it works
 
 See `docs/throw-mod-design.md`. In short, for RBKE69 revision 0:

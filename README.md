@@ -36,6 +36,7 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 |---|---|
 | Point | Mouse |
 | Throw | Point at the target, hold left click, pull the mouse down to charge, release |
+| Cancel a throw | Right click (or X) while charging |
 | A (select, grab) | Left click or Z |
 | B | Right click or X |
 | A + B (title screen) | Left and right click, or Z + X |
