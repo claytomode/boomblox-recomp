@@ -17,3 +17,9 @@ orig/*
 
 # Fetched toolchains (recreated by tools/setup.sh)
 /third_party/
+
+# Local logs and screenshots
+/runtime/user/*
+!/runtime/user/Config/
+/runtime/user/Config/*
+!/runtime/user/Config/WiimoteNew.ini
