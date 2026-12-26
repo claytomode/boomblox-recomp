@@ -1,0 +1,15 @@
+diff --git a/src/backend/llvm/fp_fixups.cpp b/src/backend/llvm/fp_fixups.cpp
+index 4376667..3a38e3a 100644
+--- a/src/backend/llvm/fp_fixups.cpp
++++ b/src/backend/llvm/fp_fixups.cpp
+@@ -18,7 +18,9 @@ static void markColdFixup(Function *function) {
+   function->addFnAttr(Attribute::NoInline);
+   function->addFnAttr(Attribute::NoUnwind);
+   function->addFnAttr(Attribute::WillReturn);
+-  function->setSection(".text.unlikely." + function->getName().str());
++  // No explicit section: ".text.unlikely.*" is an ELF name that LLVM rejects
++  // for Mach-O (macOS) and COFF. The Cold attribute already moves these
++  // helpers out of line on every object format.
+ }
+ 
+ Function *getPairNaNFixup(Module &module, Type *pairType) {

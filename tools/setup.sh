@@ -33,6 +33,25 @@ if [ ! -d "$TEMPLATE" ]; then
     git clone --depth 1 https://github.com/ExpansionPak/ModernGekko-Template "$TEMPLATE"
 fi
 git -C "$TEMPLATE" submodule update --init --recursive --depth 1
+
+# Local fixes to upstream code, applied to both DolRecomp copies (the
+# template's own and the one ModernGekko vendors). Skipped if already applied.
+for dir in "$TEMPLATE/lib/DolRecomp" "$TEMPLATE/lib/ModernGekko/vendor/dolphin/DolRecomp"; do
+    for p in "$ROOT"/patches/dolrecomp-*.patch; do
+        if patch -p1 --forward --dry-run --silent -d "$dir" < "$p" >/dev/null 2>&1; then
+            patch -p1 --forward --silent -d "$dir" < "$p"
+        fi
+    done
+done
+
+# ModernGekko's runtime (vendor/dolphin) patches.
+for p in "$ROOT"/patches/moderngekko-*.patch; do
+    dir="$TEMPLATE/lib/ModernGekko/vendor/dolphin"
+    if patch -p1 --forward --dry-run --silent -d "$dir" < "$p" >/dev/null 2>&1; then
+        patch -p1 --forward --silent -d "$dir" < "$p"
+    fi
+done
+
 make -C "$TEMPLATE" tools
 
 # The template looks for games under extracted/<slug>/; point it at ours.
