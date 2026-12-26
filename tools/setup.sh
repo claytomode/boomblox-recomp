@@ -60,7 +60,15 @@ for p in "$ROOT"/patches/runner-*.patch; do
     fi
 done
 
-make -C "$TEMPLATE" tools
+# Build Dolphin with its bundled libraries. Through pkg-config it would pick
+# up Homebrew's lz4 and zstd (installed with llvm), link the runner against
+# them, and fail to reconfigure ("The selection for lz4 changed") whenever
+# they are installed or removed later. A build configured that way is reset.
+MG_CACHE="$TEMPLATE/lib/ModernGekko/build/CMakeCache.txt"
+if grep -Eqs '^(lz4|ZSTD)_TYPE:INTERNAL=System' "$MG_CACHE"; then
+    rm "$MG_CACHE"
+fi
+PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR=/var/empty make -C "$TEMPLATE" tools
 "$ROOT/tools/build-mods.sh"
 
 # The template looks for games under extracted/<slug>/; point it at ours.
