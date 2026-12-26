@@ -56,7 +56,8 @@ Environment variables read when the game starts:
   press and release throws, and fixed strengths 0.2, 0.3, 0.5 and 0.85 were
   graded light, medium, heavy and perfect.
 - The meter and label were checked in window captures at several strengths.
-- The mouse pull itself has not been tested in play yet.
+- Played on macOS: the mouse pull, the meter and the cursor hold work as
+  intended.
 - macOS only (reads the cursor with `CGEventGetLocation`).
-- Pulling down also moves the pointer. Throws with a locked target are not
-  affected; a throw without a lock aims where the pointer is at release.
+- While charging, the cursor is held at the press point and the movement is
+  added to the pull, so the pointer stays on the target.
