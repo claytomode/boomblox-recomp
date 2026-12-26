@@ -53,6 +53,7 @@ does. The profile in `runtime/user/Config/WiimoteNew.ini` does this:
 - Hold left click: A held, target locks.
 - Release: a 0.5 s shake starts and A stays held for another 0.3 s, so A is
   released mid-motion.
-- Power: the shake is scaled by how far the mouse was dragged down while held
-  (slingshot style), from 15% for a plain click to 100% at a quarter of the
-  window height. Dolphin's shake size is proportional to its input value.
+- Strength is fixed. Scaling the shake by mouse drag was tried and reverted:
+  a smaller shake does not give a weaker throw but no throw at all, because
+  the game's thresholds act as a cliff. See `throw-mod-design.md` for the
+  analysis and the mod that sets strength directly instead.
