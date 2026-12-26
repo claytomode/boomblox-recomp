@@ -25,5 +25,10 @@ else
     GRAPHICS="${GRAPHICS:-Vulkan}"
 fi
 
-make -C "$TEMPLATE" run GAME=BoomBlox BACKEND="${BACKEND:-c}" \
-    RUN_ARGS="--user-dir $ROOT/runtime/user --graphics $GRAPHICS $*"
+# Call moderngekko-port directly rather than `make run`: make reconfigures
+# the toolchain builds on every launch, which breaks when newly installed
+# Homebrew libraries change what CMake detects. Rebuild with tools/setup.sh.
+cd "$TEMPLATE"
+exec lib/ModernGekko/build/moderngekko-port run extracted/BoomBlox \
+    --backend "${BACKEND:-c}" --toolchain auto --output build/modules -- \
+    --user-dir "$ROOT/runtime/user" --graphics "$GRAPHICS" "$@"
