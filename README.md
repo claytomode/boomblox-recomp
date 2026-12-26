@@ -34,8 +34,8 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 | Wii Remote | Key |
 |---|---|
 | Pointer | Mouse |
-| A (grab) | Left click |
-| B (throw / fire) | Right click |
+| A (grab) | Left click or Z |
+| B (throw / fire) | Right click or X |
 | Swing forward | Space |
 | Shake | Shift |
 | D-pad | Arrow keys |
