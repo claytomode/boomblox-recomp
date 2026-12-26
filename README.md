@@ -46,7 +46,7 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 
 - [x] Disc extraction
 - [x] Full DOL translated to C (1.39M instructions, none unknown)
-- [ ] Boots to the title screen
+- [x] Boots to the title screen (58 FPS on macOS with OpenGL, no interpreter fallback)
 - [ ] One level playable
 - [ ] Resolution, frame rate and mouse-control improvements
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
