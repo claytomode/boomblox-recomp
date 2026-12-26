@@ -1,0 +1,101 @@
+diff --git a/include/moderngekko/mod_abi.h b/include/moderngekko/mod_abi.h
+index c0f16c1..3a52db1 100644
+--- a/include/moderngekko/mod_abi.h
++++ b/include/moderngekko/mod_abi.h
+@@ -10,7 +10,7 @@ extern "C" {
+ #endif
+ 
+ #define MODERNGEKKO_MOD_ABI_VERSION 1u
+-#define MODERNGEKKO_MOD_HOST_ABI_VERSION 1u
++#define MODERNGEKKO_MOD_HOST_ABI_VERSION 2u
+ #define MODERNGEKKO_GET_MOD_SYMBOL "moderngekko_get_mod"
+ 
+ #if defined(_WIN32)
+@@ -87,6 +87,35 @@ typedef struct ModernGekkoModCallback
+     ModernGekkoModFunction function;
+ } ModernGekkoModCallback;
+ 
++/* Drawing over the game image (host ABI 2+). Colors are 0xAABBGGRR. */
++typedef struct ModernGekkoOverlayFrame
++{
++    /* The game image on the backbuffer, in pixels. */
++    float x, y, width, height;
++} ModernGekkoOverlayFrame;
++
++typedef void (*ModernGekkoOverlayDrawFn)(void* user_data,
++                                         const ModernGekkoOverlayFrame* frame);
++
++typedef struct ModernGekkoOverlayApi
++{
++    uint32_t version;
++    /* Any thread. Copies the pixels. Returns 0 on failure. */
++    uint32_t (*create_texture)(const void* rgba8, uint32_t width,
++                               uint32_t height);
++    /* Any thread. The callback runs on the video thread once per frame;
++     * pass NULL to remove. One callback per user_data. */
++    void (*set_draw_callback)(ModernGekkoOverlayDrawFn callback,
++                              void* user_data);
++    /* Only inside a draw callback. */
++    void (*image)(uint32_t texture, float x0, float y0, float x1, float y1,
++                  float u0, float v0, float u1, float v1, uint32_t color);
++    void (*rect_filled)(float x0, float y0, float x1, float y1,
++                        uint32_t color, float rounding);
++    void (*rect)(float x0, float y0, float x1, float y1, uint32_t color,
++                 float rounding, float thickness);
++} ModernGekkoOverlayApi;
++
+ typedef struct ModernGekkoModHostApi
+ {
+     uint32_t abi_version;
+@@ -96,6 +125,8 @@ typedef struct ModernGekkoModHostApi
+     ModernGekkoModFunction (*find_export)(void* user_data,
+                                           const char* provider_id,
+                                           const char* export_name);
++    /* Host ABI 2+: NULL when the host cannot draw. */
++    const ModernGekkoOverlayApi* overlay;
+ } ModernGekkoModHostApi;
+ 
+ typedef struct ModernGekkoModDesc
+diff --git a/src/runtime/mod_loader.cpp b/src/runtime/mod_loader.cpp
+index 4b2345f..dc5d16c 100644
+--- a/src/runtime/mod_loader.cpp
++++ b/src/runtime/mod_loader.cpp
+@@ -2,6 +2,7 @@
+ 
+ #if defined(MODERNGEKKO_ENABLE_DYNAMIC_MODULES)
+ #include "Common/DynamicLibrary.h"
++#include "VideoCommon/ModOverlay.h"
+ #endif
+ 
+ #include <algorithm>
+@@ -176,11 +177,30 @@ ModSource ModSource::AttachedDescriptor(const ModernGekkoModDesc *descriptor,
+   return source;
+ }
+ 
++namespace {
++static_assert(sizeof(ModernGekkoOverlayFrame) == sizeof(ModOverlay::Frame));
++
++void OverlaySetDrawCallback(ModernGekkoOverlayDrawFn callback, void *user_data) {
++  ModOverlay::SetDrawCallback(
++      reinterpret_cast<ModOverlay::DrawCallback>(callback), user_data);
++}
++
++const ModernGekkoOverlayApi kOverlayApi = {
++    1u,
++    ModOverlay::CreateTexture,
++    OverlaySetDrawCallback,
++    ModOverlay::Image,
++    ModOverlay::RectFilled,
++    ModOverlay::Rect,
++};
++} // namespace
++
+ ModManager::ModManager() : m_impl(std::make_unique<Impl>()) {
+   m_impl->host_api.abi_version = MODERNGEKKO_MOD_HOST_ABI_VERSION;
+   m_impl->host_api.user_data = this;
+   m_impl->host_api.trigger_event = Impl::TriggerEventThunk;
+   m_impl->host_api.find_export = Impl::FindExportThunk;
++  m_impl->host_api.overlay = &kOverlayApi;
+ }
+ 
+ ModManager::~ModManager() { Unload(); }

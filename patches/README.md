@@ -24,6 +24,13 @@ Fixes to upstream code that `tools/setup.sh` applies after fetching it.
   itself the input overrider cancelled automation overrides every frame. Treat
   NaN to NaN as unchanged, so automated tests can drive the pointer in a
   hidden window.
+- `moderngekko-mod-overlay.patch` (Dolphin side) and `runner-mod-overlay-api.patch`
+  (ModernGekko side): a drawing layer for mods. Mods upload RGBA textures and
+  register a callback that runs each frame on the video thread, drawing images
+  and rounded rectangles through Dolphin's ImGui layer over the game image.
+  Exposed as `ModernGekkoModHostApi::overlay` (host ABI version 2). Used by
+  the pull-back throw meter. `runner-*.patch` files apply to
+  `lib/ModernGekko` itself.
 
 Status of the LLVM patches: with both the LLVM module builds and links, but it crashes
 shortly after boot (`Oversized range in GetPointerForRange`). The C backend

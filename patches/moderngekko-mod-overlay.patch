@@ -1,0 +1,220 @@
+diff --git a/Source/Core/VideoCommon/CMakeLists.txt b/Source/Core/VideoCommon/CMakeLists.txt
+index 69a0968..b102872 100644
+--- a/Source/Core/VideoCommon/CMakeLists.txt
++++ b/Source/Core/VideoCommon/CMakeLists.txt
+@@ -123,6 +123,8 @@ add_library(videocommon
+   NetPlayGolfUI.h
+   OnScreenDisplay.cpp
+   OnScreenDisplay.h
++  ModOverlay.cpp
++  ModOverlay.h
+   OnScreenUI.cpp
+   OnScreenUI.h
+   OnScreenUIKeyMap.h
+diff --git a/Source/Core/VideoCommon/ModOverlay.cpp b/Source/Core/VideoCommon/ModOverlay.cpp
+new file mode 100644
+index 0000000..ca83fb7
+--- /dev/null
++++ b/Source/Core/VideoCommon/ModOverlay.cpp
+@@ -0,0 +1,130 @@
++// Copyright 2026 boomblox-recomp contributors
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#include "VideoCommon/ModOverlay.h"
++
++#include <memory>
++#include <mutex>
++#include <utility>
++#include <vector>
++
++#include <imgui.h>
++
++#include "VideoCommon/AbstractGfx.h"
++#include "VideoCommon/AbstractTexture.h"
++#include "VideoCommon/Present.h"
++#include "VideoCommon/TextureConfig.h"
++
++namespace ModOverlay
++{
++namespace
++{
++struct Texture
++{
++  uint32_t width = 0;
++  uint32_t height = 0;
++  std::vector<uint8_t> pixels;
++  std::unique_ptr<AbstractTexture> gpu;
++  bool failed = false;
++};
++
++struct Callback
++{
++  DrawCallback function;
++  void* user_data;
++};
++
++std::mutex s_mutex;
++std::vector<Texture> s_textures;  // id = index + 1
++std::vector<Callback> s_callbacks;
++ImDrawList* s_draw_list = nullptr;
++
++AbstractTexture* GetGPUTexture(uint32_t id)
++{
++  if (id == 0 || id > s_textures.size())
++    return nullptr;
++  Texture& texture = s_textures[id - 1];
++  if (!texture.gpu && !texture.failed && g_gfx)
++  {
++    TextureConfig config(texture.width, texture.height, 1, 1, 1, AbstractTextureFormat::RGBA8, 0,
++                         AbstractTextureType::Texture_2DArray);
++    texture.gpu = g_gfx->CreateTexture(config, "ModOverlay");
++    if (texture.gpu)
++      texture.gpu->Load(0, texture.width, texture.height, texture.width, texture.pixels.data(),
++                        texture.pixels.size());
++    else
++      texture.failed = true;
++  }
++  return texture.gpu.get();
++}
++}  // namespace
++
++uint32_t CreateTexture(const void* rgba8, uint32_t width, uint32_t height)
++{
++  if (!rgba8 || width == 0 || height == 0 || width > 8192 || height > 8192)
++    return 0;
++  std::lock_guard lock(s_mutex);
++  Texture texture;
++  texture.width = width;
++  texture.height = height;
++  const auto* bytes = static_cast<const uint8_t*>(rgba8);
++  texture.pixels.assign(bytes, bytes + static_cast<size_t>(width) * height * 4);
++  s_textures.push_back(std::move(texture));
++  return static_cast<uint32_t>(s_textures.size());
++}
++
++void SetDrawCallback(DrawCallback callback, void* user_data)
++{
++  std::lock_guard lock(s_mutex);
++  std::erase_if(s_callbacks, [user_data](const Callback& c) { return c.user_data == user_data; });
++  if (callback)
++    s_callbacks.push_back({callback, user_data});
++}
++
++void Image(uint32_t texture, float x0, float y0, float x1, float y1, float u0, float v0, float u1,
++           float v1, uint32_t color)
++{
++  if (!s_draw_list)
++    return;
++  AbstractTexture* gpu = GetGPUTexture(texture);
++  if (gpu)
++    s_draw_list->AddImage(*gpu, ImVec2(x0, y0), ImVec2(x1, y1), ImVec2(u0, v0), ImVec2(u1, v1),
++                          color);
++}
++
++void RectFilled(float x0, float y0, float x1, float y1, uint32_t color, float rounding)
++{
++  if (s_draw_list)
++    s_draw_list->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), color, rounding);
++}
++
++void Rect(float x0, float y0, float x1, float y1, uint32_t color, float rounding, float thickness)
++{
++  if (s_draw_list)
++    s_draw_list->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), color, rounding, 0, thickness);
++}
++
++void Draw()
++{
++  std::lock_guard lock(s_mutex);
++  if (s_callbacks.empty() || !g_presenter)
++    return;
++  const auto& rect = g_presenter->GetTargetRectangle();
++  const Frame frame{static_cast<float>(rect.left), static_cast<float>(rect.top),
++                    static_cast<float>(rect.GetWidth()), static_cast<float>(rect.GetHeight())};
++  s_draw_list = ImGui::GetBackgroundDrawList();
++  for (const Callback& callback : s_callbacks)
++    callback.function(callback.user_data, &frame);
++  s_draw_list = nullptr;
++}
++
++void ReleaseGPUTextures()
++{
++  std::lock_guard lock(s_mutex);
++  for (Texture& texture : s_textures)
++  {
++    texture.gpu.reset();
++    texture.failed = false;
++  }
++}
++}  // namespace ModOverlay
+diff --git a/Source/Core/VideoCommon/ModOverlay.h b/Source/Core/VideoCommon/ModOverlay.h
+new file mode 100644
+index 0000000..fe83438
+--- /dev/null
++++ b/Source/Core/VideoCommon/ModOverlay.h
+@@ -0,0 +1,37 @@
++// Copyright 2026 boomblox-recomp contributors
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// A small drawing layer for static-recompilation mods: mods upload RGBA
++// textures and register a callback that draws over the game each frame.
++
++#pragma once
++
++#include <cstdint>
++
++namespace ModOverlay
++{
++struct Frame
++{
++  // The game image on the backbuffer, in pixels.
++  float x, y, width, height;
++};
++
++using DrawCallback = void (*)(void* user_data, const Frame* frame);
++
++// Any thread. Copies the pixels; the GPU texture is created on first draw.
++// Returns 0 on failure.
++uint32_t CreateTexture(const void* rgba8, uint32_t width, uint32_t height);
++// Any thread. Pass nullptr to remove. One callback per user_data.
++void SetDrawCallback(DrawCallback callback, void* user_data);
++
++// Only valid inside a draw callback. Colors are 0xAABBGGRR (ImGui order).
++void Image(uint32_t texture, float x0, float y0, float x1, float y1, float u0, float v0, float u1,
++           float v1, uint32_t color);
++void RectFilled(float x0, float y0, float x1, float y1, uint32_t color, float rounding);
++void Rect(float x0, float y0, float x1, float y1, uint32_t color, float rounding, float thickness);
++
++// Video thread, from OnScreenUI::Finalize.
++void Draw();
++// Video thread, when the GPU backend shuts down.
++void ReleaseGPUTextures();
++}  // namespace ModOverlay
+diff --git a/Source/Core/VideoCommon/OnScreenUI.cpp b/Source/Core/VideoCommon/OnScreenUI.cpp
+index 451109b..421db58 100644
+--- a/Source/Core/VideoCommon/OnScreenUI.cpp
++++ b/Source/Core/VideoCommon/OnScreenUI.cpp
+@@ -22,6 +22,7 @@
+ #include "VideoCommon/AbstractShader.h"
+ #include "VideoCommon/AbstractStagingTexture.h"
+ #include "VideoCommon/FramebufferShaderGen.h"
++#include "VideoCommon/ModOverlay.h"
+ #include "VideoCommon/NetPlayChatUI.h"
+ #include "VideoCommon/NetPlayGolfUI.h"
+ #include "VideoCommon/OnScreenDisplay.h"
+@@ -117,6 +118,7 @@ OnScreenUI::~OnScreenUI()
+   ImPlot::DestroyContext();
+   ImGui::DestroyContext();
+   m_imgui_textures.clear();
++  ModOverlay::ReleaseGPUTextures();
+ }
+ 
+ bool OnScreenUI::RecompileImGuiPipeline()
+@@ -419,6 +421,7 @@ void OnScreenUI::Finalize()
+ 
+   auto& perf_metrics = Core::System::GetInstance().GetPerfMetrics();
+   perf_metrics.DrawImGuiStats(m_backbuffer_scale);
++  ModOverlay::Draw();
+   DrawDebugText();
+   OSD::DrawMessages();
+   DrawChallengesAndLeaderboards();

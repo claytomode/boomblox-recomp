@@ -52,6 +52,14 @@ for p in "$ROOT"/patches/moderngekko-*.patch; do
     fi
 done
 
+# ModernGekko's own sources (mod loader, ABI headers).
+for p in "$ROOT"/patches/runner-*.patch; do
+    dir="$TEMPLATE/lib/ModernGekko"
+    if patch -p1 --forward --dry-run --silent -d "$dir" < "$p" >/dev/null 2>&1; then
+        patch -p1 --forward --silent -d "$dir" < "$p"
+    fi
+done
+
 make -C "$TEMPLATE" tools
 "$ROOT/tools/build-mods.sh"
 
