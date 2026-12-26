@@ -21,9 +21,9 @@
  *   BOOMBLOX_PULL_LOG    set to 1 to log presses, throws and grades to stderr
  */
 #include "moderngekko/mod_abi.h"
+#include "cursor.h"
 #include "meter.h"
 
-#include <ApplicationServices/ApplicationServices.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,19 +47,17 @@ static int g_log = 0;
 
 static int g_active = 0;      /* a press is being tracked */
 static int g_latched = 0;     /* release happened; serve g_pct to the game */
-static CGPoint g_anchor;      /* cursor at the press, in screen points */
+static int g_have_cursor = 0; /* the system cursor can be read and moved */
+static cursor_point g_anchor; /* cursor at the press, in screen points */
 static double g_pull = 0;     /* accumulated downward pull, in points */
 static double g_pct = PCT_MIN;
 static uint32_t g_tool = 0;   /* the throw tool, for the grade log */
 
-static CGPoint cursor(void)
+static cursor_point cursor(void)
 {
-    CGPoint p = g_anchor;
-    CGEventRef event = CGEventCreate(NULL);
-    if (event) {
-        p = CGEventGetLocation(event); /* origin top-left, y grows down */
-        CFRelease(event);
-    }
+    cursor_point p = g_anchor;
+    if (g_have_cursor)
+        cursor_get(&p);
     return p;
 }
 
@@ -69,19 +67,16 @@ static CGPoint cursor(void)
  * the ball is released. Pushing up takes power back off. */
 static void track_pull(void)
 {
-    if (g_fixed_pct >= 0.0)
-        return; /* test mode: never touch the real cursor */
-    CGPoint p = cursor();
+    if (g_fixed_pct >= 0.0 || !g_have_cursor)
+        return; /* test mode never touches the real cursor */
+    cursor_point p = cursor();
     g_pull += p.y - g_anchor.y;
     if (g_pull < 0.0)
         g_pull = 0.0;
     if (g_pull > g_full_pull)
         g_pull = g_full_pull;
-    if (p.x != g_anchor.x || p.y != g_anchor.y) {
-        CGWarpMouseCursorPosition(g_anchor);
-        /* A warp otherwise mutes mouse input for a quarter second. */
-        CGAssociateMouseAndMouseCursorPosition(true);
-    }
+    if (p.x != g_anchor.x || p.y != g_anchor.y)
+        cursor_warp(g_anchor);
 }
 
 static double pull_to_pct(double pull_points)
@@ -212,6 +207,7 @@ static void on_unload(void)
 static void on_load(const ModernGekkoModHostApi* api)
 {
     meter_init(api);
+    g_have_cursor = cursor_init();
     const char* full = getenv("BOOMBLOX_PULL_FULL");
     const char* fixed = getenv("BOOMBLOX_PULL_FIXED");
     const char* log = getenv("BOOMBLOX_PULL_LOG");

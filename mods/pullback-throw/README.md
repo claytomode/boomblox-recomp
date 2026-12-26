@@ -58,6 +58,11 @@ Environment variables read when the game starts:
 - The meter and label were checked in window captures at several strengths.
 - Played on macOS: the mouse pull, the meter and the cursor hold work as
   intended.
-- macOS only (reads the cursor with `CGEventGetLocation`).
+- Cursor access is per platform (`cursor_*.c`): Quartz on macOS, user32 on
+  Windows (scaled by system DPI), X11 on Linux (libX11 loaded at run time;
+  pure Wayland cannot read the global cursor, so the pull falls back to a
+  light throw there). Only macOS has been run. The Windows build was
+  cross-compiled with mingw-w64 without warnings and the X11 file was
+  checked against Xlib headers; neither has been run.
 - While charging, the cursor is held at the press point and the movement is
   added to the pull, so the pointer stays on the target.

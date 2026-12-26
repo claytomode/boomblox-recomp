@@ -49,8 +49,8 @@ Throw strength comes from the `pullback-throw` mod (`mods/pullback-throw/`), whi
 mouse about 250 points down before releasing is full power. The game grades throws as
 light, medium, heavy or perfect from that strength. While you pull, a gauge at the right of
 the screen fills in the grade's color and shows the game's own grade name ("Strong Throw!")
-in its Baveuse font, read from your disc. The mod reads the mouse through macOS APIs, so it
-currently builds on macOS only.
+in its Baveuse font, read from your disc. The mod has cursor code for macOS, Windows and
+X11 (Linux); only macOS has been played so far.
 
 ## Display
 

@@ -10,9 +10,30 @@
 #include "label.h"
 
 #include <math.h>
-#include <stdatomic.h>
 #include <stdint.h>
+#include <string.h>
 #include <time.h>
+
+/* C11 atomics where the compiler has them. MSVC's C mode lacks them without
+ * an experimental flag; aligned 32/64-bit loads and stores are atomic on the
+ * platforms the runtime supports, and the meter tolerates a stale frame. */
+#if defined(_MSC_VER) && !defined(__clang__)
+#define ATOMIC(t) volatile t
+#define atomic_load(p) (*(p))
+#define atomic_store(p, v) (*(p) = (v))
+static int atomic_compare_exchange_strong(volatile int* p, int* expected, int desired)
+{
+    if (*p != *expected) {
+        *expected = *p;
+        return 0;
+    }
+    *p = desired;
+    return 1;
+}
+#else
+#include <stdatomic.h>
+#define ATOMIC(t) _Atomic t
+#endif
 
 /* The game's grade bands (min percent for medium, heavy, perfect) and the
  * colors its tutorial uses for light, medium, heavy and perfect throws. */
@@ -26,22 +47,24 @@ static const uint8_t kGradeRGB[4][3] = {
 enum { STATE_HIDDEN, STATE_CHARGING, STATE_RESULT };
 
 static const ModernGekkoOverlayApi* g_overlay;
-static _Atomic int g_state = STATE_HIDDEN;
-static _Atomic int g_grade = 0;
-static _Atomic uint64_t g_pct_bits;     /* double */
-static _Atomic uint64_t g_release_ns;
+static ATOMIC(int) g_state = STATE_HIDDEN;
+static ATOMIC(int) g_grade = 0;
+static ATOMIC(uint64_t) g_pct_bits;     /* double */
+static ATOMIC(uint64_t) g_release_ns;
 
 static uint64_t now_ns(void)
 {
+    /* C11 timespec_get works on macOS, Linux and Windows. Wall time is fine
+     * for a one-second animation. */
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    timespec_get(&ts, TIME_UTC);
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
 static void store_pct(double pct)
 {
     uint64_t bits;
-    __builtin_memcpy(&bits, &pct, sizeof bits);
+    memcpy(&bits, &pct, sizeof bits);
     atomic_store(&g_pct_bits, bits);
 }
 
@@ -49,7 +72,7 @@ static double load_pct(void)
 {
     uint64_t bits = atomic_load(&g_pct_bits);
     double pct;
-    __builtin_memcpy(&pct, &bits, sizeof pct);
+    memcpy(&pct, &bits, sizeof pct);
     return pct;
 }
 
