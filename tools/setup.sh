@@ -13,7 +13,7 @@ DISC="${1:-}"
 TEMPLATE="$ROOT/third_party/ModernGekko-Template"
 
 if [ "$(uname)" = "Darwin" ]; then
-    brew install cmake ninja pkg-config
+    brew install cmake ninja pkg-config molten-vk
 fi
 command -v nodtool >/dev/null || cargo install nodtool
 

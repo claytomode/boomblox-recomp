@@ -11,9 +11,19 @@ TEMPLATE="$ROOT/third_party/ModernGekko-Template"
 
 # runtime/user holds the runner's config (controller bindings, settings),
 # so nothing is written to ~/.local/share.
-# The runner defaults to Vulkan, which macOS lacks without MoltenVK, so use
-# OpenGL there. Override with GRAPHICS=Vulkan.
-if [ "$(uname)" = "Darwin" ]; then GRAPHICS="${GRAPHICS:-OGL}"; else GRAPHICS="${GRAPHICS:-Vulkan}"; fi
+# The runner defaults to Vulkan. On macOS that needs MoltenVK
+# (brew install molten-vk), which the runner only finds via LIBVULKAN_PATH.
+# OpenGL stays the default until Vulkan is verified in a window.
+# Choose with GRAPHICS=Vulkan|Metal|OGL.
+if [ "$(uname)" = "Darwin" ]; then
+    MVK="$(brew --prefix 2>/dev/null)/lib/libMoltenVK.dylib"
+    if [ -f "$MVK" ]; then
+        export LIBVULKAN_PATH="$MVK"
+    fi
+    GRAPHICS="${GRAPHICS:-OGL}"
+else
+    GRAPHICS="${GRAPHICS:-Vulkan}"
+fi
 
 make -C "$TEMPLATE" run GAME=BoomBlox BACKEND="${BACKEND:-c}" \
     RUN_ARGS="--user-dir $ROOT/runtime/user --graphics $GRAPHICS $*"
