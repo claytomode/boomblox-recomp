@@ -22,7 +22,8 @@ Both are fetched by the setup script through
 
 ## Usage
 
-Requirements (macOS): Homebrew, Xcode command line tools, Rust (`cargo`).
+Requirements (macOS): Homebrew, Xcode command line tools, Rust (`cargo`). Setup installs
+MoltenVK so the game renders with Vulkan.
 
 ```sh
 tools/setup.sh path/to/your/BoomBlox.rvz   # once: toolchain + disc extraction
@@ -51,7 +52,8 @@ planned (see Status).
 
 - [x] Disc extraction
 - [x] Full DOL translated to C (1.39M instructions, none unknown)
-- [x] Boots to the title screen (58 FPS on macOS with OpenGL, no interpreter fallback)
+- [x] Boots to the title screen, no interpreter fallback
+- [x] Full speed: steady 60 FPS on macOS with Vulkan (MoltenVK); OpenGL drops to 30-45
 - [x] Throwing works with mouse release (fixed strength)
 - [ ] Variable throw power: mouse drag mod, motion-controller profile
 - [ ] One level playable

@@ -13,14 +13,16 @@ TEMPLATE="$ROOT/third_party/ModernGekko-Template"
 # so nothing is written to ~/.local/share.
 # The runner defaults to Vulkan. On macOS that needs MoltenVK
 # (brew install molten-vk), which the runner only finds via LIBVULKAN_PATH.
-# OpenGL stays the default until Vulkan is verified in a window.
-# Choose with GRAPHICS=Vulkan|Metal|OGL.
+# Vulkan holds 60 FPS where OpenGL dropped to 30-45, so it is the default
+# when MoltenVK is installed. Choose with GRAPHICS=Vulkan|Metal|OGL.
 if [ "$(uname)" = "Darwin" ]; then
     MVK="$(brew --prefix 2>/dev/null)/lib/libMoltenVK.dylib"
     if [ -f "$MVK" ]; then
         export LIBVULKAN_PATH="$MVK"
+        GRAPHICS="${GRAPHICS:-Vulkan}"
+    else
+        GRAPHICS="${GRAPHICS:-OGL}"
     fi
-    GRAPHICS="${GRAPHICS:-OGL}"
 else
     GRAPHICS="${GRAPHICS:-Vulkan}"
 fi
