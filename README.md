@@ -2,22 +2,60 @@
 
 Static recompilation of Boom Blox (Wii, 2008) into a native PC program.
 
-This repository contains only tools and runtime code. It contains no game code or assets:
-you need a dump of your own disc.
+This repository contains only scripts, configuration and mod code. It contains no game
+code or assets, and never will: you need a dump of your own disc. Everything made from
+the game (the extracted files, the generated C, the compiled module) stays on your
+machine and is git-ignored.
 
-## Plan
+## How it works
 
-1. Extract `main.dol` from your own disc dump into `orig/`.
-2. Translate it to C with a GameCube/Wii static recompiler (DolRecomp or NWiiRecomp).
-3. Runtime: system-call stubs, file I/O from the disc image, input, audio.
-4. Graphics: translate GX to wgpu.
-5. Playable: one level, then resolution, frame rate and mouse controls.
-6. Modding: mod-folder file redirection, level format, editor saves as files.
+1. [nodtool](https://github.com/encounter/nod) extracts `main.dol` and the game files
+   from your disc dump (RVZ, ISO or WBFS).
+2. [DolRecomp](https://github.com/ExpansionPak/DolRecomp) translates the PowerPC code
+   in `main.dol` to C.
+3. [ModernGekko](https://github.com/ExpansionPak/ModernGekko), a runtime built on a
+   Dolphin-derived core, provides graphics, audio, input and the Wii system services
+   the recompiled code calls into.
+
+Both are fetched by the setup script through
+[ModernGekko-Template](https://github.com/ExpansionPak/ModernGekko-Template).
+
+## Usage
+
+Requirements (macOS): Homebrew, Xcode command line tools, Rust (`cargo`).
+
+```sh
+tools/setup.sh path/to/your/BoomBlox.rvz   # once: toolchain + disc extraction
+tools/run.sh                                # recompile (cached) and play
+```
+
+Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
+
+| Wii Remote | Key |
+|---|---|
+| Pointer | Mouse |
+| A (grab) | Left click |
+| B (throw / fire) | Right click |
+| Swing forward | Space |
+| Shake | Shift |
+| D-pad | Arrow keys |
+| − / + / Home | Q / E / Return |
+| 1 / 2 | 1 / 2 |
+
+## Status
+
+- [x] Disc extraction
+- [x] Full DOL translated to C (1.39M instructions, none unknown)
+- [ ] Boots to the title screen
+- [ ] One level playable
+- [ ] Resolution, frame rate and mouse-control improvements
+- [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
 
-- `orig/`: your `main.dol` (git-ignored)
-- `runtime/`: native runtime (Rust)
-- `tools/`: helper scripts
+- `orig/`: your disc extraction (git-ignored)
+- `tools/`: setup and run scripts
+- `runtime/user/`: runner configuration (controller bindings, settings)
+- `mods/`: mods and patches
 - `docs/`: notes on the engine, file formats and progress
-- `mods/`: replacement files loaded before the originals
+- `third_party/`: fetched toolchain (git-ignored)
