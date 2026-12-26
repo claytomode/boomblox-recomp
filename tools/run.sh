@@ -31,6 +31,8 @@ fi
 # the toolchain builds on every launch, which breaks when newly installed
 # Homebrew libraries change what CMake detects. Rebuild with tools/setup.sh.
 "$ROOT/tools/build-mods.sh"
+# Mods that read the game's own files (the meter's font) look here.
+export BOOMBLOX_GAME_DIR="$ROOT/orig/extracted"
 cd "$TEMPLATE"
 exec lib/ModernGekko/build/moderngekko-port run extracted/BoomBlox \
     --backend "${BACKEND:-c}" --toolchain auto --output build/modules -- \

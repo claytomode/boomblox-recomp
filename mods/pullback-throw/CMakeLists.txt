@@ -7,7 +7,7 @@ if(NOT IS_DIRECTORY "${MODERNGEKKO_SOURCE_DIR}/include/moderngekko")
     message(FATAL_ERROR "Set MODERNGEKKO_SOURCE_DIR to the ModernGekko checkout")
 endif()
 
-add_library(mod SHARED mod.c)
+add_library(mod SHARED mod.c meter.c label.c bbfont.c)
 target_include_directories(mod PRIVATE "${MODERNGEKKO_SOURCE_DIR}/include")
 if(APPLE)
     target_link_libraries(mod PRIVATE "-framework ApplicationServices")

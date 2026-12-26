@@ -21,6 +21,7 @@
  *   BOOMBLOX_PULL_LOG    set to 1 to log presses, throws and grades to stderr
  */
 #include "moderngekko/mod_abi.h"
+#include "meter.h"
 
 #include <ApplicationServices/ApplicationServices.h>
 #include <math.h>
@@ -97,6 +98,7 @@ static void on_press(CPUState* state)
     g_latched = 0;
     g_anchor_y = mouse_y();
     g_pct = pull_to_pct(0.0);
+    meter_charge(g_pct);
     if (g_log)
         fprintf(stderr, "[pullback] press at y=%.0f\n", g_anchor_y);
 }
@@ -104,8 +106,10 @@ static void on_press(CPUState* state)
 static void on_held(CPUState* state)
 {
     (void)state;
-    if (g_active)
+    if (g_active) {
         g_pct = pull_to_pct(mouse_y() - g_anchor_y);
+        meter_charge(g_pct);
+    }
 }
 
 static void on_release(CPUState* state)
@@ -117,11 +121,13 @@ static void on_release(CPUState* state)
     if (cancelled) {
         g_latched = 0;
         g_active = 0;
+        meter_cancel();
         return;
     }
     if (g_active) {
         g_pct = pull_to_pct(mouse_y() - g_anchor_y);
         g_latched = 1;
+        meter_release(g_pct, -1);
     }
     g_active = 0;
     if (g_log)
@@ -131,8 +137,12 @@ static void on_release(CPUState* state)
 /* Return hook: log the grade the game gave the throw, 0 light .. 3 perfect. */
 static void on_release_return(CPUState* state)
 {
-    if (g_log && g_latched && g_tool)
-        fprintf(stderr, "[pullback] grade=%d\n", (int)moderngekko_mod_read(state, g_tool + 0x2FCu, 4));
+    if (!g_latched || !g_tool)
+        return;
+    int grade = (int)moderngekko_mod_read(state, g_tool + 0x2FCu, 4);
+    meter_release(g_pct, grade);
+    if (g_log)
+        fprintf(stderr, "[pullback] grade=%d\n", grade);
 }
 
 /* --- replacements ------------------------------------------------------- */
@@ -168,9 +178,14 @@ static void is_valid_throw(CPUState* state)
 
 /* --- descriptor --------------------------------------------------------- */
 
+static void on_unload(void)
+{
+    meter_shutdown();
+}
+
 static void on_load(const ModernGekkoModHostApi* api)
 {
-    (void)api;
+    meter_init(api);
     const char* full = getenv("BOOMBLOX_PULL_FULL");
     const char* fixed = getenv("BOOMBLOX_PULL_FIXED");
     const char* log = getenv("BOOMBLOX_PULL_LOG");
@@ -211,7 +226,7 @@ static const ModernGekkoModDesc descriptor = {
     0, 0u,
     0, 0u,
     on_load,
-    0,
+    on_unload,
 };
 
 MODERNGEKKO_MOD_EXPORT const ModernGekkoModDesc* moderngekko_get_mod(void)

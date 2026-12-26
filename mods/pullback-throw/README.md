@@ -13,6 +13,21 @@ at the target, hold left click (A), pull the mouse down to charge, release.
 
 The game's own thresholds turn strength into grade, speed and rumble.
 
+## Meter
+
+While A is held, a gauge at the right of the game image fills from the bottom
+in the current grade's color (the colors the game's tutorial uses), with
+notches at the grade thresholds. Above it, the grade's name is drawn the way
+the game draws titles: Baveuse with its outline font underneath, using the
+game's own strings ("Light Throw!", "Medium Throw!", "Strong Throw!",
+"Power Throw!!"). After a throw it shows the game's grade for about a second
+and fades out.
+
+The font and strings are read at load time from `Font.rpk` and `pqrs.loc` on
+the player's disc (`bbfont.c`, see `docs/fonts.md`). Set `BOOMBLOX_LANG` to
+`fr-us` or `es-us` for French or Spanish labels. Drawing uses the runtime's
+overlay API (`patches/*mod-overlay*.patch`).
+
 ## How it works
 
 See `docs/throw-mod-design.md`. In short, for RBKE69 revision 0:
@@ -40,6 +55,7 @@ Environment variables read when the game starts:
 - Tested headless through automation on the first training level: a plain
   press and release throws, and fixed strengths 0.2, 0.3, 0.5 and 0.85 were
   graded light, medium, heavy and perfect.
+- The meter and label were checked in window captures at several strengths.
 - The mouse pull itself has not been tested in play yet.
 - macOS only (reads the cursor with `CGEventGetLocation`).
 - Pulling down also moves the pointer. Throws with a locked target are not

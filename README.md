@@ -47,8 +47,10 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 Throw strength comes from the `pullback-throw` mod (`mods/pullback-throw/`), which
 `tools/run.sh` builds and installs. A plain click and release is a light throw; pulling the
 mouse about 250 points down before releasing is full power. The game grades throws as
-light, medium, heavy or perfect from that strength. There is no on-screen meter yet. The
-mod reads the mouse through macOS APIs, so it currently builds on macOS only.
+light, medium, heavy or perfect from that strength. While you pull, a gauge at the right of
+the screen fills in the grade's color and shows the game's own grade name ("Strong Throw!")
+in its Baveuse font, read from your disc. The mod reads the mouse through macOS APIs, so it
+currently builds on macOS only.
 
 ## Display
 
@@ -72,7 +74,7 @@ mod reads the mouse through macOS APIs, so it currently builds on macOS only.
 - [ ] One level playable
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
-- [ ] Strength meter for the pull-back throw (needs an overlay hook in the runtime)
+- [x] Strength meter for the pull-back throw, in the game's font and colors
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
