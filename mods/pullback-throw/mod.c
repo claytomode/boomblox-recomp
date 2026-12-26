@@ -47,18 +47,41 @@ static int g_log = 0;
 
 static int g_active = 0;      /* a press is being tracked */
 static int g_latched = 0;     /* release happened; serve g_pct to the game */
-static double g_anchor_y = 0; /* mouse y at the press, in screen points */
+static CGPoint g_anchor;      /* cursor at the press, in screen points */
+static double g_pull = 0;     /* accumulated downward pull, in points */
 static double g_pct = PCT_MIN;
 static uint32_t g_tool = 0;   /* the throw tool, for the grade log */
 
-static double mouse_y(void)
+static CGPoint cursor(void)
 {
+    CGPoint p = g_anchor;
     CGEventRef event = CGEventCreate(NULL);
-    if (!event)
-        return g_anchor_y;
-    CGPoint p = CGEventGetLocation(event); /* origin top-left, y grows down */
-    CFRelease(event);
-    return p.y;
+    if (event) {
+        p = CGEventGetLocation(event); /* origin top-left, y grows down */
+        CFRelease(event);
+    }
+    return p;
+}
+
+/* While charging, the cursor is held at the press point: each frame the
+ * movement since the last frame is added to the pull and the cursor is put
+ * back. The game's pointer never leaves the target, so nothing jumps when
+ * the ball is released. Pushing up takes power back off. */
+static void track_pull(void)
+{
+    if (g_fixed_pct >= 0.0)
+        return; /* test mode: never touch the real cursor */
+    CGPoint p = cursor();
+    g_pull += p.y - g_anchor.y;
+    if (g_pull < 0.0)
+        g_pull = 0.0;
+    if (g_pull > g_full_pull)
+        g_pull = g_full_pull;
+    if (p.x != g_anchor.x || p.y != g_anchor.y) {
+        CGWarpMouseCursorPosition(g_anchor);
+        /* A warp otherwise mutes mouse input for a quarter second. */
+        CGAssociateMouseAndMouseCursorPosition(true);
+    }
 }
 
 static double pull_to_pct(double pull_points)
@@ -96,18 +119,20 @@ static void on_press(CPUState* state)
     (void)state;
     g_active = 1;
     g_latched = 0;
-    g_anchor_y = mouse_y();
+    g_anchor = cursor();
+    g_pull = 0.0;
     g_pct = pull_to_pct(0.0);
     meter_charge(g_pct);
     if (g_log)
-        fprintf(stderr, "[pullback] press at y=%.0f\n", g_anchor_y);
+        fprintf(stderr, "[pullback] press at %.0f,%.0f\n", g_anchor.x, g_anchor.y);
 }
 
 static void on_held(CPUState* state)
 {
     (void)state;
     if (g_active) {
-        g_pct = pull_to_pct(mouse_y() - g_anchor_y);
+        track_pull();
+        g_pct = pull_to_pct(g_pull);
         meter_charge(g_pct);
     }
 }
@@ -125,7 +150,8 @@ static void on_release(CPUState* state)
         return;
     }
     if (g_active) {
-        g_pct = pull_to_pct(mouse_y() - g_anchor_y);
+        track_pull();
+        g_pct = pull_to_pct(g_pull);
         g_latched = 1;
         meter_release(g_pct, -1);
     }
