@@ -6,8 +6,9 @@ own style.
 
 ![A Strong Throw at a bomb block in Hover Manor brings the towers down](docs/media/throw-meter.gif)
 
-You need a dump of your own disc. No game assets (textures, models, sounds, levels,
-fonts, text) are in this repository or in the downloads: they are read from your disc.
+You need a dump of your own disc. No game files (textures, models, sounds, levels,
+fonts, text, the disc image) are in this repository or in the downloads: the game reads
+them from your disc. The download does include the recompiled game code (see below).
 
 ## Play (macOS, Apple silicon)
 
@@ -23,10 +24,11 @@ fonts, text) are in this repository or in the downloads: they are read from your
    This extracts your disc into `game/` (about a minute) and starts the game.
 3. After that, just run `./boomblox`.
 
-The programs are open source and unsigned, so macOS quarantines them after download; the
-launcher clears that quarantine for its own folder on first run. The download contains the
-runtime, the recompiled game code (translated from `main.dol`, no assets), the mods and
-the controller profile.
+The download contains the runtime, the recompiled game code (translated from `main.dol`),
+the mods, the controller profile, MoltenVK and nodtool. Settings and saves are kept in
+`user/` inside the folder. The programs are open source and unsigned, so macOS quarantines
+them after download; the launcher clears that quarantine for its own folder on first run.
+On first run it also checks that your disc is the exact release the build was made from.
 
 ## How it works
 
@@ -34,12 +36,15 @@ the controller profile.
    from your disc dump (RVZ, ISO or WBFS).
 2. [DolRecomp](https://github.com/ExpansionPak/DolRecomp) translates the PowerPC code
    in `main.dol` to C.
+   The C is compiled into a native module for your machine.
 3. [ModernGekko](https://github.com/ExpansionPak/ModernGekko), a runtime built on a
    Dolphin-derived core, provides graphics, audio, input and the Wii system services
-   the recompiled code calls into.
+   the recompiled code calls into. Its mod system lets native code replace or hook
+   individual game functions; the throw controls are a mod.
 
-Both are fetched by the setup script through
-[ModernGekko-Template](https://github.com/ExpansionPak/ModernGekko-Template).
+DolRecomp and ModernGekko are fetched by the setup script through
+[ModernGekko-Template](https://github.com/ExpansionPak/ModernGekko-Template), and our
+fixes to them are applied from `patches/`.
 
 ## Build from source
 
@@ -77,22 +82,23 @@ Mouse and keyboard (see `runtime/user/Config/WiimoteNew.ini`):
 | 1 / 2 | 1 / 2 |
 
 Throw strength comes from the `pullback-throw` mod (`mods/pullback-throw/`), which
-`tools/run.sh` builds and installs and the release includes. A plain click and release is a light throw; pulling the
-mouse about 250 points down before releasing is full power. The game grades throws as
-light, medium, heavy or perfect from that strength. While you pull, a gauge at the right of
-the screen fills in the grade's color and shows the game's own grade name ("Strong Throw!")
-in its Baveuse font, read from your disc. The mod has cursor code for macOS, Windows and
-X11 (Linux); only macOS has been played so far.
+`tools/run.sh` builds and installs and the release includes. The cursor stays on the
+target while you pull. A plain click and release is a light throw; the grade rises with
+the pull (medium from about 20 points, strong from about 75, power from about 155) up to
+full strength at 250. While you pull, a gauge at the right of the screen fills in the
+grade's color and shows the game's own grade name ("Strong Throw!") in its Baveuse font,
+read from your disc. Change the full-pull distance with `BOOMBLOX_PULL_FULL=150` (shorter)
+or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-throw/README.md).
 
 ## Display
 
 - **Widescreen:** Boom Blox renders native 16:9; the emulated console is set to
   widescreen by default.
-- **Resolution:** rendered at 3x the Wii's resolution (about 1080p) by default.
-  Change `resolution=` in `runtime/user/config.ini` (created on first run) to
-  `1280x720`, `1920x1080`, `2560x1440`, `3840x2160`, `5120x2880` or `7680x4320`.
-- **Renderer:** Vulkan through MoltenVK on macOS (steady 60 FPS). Override with
-  `GRAPHICS=OGL tools/run.sh` or `GRAPHICS=Metal tools/run.sh`.
+- **Resolution:** 1920x1080 by default. Change `resolution=` in `config.ini` (in
+  `user/` for the download, `runtime/user/` when built from source; created on first
+  run) to `1280x720`, `1920x1080`, `2560x1440`, `3840x2160`, `5120x2880` or `7680x4320`.
+- **Renderer:** Vulkan through MoltenVK on macOS (steady 60 FPS). `GRAPHICS=OGL` switches
+  to OpenGL (works, but drops to 30-45 FPS). `GRAPHICS=Metal` exists but is untested.
 - **Frame rate:** capped at 60, the game's own rate. Going higher needs a game
   patch; see the status list.
 
@@ -100,17 +106,19 @@ X11 (Linux); only macOS has been played so far.
 
 - [x] Disc extraction
 - [x] Full DOL translated to C (1.39M instructions, none unknown)
-- [x] Boots to the title screen, no interpreter fallback
+- [x] Boots and runs as recompiled native code (a few small blocks around the mod's hooks
+  take a slower checked path, about 9% of spare speed)
 - [x] Full speed: steady 60 FPS on macOS with Vulkan (MoltenVK); OpenGL drops to 30-45
-- [x] Throwing with the mouse, with pull-back strength (mod)
-- [x] Playable: the throwing tutorial and the first real levels played through on macOS
+- [x] Throwing with the mouse, with pull-back strength and a strength meter (mod)
+- [x] Playable on macOS: the throwing tutorial and three regular levels played through;
+  Adventure checked on its first level (Hover Manor)
 - [x] Tools checked with mouse and keyboard: ball throw, camera, hose, grab, build and the
   Six Shooter work; laser, ghost gun and color wheel not reached yet (see `docs/tools-status.md`)
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
-- [x] Strength meter for the pull-back throw, in the game's font and colors
 - [x] Downloadable build for macOS (no compiling): [v0.1.0](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.0)
-- [ ] Windows and Linux
+- [ ] Windows and Linux (the mod's cursor code cross-compiles for Windows; setup, runtime
+  build and packaging are macOS-only so far)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
@@ -120,7 +128,8 @@ X11 (Linux); only macOS has been played so far.
 - `tools/`: setup, run and packaging scripts (`tools/package/` holds the release launcher)
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
-- `docs/`: notes on the engine, file formats and progress
+- `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
+  [fonts](docs/fonts.md), [tool status](docs/tools-status.md) and [frame rate](docs/framerate.md)
 - `third_party/`: fetched toolchain (git-ignored)
 
 ## License
