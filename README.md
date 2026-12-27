@@ -1,5 +1,7 @@
 # boomblox-recomp
 
+![Boom Blox's title screen, running natively on macOS](docs/media/title-screen.jpg)
+
 Static recompilation of Boom Blox (Wii, 2008) into a native PC program, with mouse
 controls built for it: pull back to charge a throw, with a strength meter in the game's
 own style.
