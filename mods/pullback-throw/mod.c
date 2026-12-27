@@ -88,7 +88,14 @@ static void track_pull(void)
     if (g_fixed_pct >= 0.0 || !g_have_cursor)
         return; /* test mode never touches the real cursor */
     cursor_point p = cursor();
-    g_pull += p.y - g_anchor.y;
+    double dy = p.y - g_anchor.y;
+    /* Positions can be fractional while warps land on whole points; count
+     * only whole-point moves so rounding cannot drain the pull. Smaller
+     * moves stay pending (the cursor is left where it is) until they add
+     * up. */
+    if (fabs(dy) < 1.0 && fabs(p.x - g_anchor.x) < 1.0)
+        return;
+    g_pull += dy;
     if (g_pull < 0.0)
         g_pull = 0.0;
     if (g_pull > g_full_pull)
@@ -137,6 +144,10 @@ static void on_press(CPUState* state)
     g_active = 1;
     g_latched = 0;
     g_anchor = cursor();
+    /* Warps land on whole points: anchor on one so the cursor returns to
+     * exactly the press position. */
+    g_anchor.x = floor(g_anchor.x + 0.5);
+    g_anchor.y = floor(g_anchor.y + 0.5);
     g_pull = 0.0;
     g_held_frames = 0;
     g_pct = pull_to_pct(0.0);
