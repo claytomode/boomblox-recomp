@@ -1,4 +1,26 @@
-# Tool smoke test
+# Game tests
+
+`tools/test/run.sh` runs the pytest suite in a hidden, muted test copy
+(fresh user folder per run, never runtime/user). Results, failure
+screenshots, game logs and a JUnit report go to `build/test-results/<time>/`.
+
+- `harness.py`: start/stop the copy; crash and hang detection; waits in
+  game frames, not seconds; input, screenshots, save states, log reading.
+- `route.py`: checkpoints (save states cached per module in
+  `build/test-cache/`, never committed). Every menu step must change the
+  screen, retries once, and is compared with a reference picture saved on
+  the first good run, so a wrong click fails at the step that went wrong.
+- `test_throw.py`: the pull-back mod. Grade for each strength (set per throw
+  through `BOOMBLOX_PULL_CTL`), throw counter, meter sequence, B cancel,
+  bomb detonation not restarting the meter.
+- `test_tools.py`: each tool against an aim-only control (bodies moved).
+- `test_health.py`: boot with the mod, main menu, full speed in a busy
+  level (`TEST_SKIP_PERF=1` skips it on a busy Mac).
+
+The older shell version (`tools-smoke.sh`, below) still works and will be
+removed once the pytest suite covers all of it.
+
+# Tool smoke test (shell version)
 
 A repeatable route from a cold boot to each hard-to-reach tool, driven
 through ModernGekko's automation folder (`--automation-dir`) with pad input
