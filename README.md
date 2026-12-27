@@ -119,7 +119,7 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
   `tools/test/` replays the route)
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
-- [x] Downloadable build for macOS (no compiling): [v0.1.0](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.0)
+- [x] Downloadable build for macOS (no compiling): [v0.1.1](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.1)
 - [ ] Windows and Linux (the mod's cursor code cross-compiles for Windows; setup, runtime
   build and packaging are macOS-only so far)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
