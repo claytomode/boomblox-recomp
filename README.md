@@ -114,8 +114,9 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - [x] Throwing with the mouse, with pull-back strength and a strength meter (mod)
 - [x] Playable on macOS: the throwing tutorial and three regular levels played through;
   Adventure checked on its first level (Hover Manor)
-- [x] Tools checked with mouse and keyboard: ball throw, camera, hose, grab, build and the
-  Six Shooter work; laser, ghost gun and color wheel not reached yet (see `docs/tools-status.md`)
+- [x] Tools checked with mouse and keyboard: ball throw, bombs, camera, hose, grab, build,
+  Six Shooter, laser, laser hose, ghost gun and color wheel all work (see `docs/tools-status.md`;
+  `tools/test/` replays the route)
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Downloadable build for macOS (no compiling): [v0.1.0](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.0)
