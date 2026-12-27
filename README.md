@@ -109,7 +109,7 @@ X11 (Linux); only macOS has been played so far.
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Strength meter for the pull-back throw, in the game's font and colors
-- [ ] Downloadable build for macOS (no compiling): package ready, first release pending
+- [x] Downloadable build for macOS (no compiling): [v0.1.0](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.0)
 - [ ] Windows and Linux
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
