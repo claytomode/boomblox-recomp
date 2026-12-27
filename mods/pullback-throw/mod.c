@@ -195,7 +195,7 @@ static void on_release(CPUState* state)
     }
     g_active = 0;
     if (g_log)
-        fprintf(stderr, "[pullback] release pct=%.3f\n", g_pct);
+        fprintf(stderr, "[pullback] release pct=%.3f tool=%08x\n", g_pct, g_tool);
 }
 
 /* Return hook: show the grade the game gave the throw (0 light .. 3
