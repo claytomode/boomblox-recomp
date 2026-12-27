@@ -151,7 +151,9 @@ static void on_press(CPUState* state)
     g_pull = 0.0;
     g_held_frames = 0;
     g_pct = pull_to_pct(0.0);
-    meter_charge(g_pct);
+    /* The meter appears on the first held frame (on_held), not here: the
+     * game also runs this on presses that are not throws, such as
+     * detonating a bomb in flight. */
     if (g_log)
         fprintf(stderr, "[pullback] press at %.0f,%.0f\n", g_anchor.x, g_anchor.y);
 }

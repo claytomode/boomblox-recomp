@@ -51,6 +51,12 @@ static ATOMIC(int) g_state = STATE_HIDDEN;
 static ATOMIC(int) g_grade = 0;
 static ATOMIC(uint64_t) g_pct_bits;     /* double */
 static ATOMIC(uint64_t) g_release_ns;
+static ATOMIC(uint64_t) g_charge_ns;    /* last meter_charge */
+
+/* A charging meter that stops getting updates (a press the game never
+ * follows with a hold or release, like detonating a bomb in flight) hides
+ * itself after this long. */
+#define STALE_SECONDS 0.25
 
 static uint64_t now_ns(void)
 {
@@ -88,6 +94,7 @@ void meter_charge(double pct)
 {
     store_pct(pct);
     atomic_store(&g_grade, grade_of(pct));
+    atomic_store(&g_charge_ns, now_ns());
     atomic_store(&g_state, STATE_CHARGING);
 }
 
@@ -136,6 +143,12 @@ static void draw(void* user_data, const ModernGekkoOverlayFrame* frame)
         return;
 
     double alpha = 1.0, pop = 0.0;
+    if (state == STATE_CHARGING &&
+        (double)(now_ns() - atomic_load(&g_charge_ns)) / 1e9 > STALE_SECONDS) {
+        int expected = STATE_CHARGING;
+        atomic_compare_exchange_strong(&g_state, &expected, STATE_HIDDEN);
+        return;
+    }
     if (state == STATE_RESULT) {
         double t = (double)(now_ns() - atomic_load(&g_release_ns)) / 1e9;
         if (t > HOLD_SECONDS + FADE_SECONDS) {
