@@ -7,15 +7,17 @@ and never touches `runtime/user`. Results are in `docs/tools-status.md`.
 
 ## Files
 
-- `tools-smoke.sh`: boots the test copy, runs the phases below and prints a
-  score per tool. `--attach` uses a copy that is already running;
+- `tools-smoke.sh`: boots the test copy, runs the phases below and prints
+  PASS or FAIL per tool; exits 1 if any failed. `--attach` uses a copy that is already running;
   `PHASES="..."` picks phases.
 - `lib.sh`: automation helpers (pad, click, hold, screenshot, save/load
   state, the cheat keyboard). Source it from bash, not zsh: it relies on
   word splitting of `$PTR`.
-- `imgdiff.py`: percent of pixels that changed between two screenshots,
-  optionally inside a box. `imgstat.py`: mean colour of a box (used to see
-  the cheat keyboard).
+- `imgstat.py`: mean colour of a box (used to see the cheat keyboard).
+  `imgdiff.py`: percent of pixels that changed between two screenshots
+  (no longer used for verdicts).
+- Verdicts read the game's memory with `tools/gamestate` (`gamestate.py`,
+  `bodies.py`); they need numpy (`build/venv`, or set `PY`).
 
 ## Running
 
@@ -31,12 +33,17 @@ slot. The window is hidden with System Events right after launch; macOS may
 ask once to let your terminal control it. Audio is off (`--mute`).
 Ball throws use `BOOMBLOX_PULL_FIXED=0.75` (Perfect) so they repeat.
 
-Output goes to `build/shots/smoke/`: a `NAME_ctrl.png` / `NAME_tool.png`
-pair per tool and a save state per setup (`smoke_*.sav`). The control run
-loads the same state and only aims; the tool run aims and uses the tool. The
-printed "changed %" is measured inside a box around the target. Treat it as a
-hint and look at the pairs: anything under about 1% is noise, and the runs
-that worked scored 4% or more.
+Each tool test loads a save state, checks from memory that the level is
+playing (no level card or pause menu), marks the physics bodies at rest, and
+counts how many moved after the action. The control run loads the same state
+and only aims; the tool run aims and uses the tool. A tool passes when it
+moves at least `MIN_MOVED` (5) more bodies than the control and, where named,
+the level has that tool loaded ("Laser", "Bomb", ...). Levels are started by
+pressing A until memory says they are playing, not after a fixed wait.
+
+Screenshots of both runs (`NAME_ctrl.png` / `NAME_tool.png`) and a save
+state per setup (`smoke_*.sav`) go to `build/shots/smoke/` for a person to
+check.
 
 ## The route
 
@@ -72,7 +79,10 @@ Coordinates are pixels of the 640x368 automation screenshot.
 7. **Color Wheel.** Party (318,120), Competitive (200,195), Grab (245,262),
    Dismantle (440,195), "Apprentice" (170,165), A, 2 players (227,165), join
    Player 2 (270,155) and player 1 (175,155) on the one remote ("Wii
-   Remotes can be shared" here), Play (320,295). Press A to stop the wheel.
+   Remotes can be shared" here), Play (320,295). Press A to stop the colour
+   cube, then grab a block of that colour and pull it out. The cube stops on
+   a random colour, so the test pulls a red block (250,215), then a blue one
+   (285,215).
 
 Other places these tools appear (found in the level files, not scripted):
 Ghost Gun in Adventure → Haunted Night → Spooky Woods (first level "Tricky
@@ -81,6 +91,18 @@ Adventure → Gorilda Rescue → Rescue (e.g. "Lava Bomb", which starts with
 the hand, not the wheel).
 
 ## What it has been run against
+
+- 2026-12-26, memory verdicts, full run from a cold boot, all phases in one
+  go, exit 0. Bodies moved (control → tool): Laser 0 → 19, Laser Hose
+  0 → 50, Ghost Gun 0 → 11, Bomb 6 → 103, Heavy Bomb 0 → 112, Super Bomb
+  0 → 119, Color Wheel 0 → 6, and each level had the named tool loaded. The
+  Color Wheel's margin is thin (a pulled block knocks over only a few
+  others); an earlier attached run moved 17.
+- The first cold run with memory verdicts failed Bomb and Color Wheel: the
+  bomb level was saved on its level card (the A press came too early) and
+  the cube stopped on blue. Fixed with `start_level` and the second block.
+
+Earlier runs, with screenshot scores:
 
 - 2026-12-26, macOS (Apple silicon), Vulkan/MoltenVK, the RBKE69 module
   built from this tree, `build/testuser` with one profile:

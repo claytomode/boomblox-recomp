@@ -13,12 +13,17 @@
 #   beams      Laser, Laser Hose, Ghost Gun in editor Play mode
 #   bombs      Explore -> Bomb Blox -> "Bomb Push 2": Bomb ball, then Heavy and
 #              Super (nuke) Bomb via + Edit -> Choose Toy
-#   colorwheel Party -> Competitive -> Grab -> Dismantle -> "Apprentice", 2 players
+#   colorwheel Party -> Competitive -> Grab -> Dismantle -> "Apprentice", 2 players:
+#              stop the color cube with A, then grab a block and pull it out
 #
-# Output: screenshots and save states in build/shots/smoke, and a table of
-# "changed %" scores (tool run vs control run, inside a box around the
-# target). Look at the *_ctrl.png / *_tool.png pairs: the score is a hint,
-# not a verdict.
+# Verdicts come from the game's memory (tools/gamestate): each tool test
+# checks that a level is running, then counts the physics bodies at rest that
+# moved after using the tool, against a control run from the same save state
+# that only aims. A tool passes when it moves at least MIN_MOVED more bodies
+# than the control. Screenshots of both runs are kept in build/shots/smoke
+# for a person to look at; the exit status is 1 if any test failed.
+#
+# Needs numpy (tools/setup.sh's build/venv has it, or set PY).
 #
 # Assumptions: macOS, the recompiled module built by tools/setup.sh, the
 # game extracted in orig/extracted, MoltenVK from Homebrew, and a test user
@@ -35,6 +40,10 @@ export AUTO="${AUTO:-$ROOT/build/auto-smoke}"
 export SHOTS="${SHOTS:-$ROOT/build/shots/smoke}"
 USER_DIR="${USER_DIR:-$ROOT/build/testuser}"
 PHASES="${PHASES:-cheats editor beams bombs colorwheel}"
+PY="${PY:-$ROOT/build/venv/bin/python}"
+GS="$ROOT/tools/gamestate"
+MIN_MOVED="${MIN_MOVED:-5}"
+FAILED=0
 ATTACH=0
 [ "${1:-}" = "--attach" ] && ATTACH=1
 
@@ -45,6 +54,7 @@ esac
 # shellcheck source=lib.sh
 source "$HERE/lib.sh"
 mkdir -p "$AUTO/commands" "$SHOTS" "$ROOT/build/logs"
+START_MARK="$AUTO/.smoke-start"; touch "$START_MARK"
 PTR="wii_ir_x=0 wii_ir_y=0.5"
 RESULTS=()
 
@@ -126,15 +136,66 @@ cheat() {
     return 1
 }
 
-# compare NAME STATE TOOL_CMD WAIT BOX...: control run (aim only) and tool run
-# from the same save state, both shot WAIT seconds after the start.
+# playing: a level is loaded and no level card or pause menu covers it.
+playing() {
+    [ "$("$PY" "$GS/gamestate.py" "$AUTO" playing)" = True ]
+}
+
+# has_tool NAME: the level has a tool of that name loaded ("Laser", "Bomb", ...).
+has_tool() {
+    "$PY" "$GS/gamestate.py" "$AUTO" tools | grep -qxF "$1"
+}
+
+# start_level: press A on the level card until the level is playing.
+start_level() {
+    local try
+    for try in 1 2 3 4 5 6 7 8; do
+        sleep 1.5
+        playing && return 0
+        press wii_a 0.2
+    done
+    echo "the level never started" >&2
+    return 1
+}
+
+# run_moved STATE CMD WAIT: load STATE, mark the bodies at rest, run CMD, wait,
+# print how many of them moved.
+run_moved() {
+    load "$1"; sleep 0.3
+    playing || { echo "no level playing after loading $1" >&2; echo -1; return; }
+    "$PY" "$GS/bodies.py" mark "$AUTO" "$SHOTS/_mark.npz" >/dev/null
+    eval "$2"; sleep "$3"
+    "$PY" "$GS/bodies.py" moved "$AUTO" "$SHOTS/_mark.npz"
+}
+
+# compare NAME STATE TOOL_CMD WAIT [TOOL_NAME]: control run (only the aim
+# before the first ';') and tool run from the same save state. With
+# TOOL_NAME, the level must also have that tool loaded.
 compare() {
-    local name=$1 state=$2 cmd=$3 wait=$4; shift 4
-    load "$state"; sleep 0.3; eval "${cmd%%;*}"; sleep "$wait"; shot "${name}_ctrl"
-    load "$state"; sleep 0.3; eval "$cmd"; sleep "$wait"; shot "${name}_tool"
-    local score
-    score=$(python3 "$HERE/imgdiff.py" "$SHOTS/${name}_ctrl.png" "$SHOTS/${name}_tool.png" "$@")
-    result "$name" "changed ${score}%" "(${name}_ctrl.png vs ${name}_tool.png)"
+    local name=$1 state=$2 cmd=$3 wait=$4 want=${5:-} ctrl tool verdict=PASS note=""
+    ctrl=$(run_moved "$state" "${cmd%%;*}" "$wait"); shot "${name}_ctrl"
+    if [ -n "$want" ]; then
+        if has_tool "$want"; then note=", tool \"$want\" loaded"
+        else verdict=FAIL; note=", tool \"$want\" NOT loaded"; fi
+    fi
+    tool=$(run_moved "$state" "$cmd" "$wait"); shot "${name}_tool"
+    if [ "$ctrl" -lt 0 ] || [ "$tool" -lt $((ctrl + MIN_MOVED)) ]; then verdict=FAIL; fi
+    [ "$verdict" = PASS ] || FAILED=1
+    result "$name" "$verdict" "bodies moved: control $ctrl, tool $tool$note"
+}
+
+# grab_pull GX GY: hold A on a block and drag the pointer down-left, then let go.
+grab_pull() {
+    local i x y
+    aim "$1" "$2"; sleep 0.6
+    # shellcheck disable=SC2086
+    pad $PTR wii_a=1; sleep 0.4
+    for i in 0 1 2 3 4 5 6 7 8 9; do
+        read -r x y < <(ir_of $(($1 - 12 * i)) $(($2 + 4 * i)))
+        pad wii_ir_x="$x" wii_ir_y="$y" wii_a=1; sleep 0.1
+    done
+    sleep 0.5
+    aim $(($1 - 120)) $(($2 + 40))
 }
 
 # pick_toy PAGE GX GY NAME: from an editor state with the toy box open, open
@@ -146,8 +207,8 @@ pick_toy() {
     click "$gx" "$gy" 1.5
     shot "${name}_editor"
     click 349 62 6                         # Play
-    press wii_a 0.2                        # level card: A Play
-    aim 320 200; sleep 5
+    start_level                            # level card: A Play
+    aim 320 200; sleep 4
     save "smoke_${name}"
     shot "${name}_start"
 }
@@ -185,18 +246,17 @@ phase_editor() {
 
 phase_beams() {
     log "beams"
-    local box="200 230 440 368" fire='aim 315 290; sleep 0.3; hold 315 290 2.5'
+    local fire='aim 315 290; sleep 0.3; hold 315 290 2.5'
     load smoke_editor; sleep 1; pick_toy 1 265 200 laser
-    compare laser smoke_laser "$fire" 2 $box
+    compare laser smoke_laser "$fire" 2 Laser
     load smoke_editor; sleep 1; pick_toy 3 265 200 laserhose
-    compare laserhose smoke_laserhose "$fire" 2 $box
+    compare laserhose smoke_laserhose "$fire" 2 "Laser Hose"
     load smoke_editor; sleep 1; pick_toy 3 178 200 ghostgun
-    compare ghostgun smoke_ghostgun "$fire" 2 $box
+    compare ghostgun smoke_ghostgun "$fire" 2 "Ghost Gun"
 }
 
 phase_bombs() {
     log "bombs"
-    local box="230 100 420 290"
     local throw='aim 330 165; sleep 0.3; hold 330 165 0.4'
     load smoke_cheats; sleep 1
     click 195 130 4        # PLAY
@@ -204,19 +264,20 @@ phase_bombs() {
     click 440 130 4        # Bomb Blox
     save smoke_bombblox
     click 230 228 6        # Bomb Push 2
-    press wii_a 0.2; aim 320 200; sleep 5
+    start_level; aim 320 200; sleep 4
     save smoke_bomb
     shot bomb_start
-    compare bomb smoke_bomb "$throw" 3 $box
+    compare bomb smoke_bomb "$throw" 3 Bomb
     # Heavy and Super Bomb: + (Edit) on the same level, then Choose Toy.
     local toy
-    for toy in "2 445 110 heavybomb" "2 178 200 superbomb"; do
+    for toy in "2 445 110 heavybomb Heavy Bomb" "2 178 200 superbomb Super Bomb"; do
+        local page gx gy name want
+        read -r page gx gy name want <<< "$toy"
         load smoke_bombblox; sleep 1
         aim 230 228; sleep 0.5; press wii_plus 0.2; sleep 8
         press wii_a 0.2; sleep 3                  # editor intro text
-        # shellcheck disable=SC2086
-        pick_toy $toy
-        compare "${toy##* }" "smoke_${toy##* }" "$throw" 3 $box
+        pick_toy "$page" "$gx" "$gy" "$name"
+        compare "$name" "smoke_$name" "$throw" 3 "$want"
     done
 }
 
@@ -235,7 +296,8 @@ phase_colorwheel() {
     click 320 295 6        # Play
     save smoke_colorwheel
     shot colorwheel_start
-    compare colorwheel smoke_colorwheel 'aim 320 200; sleep 2; press wii_a 0.2' 4 240 200 400 368
+    # The cube stops on a random colour: pull a red block, then a blue one.
+    compare colorwheel smoke_colorwheel 'aim 320 200; sleep 2; press wii_a 0.2; sleep 2; grab_pull 250 215; sleep 1; grab_pull 285 215' 1.5
 }
 
 # --- main -------------------------------------------------------------------
@@ -250,8 +312,9 @@ fi
 for p in $PHASES; do "phase_$p"; done
 
 echo
-echo "Results (changed % = pixels that differ between control and tool runs, inside the target box):"
-printf '  %s\n' "${RESULTS[@]}"
+echo "Results (bodies at rest that moved, control run vs tool run, read from memory):"
+[ ${#RESULTS[@]} = 0 ] || printf '  %s\n' "${RESULTS[@]}"
 echo "Screenshots and states: $SHOTS"
-n=$(find "$AUTO/failed" -type f 2>/dev/null | wc -l | tr -d ' ')
+n=$(find "$AUTO/failed" -type f -newer "$START_MARK" 2>/dev/null | wc -l | tr -d ' ')
 [ "$n" = 0 ] || echo "warning: $n automation commands failed (see $AUTO/failed)"
+exit $FAILED
