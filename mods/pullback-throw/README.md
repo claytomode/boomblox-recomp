@@ -57,6 +57,8 @@ Environment variables read when the game starts:
 
 - `BOOMBLOX_PULL_FULL`: pull in screen points for full strength (default 250).
 - `BOOMBLOX_PULL_FIXED`: force a strength from 0 to 1, for testing.
+- `BOOMBLOX_PULL_RAMP`: with `BOOMBLOX_PULL_FIXED`, fill the meter to that strength over this many
+  frames instead of at once, like a real pull (used to record the README GIF).
 - `BOOMBLOX_PULL_LOG=1`: log presses, throws and grades to the terminal.
 
 ## Status

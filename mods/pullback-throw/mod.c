@@ -43,6 +43,8 @@
 
 static double g_full_pull = 250.0;
 static double g_fixed_pct = -1.0;
+static int g_ramp_frames = 0;  /* test mode: frames to reach g_fixed_pct */
+static int g_held_frames = 0;  /* frames the current press has been held */
 static int g_log = 0;
 
 static int g_active = 0;      /* a press is being tracked */
@@ -97,8 +99,12 @@ static void track_pull(void)
 
 static double pull_to_pct(double pull_points)
 {
-    if (g_fixed_pct >= 0.0)
-        return g_fixed_pct;
+    if (g_fixed_pct >= 0.0) {
+        if (g_ramp_frames <= 0 || g_held_frames >= g_ramp_frames)
+            return g_fixed_pct;
+        double t = (double)g_held_frames / (double)g_ramp_frames;
+        return PCT_MIN + (g_fixed_pct - PCT_MIN) * t;
+    }
     double u = pull_points / g_full_pull;
     if (u < 0.0)
         u = 0.0;
@@ -132,6 +138,7 @@ static void on_press(CPUState* state)
     g_latched = 0;
     g_anchor = cursor();
     g_pull = 0.0;
+    g_held_frames = 0;
     g_pct = pull_to_pct(0.0);
     meter_charge(g_pct);
     if (g_log)
@@ -151,11 +158,10 @@ static void on_held(CPUState* state)
             fprintf(stderr, "[pullback] cancelled with B\n");
         return;
     }
-    {
-        track_pull();
-        g_pct = pull_to_pct(g_pull);
-        meter_charge(g_pct);
-    }
+    g_held_frames++;
+    track_pull();
+    g_pct = pull_to_pct(g_pull);
+    meter_charge(g_pct);
 }
 
 static void on_release(CPUState* state)
@@ -246,11 +252,14 @@ static void on_load(const ModernGekkoModHostApi* api)
     const char* full = getenv("BOOMBLOX_PULL_FULL");
     const char* fixed = getenv("BOOMBLOX_PULL_FIXED");
     const char* log = getenv("BOOMBLOX_PULL_LOG");
+    const char* ramp = getenv("BOOMBLOX_PULL_RAMP");
     if (full && atof(full) > 0.0)
         g_full_pull = atof(full);
     if (fixed)
         g_fixed_pct = atof(fixed);
     g_log = log && log[0] == '1';
+    if (ramp)
+        g_ramp_frames = atoi(ramp);
     fprintf(stderr, "[pullback] loaded: full pull %.0f pt%s\n", g_full_pull,
             g_fixed_pct >= 0.0 ? ", fixed strength (testing)" : "");
 }
