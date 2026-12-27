@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Boom Blox recomp launcher.
+#
+#   ./boomblox path/to/your-disc.rvz   # first run: extracts your disc, then plays
+#   ./boomblox                         # after that
+#
+# Extra options go to the runner, e.g. ./boomblox --fullscreen.
+# GRAPHICS=OGL ./boomblox uses OpenGL instead of Vulkan.
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+GAME="$DIR/game"
+GAME_ID="RBKE69"
+
+fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+# Files downloaded with a browser are quarantined, and macOS refuses to run
+# unsigned programs that are. This folder's programs are open source and
+# unsigned, so lift the quarantine on this folder only.
+if xattr -p com.apple.quarantine "$DIR/runtime/moderngekko-run" >/dev/null 2>&1; then
+    echo "Allowing this folder's programs to run (clearing the download quarantine)."
+    xattr -dr com.apple.quarantine "$DIR" 2>/dev/null ||
+        echo "warning: could not clear it everywhere; if macOS blocks a program, run:
+  xattr -dr com.apple.quarantine \"$DIR\"" >&2
+fi
+
+# First run: extract the player's own disc.
+if [ ! -f "$GAME/sys/main.dol" ]; then
+    if [ $# -eq 0 ] || [ ! -f "$1" ]; then
+        echo "First run: give the path to your own Boom Blox disc dump (USA, .rvz/.iso/.wbfs):"
+        echo "  ./boomblox path/to/your-disc.rvz"
+        [ $# -gt 0 ] && fail "file not found: $1"
+        exit 1
+    fi
+    disc="$1"; shift
+    id="$("$DIR/runtime/nodtool" info "$disc" 2>/dev/null | sed -n 's/^Game ID: //p' | head -1 || true)"
+    [ -n "$id" ] || fail "could not read a Wii disc from: $disc"
+    [ "$id" = "$GAME_ID" ] ||
+        fail "this disc is $id; this build needs the USA release of Boom Blox ($GAME_ID)."
+    echo "Extracting your disc, this takes about a minute."
+    rm -rf "$GAME.tmp"
+    "$DIR/runtime/nodtool" extract -q "$disc" "$GAME.tmp"
+    mv "$GAME.tmp" "$GAME"
+elif [ $# -gt 0 ] && [ -f "$1" ]; then
+    shift # already extracted; ignore a disc path
+fi
+
+# The game module only runs with the exact main.dol it was compiled from.
+want="$(cat "$DIR/game-module/main.dol.sha256")"
+have="$(shasum -a 256 "$GAME/sys/main.dol" | cut -d' ' -f1)"
+[ "$want" = "$have" ] ||
+    fail "your disc's game code differs from the one this build was made for (USA, revision 0)."
+
+module="$(ls "$DIR"/game-module/*.dylib | head -1)"
+export LIBVULKAN_PATH="$DIR/runtime/libMoltenVK.dylib"
+export BOOMBLOX_GAME_DIR="$GAME" # mods read the game's font and text from here
+exec "$DIR/runtime/moderngekko-run" --game "$GAME" --module "$module" \
+    --user-dir "$DIR/user" --graphics "${GRAPHICS:-Vulkan}" "$@"

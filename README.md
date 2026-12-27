@@ -1,11 +1,32 @@
 # boomblox-recomp
 
-Static recompilation of Boom Blox (Wii, 2008) into a native PC program.
+Static recompilation of Boom Blox (Wii, 2008) into a native PC program, with mouse
+controls built for it: pull back to charge a throw, with a strength meter in the game's
+own style.
 
-This repository contains only scripts, configuration and mod code. It contains no game
-code or assets, and never will: you need a dump of your own disc. Everything made from
-the game (the extracted files, the generated C, the compiled module) stays on your
-machine and is git-ignored.
+![Charging a Power Throw with the strength meter](docs/media/throw-meter.gif)
+
+You need a dump of your own disc. No game assets (textures, models, sounds, levels,
+fonts, text) are in this repository or in the downloads: they are read from your disc.
+
+## Play (macOS, Apple silicon)
+
+1. Download the latest `boomblox-recomp-…-macos-arm64.zip` from
+   [Releases](https://github.com/claytomode/boomblox-recomp/releases) and unzip it.
+2. In Terminal, from the unzipped `boomblox` folder, run once with your disc dump
+   (USA, `RBKE69`, as `.rvz`, `.iso` or `.wbfs`):
+
+   ```sh
+   ./boomblox path/to/your-disc.rvz
+   ```
+
+   This extracts your disc into `game/` (about a minute) and starts the game.
+3. After that, just run `./boomblox`.
+
+The programs are open source and unsigned, so macOS quarantines them after download; the
+launcher clears that quarantine for its own folder on first run. The download contains the
+runtime, the recompiled game code (translated from `main.dol`, no assets), the mods and
+the controller profile.
 
 ## How it works
 
@@ -20,7 +41,7 @@ machine and is git-ignored.
 Both are fetched by the setup script through
 [ModernGekko-Template](https://github.com/ExpansionPak/ModernGekko-Template).
 
-## Usage
+## Build from source
 
 You need:
 
@@ -30,13 +51,17 @@ You need:
 ```sh
 tools/setup.sh path/to/your/BoomBlox.rvz   # once, about 30-50 minutes
 tools/run.sh                                # play
+tools/package.sh [version]                  # optional: build a release zip
 ```
 
 Setup checks what's missing and tells you, installs the rest through Homebrew, extracts the
 disc, builds the toolchain and recompiles the game. Logs go to `build/logs/`. It can be
-re-run safely: finished steps are skipped.
+re-run safely: finished steps are skipped. Everything made from the game here (the
+extracted files, the generated C, the compiled module) is git-ignored.
 
-Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
+## Controls
+
+Mouse and keyboard (see `runtime/user/Config/WiimoteNew.ini`):
 
 | Action | Input |
 |---|---|
@@ -52,7 +77,7 @@ Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 | 1 / 2 | 1 / 2 |
 
 Throw strength comes from the `pullback-throw` mod (`mods/pullback-throw/`), which
-`tools/run.sh` builds and installs. A plain click and release is a light throw; pulling the
+`tools/run.sh` builds and installs and the release includes. A plain click and release is a light throw; pulling the
 mouse about 250 points down before releasing is full power. The game grades throws as
 light, medium, heavy or perfect from that strength. While you pull, a gauge at the right of
 the screen fills in the grade's color and shows the game's own grade name ("Strong Throw!")
@@ -84,13 +109,15 @@ X11 (Linux); only macOS has been played so far.
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Strength meter for the pull-back throw, in the game's font and colors
+- [ ] Downloadable build for macOS (no compiling): package ready, first release pending
+- [ ] Windows and Linux
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
 
 - `orig/`: your disc extraction (git-ignored)
 - `mods/`: mods built and installed by `tools/run.sh`
-- `tools/`: setup and run scripts
+- `tools/`: setup, run and packaging scripts (`tools/package/` holds the release launcher)
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
 - `docs/`: notes on the engine, file formats and progress
