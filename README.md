@@ -75,6 +75,7 @@ winget install Kitware.CMake Ninja-build.Ninja
 ```powershell
 tools\setup.ps1 path\to\your\BoomBlox.rvz  # once, about 30-50 minutes
 tools\run.ps1                               # play
+tools\package.ps1 [version]                 # optional: build a release zip
 ```
 
 ### Notes
@@ -138,8 +139,8 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Downloadable build for macOS (no compiling): [v0.1.1](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.1)
-- [ ] Windows: build scripts done (`tools/setup.ps1`, `tools/run.ps1`); runtime build and
-  packaging untested — needs a full build run on Windows to verify
+- [ ] Windows: build and packaging scripts done (`tools/setup.ps1`, `tools/run.ps1`,
+  `tools/package.ps1`); untested — needs a full build run on Windows to verify
 - [ ] Linux (setup, runtime build and packaging are macOS-only so far)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
