@@ -50,10 +50,11 @@ fixes to them are applied from `patches/`.
 
 ## Build from source
 
-You need:
+You need your own dump of the USA disc (`RBKE69`), as `.rvz`, `.iso` or `.wbfs`.
 
-- A Mac with the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
-- Your own dump of the USA disc (`RBKE69`), as `.rvz`, `.iso` or `.wbfs`.
+### macOS (Apple silicon)
+
+Also needs the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
 
 ```sh
 tools/setup.sh path/to/your/BoomBlox.rvz   # once, about 30-50 minutes
@@ -61,10 +62,27 @@ tools/run.sh                                # play
 tools/package.sh [version]                  # optional: build a release zip
 ```
 
-Setup checks what's missing and tells you, installs the rest through Homebrew, extracts the
-disc, builds the toolchain and recompiles the game. Logs go to `build/logs/`. It can be
-re-run safely: finished steps are skipped. Everything made from the game here (the
-extracted files, the generated C, the compiled module) is git-ignored.
+### Windows (x86-64)
+
+Also needs [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (or the
+standalone Build Tools) with the **Desktop development with C++** workload, plus CMake
+and Ninja on PATH:
+
+```
+winget install Kitware.CMake Ninja-build.Ninja
+```
+
+```powershell
+tools\setup.ps1 path\to\your\BoomBlox.rvz  # once, about 30-50 minutes
+tools\run.ps1                               # play
+```
+
+### Notes
+
+Setup checks what's missing and tells you, installs the rest, extracts the disc, builds
+the toolchain and recompiles the game. It can be re-run safely: finished steps are
+skipped. Everything made from the game here (the extracted files, the generated C, the
+compiled module) is git-ignored.
 
 ## Controls
 
@@ -120,15 +138,17 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Downloadable build for macOS (no compiling): [v0.1.1](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.1)
-- [ ] Windows and Linux (the mod's cursor code cross-compiles for Windows; setup, runtime
-  build and packaging are macOS-only so far)
+- [ ] Windows: build scripts done (`tools/setup.ps1`, `tools/run.ps1`); runtime build and
+  packaging untested — needs a full build run on Windows to verify
+- [ ] Linux (setup, runtime build and packaging are macOS-only so far)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
 ## Layout
 
 - `orig/`: your disc extraction (git-ignored)
-- `mods/`: mods built and installed by `tools/run.sh`
-- `tools/`: setup, run and packaging scripts (`tools/package/` holds the release launcher)
+- `mods/`: mods built and installed by `tools/run.sh` / `tools/run.ps1`
+- `tools/`: setup, run and packaging scripts (`tools/package/` holds the release launcher;
+  `.sh` for macOS, `.ps1` for Windows)
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
 - `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
