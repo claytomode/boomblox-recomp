@@ -11,6 +11,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
@@ -29,6 +30,12 @@ static int atomic_compare_exchange_strong(volatile int* p, int* expected, int de
     }
     *p = desired;
     return 1;
+}
+static int atomic_exchange(volatile int* p, int v)
+{
+    int old = *p;
+    *p = v;
+    return old;
 }
 #else
 #include <stdatomic.h>
@@ -52,6 +59,23 @@ static ATOMIC(int) g_grade = 0;
 static ATOMIC(uint64_t) g_pct_bits;     /* double */
 static ATOMIC(uint64_t) g_release_ns;
 static ATOMIC(uint64_t) g_charge_ns;    /* last meter_charge */
+static int g_log;                       /* log state changes (tests) */
+
+void meter_set_log(int on)
+{
+    g_log = on;
+}
+
+/* Tests read these lines to check what the meter showed. */
+static void log_state(const char* what, int grade)
+{
+    if (!g_log)
+        return;
+    if (grade >= 0)
+        fprintf(stderr, "[meter] %s grade=%d\n", what, grade);
+    else
+        fprintf(stderr, "[meter] %s\n", what);
+}
 
 /* A charging meter that stops getting updates (a press the game never
  * follows with a hold or release, like detonating a bomb in flight) hides
@@ -95,7 +119,8 @@ void meter_charge(double pct)
     store_pct(pct);
     atomic_store(&g_grade, grade_of(pct));
     atomic_store(&g_charge_ns, now_ns());
-    atomic_store(&g_state, STATE_CHARGING);
+    if (atomic_exchange(&g_state, STATE_CHARGING) != STATE_CHARGING)
+        log_state("charging", -1);
 }
 
 void meter_release(double pct, int grade)
@@ -104,12 +129,14 @@ void meter_release(double pct, int grade)
     atomic_store(&g_grade, grade >= 0 && grade <= 3 ? grade : grade_of(pct));
     atomic_store(&g_release_ns, now_ns());
     atomic_store(&g_state, STATE_RESULT);
+    log_state("result", atomic_load(&g_grade));
 }
 
 void meter_cancel(void)
 {
-    if (atomic_load(&g_state) == STATE_CHARGING)
-        atomic_store(&g_state, STATE_HIDDEN);
+    int expected = STATE_CHARGING;
+    if (atomic_compare_exchange_strong(&g_state, &expected, STATE_HIDDEN))
+        log_state("hidden: cancelled", -1);
 }
 
 /* --- drawing -------------------------------------------------------------- */
@@ -146,14 +173,16 @@ static void draw(void* user_data, const ModernGekkoOverlayFrame* frame)
     if (state == STATE_CHARGING &&
         (double)(now_ns() - atomic_load(&g_charge_ns)) / 1e9 > STALE_SECONDS) {
         int expected = STATE_CHARGING;
-        atomic_compare_exchange_strong(&g_state, &expected, STATE_HIDDEN);
+        if (atomic_compare_exchange_strong(&g_state, &expected, STATE_HIDDEN))
+            log_state("hidden: stale", -1);
         return;
     }
     if (state == STATE_RESULT) {
         double t = (double)(now_ns() - atomic_load(&g_release_ns)) / 1e9;
         if (t > HOLD_SECONDS + FADE_SECONDS) {
             int expected = STATE_RESULT;
-            atomic_compare_exchange_strong(&g_state, &expected, STATE_HIDDEN);
+            if (atomic_compare_exchange_strong(&g_state, &expected, STATE_HIDDEN))
+                log_state("hidden: faded", -1);
             return;
         }
         if (t > HOLD_SECONDS)

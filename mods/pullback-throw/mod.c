@@ -18,7 +18,11 @@
  * Environment variables:
  *   BOOMBLOX_PULL_FULL   pull distance in screen points for full power (250)
  *   BOOMBLOX_PULL_FIXED  force a strength percent 0..1 (testing)
- *   BOOMBLOX_PULL_LOG    set to 1 to log presses, throws and grades to stderr
+ *   BOOMBLOX_PULL_LOG    set to 1 to log presses, throws, grades and meter
+ *                        state changes to stderr
+ *   BOOMBLOX_PULL_CTL    with BOOMBLOX_PULL_FIXED: a file holding a strength
+ *                        0..1, read at every press, so a test can vary the
+ *                        strength between throws without restarting
  */
 #include "moderngekko/mod_abi.h"
 #include "cursor.h"
@@ -43,6 +47,7 @@
 
 static double g_full_pull = 250.0;
 static double g_fixed_pct = -1.0;
+static const char* g_ctl_path; /* test mode: per-press strength file */
 static int g_ramp_frames = 0;  /* test mode: frames to reach g_fixed_pct */
 static int g_held_frames = 0;  /* frames the current press has been held */
 static int g_log = 0;
@@ -148,6 +153,15 @@ static void on_press(CPUState* state)
      * exactly the press position. */
     g_anchor.x = floor(g_anchor.x + 0.5);
     g_anchor.y = floor(g_anchor.y + 0.5);
+    if (g_ctl_path && g_fixed_pct >= 0.0) {
+        FILE* f = fopen(g_ctl_path, "r");
+        double v;
+        if (f) {
+            if (fscanf(f, "%lf", &v) == 1 && v >= 0.0 && v <= 1.0)
+                g_fixed_pct = v;
+            fclose(f);
+        }
+    }
     g_pull = 0.0;
     g_held_frames = 0;
     g_pct = pull_to_pct(0.0);
@@ -155,7 +169,8 @@ static void on_press(CPUState* state)
      * game also runs this on presses that are not throws, such as
      * detonating a bomb in flight. */
     if (g_log)
-        fprintf(stderr, "[pullback] press at %.0f,%.0f\n", g_anchor.x, g_anchor.y);
+        fprintf(stderr, "[pullback] press at %.0f,%.0f pct=%.3f\n", g_anchor.x, g_anchor.y,
+                g_fixed_pct);
 }
 
 static void on_held(CPUState* state)
@@ -271,6 +286,8 @@ static void on_load(const ModernGekkoModHostApi* api)
     if (fixed)
         g_fixed_pct = atof(fixed);
     g_log = log && log[0] == '1';
+    meter_set_log(g_log);
+    g_ctl_path = getenv("BOOMBLOX_PULL_CTL");
     if (ramp)
         g_ramp_frames = atoi(ramp);
     fprintf(stderr, "[pullback] loaded: full pull %.0f pt%s\n", g_full_pull,

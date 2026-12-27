@@ -12,5 +12,6 @@ void meter_shutdown(void);
 void meter_charge(double pct);
 void meter_release(double pct, int grade); /* grade 0..3, or -1 if unknown */
 void meter_cancel(void);
+void meter_set_log(int on); /* log state changes to stderr (tests) */
 
 #endif
