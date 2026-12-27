@@ -4,7 +4,7 @@ Static recompilation of Boom Blox (Wii, 2008) into a native PC program, with mou
 controls built for it: pull back to charge a throw, with a strength meter in the game's
 own style.
 
-![Charging a Power Throw with the strength meter](docs/media/throw-meter.gif)
+![A Strong Throw at a bomb block in Hover Manor brings the towers down](docs/media/throw-meter.gif)
 
 You need a dump of your own disc. No game assets (textures, models, sounds, levels,
 fonts, text) are in this repository or in the downloads: they are read from your disc.
