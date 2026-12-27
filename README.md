@@ -22,13 +22,19 @@ Both are fetched by the setup script through
 
 ## Usage
 
-Requirements (macOS): Homebrew, Xcode command line tools, Rust (`cargo`). Setup installs
-MoltenVK so the game renders with Vulkan.
+You need:
+
+- A Mac with the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
+- Your own dump of the USA disc (`RBKE69`), as `.rvz`, `.iso` or `.wbfs`.
 
 ```sh
-tools/setup.sh path/to/your/BoomBlox.rvz   # once: toolchain + disc extraction
-tools/run.sh                                # recompile (cached) and play
+tools/setup.sh path/to/your/BoomBlox.rvz   # once, about 30-50 minutes
+tools/run.sh                                # play
 ```
+
+Setup checks what's missing and tells you, installs the rest through Homebrew, extracts the
+disc, builds the toolchain and recompiles the game. Logs go to `build/logs/`. It can be
+re-run safely: finished steps are skipped.
 
 Controls (mouse and keyboard, see `runtime/user/Config/WiimoteNew.ini`):
 
