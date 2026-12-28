@@ -1,0 +1,5 @@
+# Patches are applied with git apply / patch, which reject CRLF lines that the
+# patched sources do not have. Keep them byte-for-byte on every platform.
+*.patch -text
+# Shell scripts run on macOS and Linux.
+*.sh text eol=lf

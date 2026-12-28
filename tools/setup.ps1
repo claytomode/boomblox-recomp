@@ -140,7 +140,11 @@ function ApplyPatches([string]$Dir, [string]$Pattern) {
             if ($LASTEXITCODE -eq 0) {
                 Write-Host "  Applied: $($p.Name)"
             } else {
-                Write-Host "  Skipped (possibly already applied): $($p.Name)"
+                # Neither applied nor applicable: building on would silently
+                # leave the fix out. (A CRLF checkout of the patch causes this;
+                # .gitattributes keeps patches as they are.)
+                git apply --check $p.FullName
+                Fail "patch does not apply in ${Dir}: $($p.Name)"
             }
         } finally {
             Pop-Location
