@@ -1,0 +1,71 @@
+diff --git a/Source/Core/DolphinNoGUI/PlatformWin32.cpp b/Source/Core/DolphinNoGUI/PlatformWin32.cpp
+index 3402fda..f60db97 100644
+--- a/Source/Core/DolphinNoGUI/PlatformWin32.cpp
++++ b/Source/Core/DolphinNoGUI/PlatformWin32.cpp
+@@ -78,6 +78,10 @@ private:
+   std::time_t m_last_save_time{};
+   std::size_t m_save_sequence{};
+   bool m_fullscreen = false;
++  // Set while the fast-forward key is held, so losing focus resets the speed
++  // only then: the window also loses focus while it is destroyed at shutdown,
++  // after the config system is gone.
++  bool m_fast_forward = false;
+   LONG m_windowed_style = 0;
+   RECT m_windowed_rect{};
+ 
+@@ -363,6 +367,16 @@ LRESULT PlatformWin32::WndProc(const HWND hwnd, const UINT msg, const WPARAM wPa
+   }
+   break;
+ 
++  // Hide the system cursor over the game image, as the macOS platform does: the
++  // game draws its own pointer, which does not track the system cursor exactly.
++  case WM_SETCURSOR:
++    if (LOWORD(lParam) == HTCLIENT)
++    {
++      SetCursor(nullptr);
++      return TRUE;
++    }
++    return DefWindowProc(hwnd, msg, wParam, lParam);
++
+   case WM_KEYDOWN:
+     // Bit 30 of lParam is the previous key state: ignore auto-repeat, or holding
+     // F1 down would write a state every few milliseconds.
+@@ -371,9 +385,11 @@ LRESULT PlatformWin32::WndProc(const HWND hwnd, const UINT msg, const WPARAM wPa
+       platform->SaveStateToStatesDirectory();
+       return 0;
+     }
+-    else if (wParam == VK_SPACE)
++    // Tab, as in Dolphin's default hotkeys: Space is often a game binding.
++    else if (wParam == VK_TAB)
+     {
+       Config::SetCurrent(Config::MAIN_EMULATION_SPEED, FAST_FORWARD_SPEED);
++      platform->m_fast_forward = true;
+       return 0;
+     }
+     else if (wParam == VK_F11)
+@@ -393,17 +409,22 @@ LRESULT PlatformWin32::WndProc(const HWND hwnd, const UINT msg, const WPARAM wPa
+     break;
+ 
+   case WM_KEYUP:
+-    if (wParam == VK_SPACE)
++    if (wParam == VK_TAB)
+     {
+       Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 1.0f);
++      platform->m_fast_forward = false;
+       return 0;
+     }
+     break;
+ 
+   case WM_KILLFOCUS:
+-    // Never leave emulation running fast because Space was released while
++    // Never leave emulation running fast because the key was released while
+     // another window had focus and the key-up went elsewhere.
+-    Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 1.0f);
++    if (platform && platform->m_fast_forward)
++    {
++      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 1.0f);
++      platform->m_fast_forward = false;
++    }
+     break;
+ 
+   case WM_SYSKEYDOWN:

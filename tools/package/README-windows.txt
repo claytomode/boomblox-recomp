@@ -25,11 +25,18 @@ Controls (mouse and keyboard):
     D-pad                Arrow keys
     - / + / Home         Q / E / Return
     1 / 2                1 / 2
+    Quit                 Esc
+    Fast-forward         Hold Tab
 
 Settings, saves and the controller profile are in user\.
 
+The game code runs on Dolphin's JIT, with the mods hooked into it: on Windows
+that runs at full speed, while the recompiled code does not yet. To run the
+recompiled code instead:  set STATICRECOMP_JIT=0
+
 Renderer: Vulkan (default, requires a Vulkan-capable GPU and up-to-date drivers).
-To use OpenGL instead, run:  set GRAPHICS=OGL && boomblox.bat
+To use Direct3D 11 instead, run  set GRAPHICS=D3D  and then  boomblox.bat
+(or GRAPHICS=OGL for OpenGL).
 
 If Windows SmartScreen warns about the programs, the launcher clears the
 download flag automatically on first run. The programs are open source and

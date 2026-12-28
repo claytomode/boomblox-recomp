@@ -1,6 +1,7 @@
 # patches
 
-Fixes to upstream code that `tools/setup.sh` applies after fetching it.
+Fixes to upstream code that `tools/setup.sh` (`tools\setup.ps1` on Windows)
+applies after fetching it.
 
 - `dolrecomp-llvm-macho-sections.patch`: DolRecomp's LLVM backend gives cold
   float fix-up helpers an ELF section name (`.text.unlikely.*`), which LLVM
@@ -31,6 +32,28 @@ Fixes to upstream code that `tools/setup.sh` applies after fetching it.
   Exposed as `ModernGekkoModHostApi::overlay` (host ABI version 2). Used by
   the pull-back throw meter. `runner-*.patch` files apply to
   `lib/ModernGekko` itself.
+- `dolrecomp-inline-data-cache-ops.patch`: `dcbst`, `dcbf` and `dcbi` left the
+  generated code and went back to the runtime once per 32-byte cache line, so
+  the SDK's cache flush loops cost thousands of round trips a frame. They now
+  call the cache hook inline and carry on, as the Mario Party 7 recomp does.
+  About +5 to 9% on Windows.
+- `moderngekko-module-short-object-paths.patch`: CMake mirrors each generated
+  chunk's absolute path into its object path, which goes past Windows'
+  260-character limit that `cl.exe` and the linker still enforce. Uses CMake
+  4.2's short intermediate paths. No effect on macOS.
+- `moderngekko-win32-cursor-and-fast-forward.patch`: the Windows window code
+  never hid the system cursor (macOS does), held Space for fast-forward
+  (Space is a game control here; moved to Tab), and reset the speed on focus
+  loss during shutdown after the config system was gone, which crashed on
+  every exit.
+- `moderngekko-jit-mode-with-mods.patch`: on Windows the recompiled code runs
+  at about half speed in gameplay (30 to 39 FPS on a Ryzen 7 5800X3D), while
+  Dolphin's JIT holds 60. Setting `STATICRECOMP_JIT=1` (the Windows launchers
+  do) runs all guest code on Jit64 with fastmem and block linking, and
+  compiles a call into the JIT block at each address a mod patches or hooks,
+  so mods work unchanged. A hook that queues a return hook invalidates the
+  return address's block so it is recompiled with the check. x86-64 only;
+  macOS keeps running the recompiled code.
 
 Status of the LLVM patches: with both the LLVM module builds and links, but it crashes
 shortly after boot (`Oversized range in GetPointerForRange`). The C backend

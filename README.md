@@ -32,6 +32,25 @@ the mods, the controller profile, MoltenVK and nodtool. Settings and saves are k
 them after download; the launcher clears that quarantine for its own folder on first run.
 On first run it also checks that your disc is the exact release the build was made from.
 
+## Play (Windows, x86-64)
+
+1. Download the latest `boomblox-recomp-…-windows-x86_64.zip` from
+   [Releases](https://github.com/claytomode/boomblox-recomp/releases) and unzip it.
+2. From the unzipped `boomblox` folder, run once with your disc dump (USA, `RBKE69`):
+
+   ```
+   boomblox.bat path\to\your-disc.rvz
+   ```
+
+3. After that, just run `boomblox.bat` (or double-click it).
+
+Needs a GPU with Vulkan drivers (`set GRAPHICS=D3D` uses Direct3D 11 instead). The download
+contains the same parts as the macOS one, plus the Visual C++ runtime. Settings and saves are
+kept in `user/` inside the folder.
+
+On Windows the game code runs on Dolphin's JIT rather than the recompiled module; see
+[Windows: JIT mode](#windows-jit-mode).
+
 ## How it works
 
 1. [nodtool](https://github.com/encounter/nod) extracts `main.dol` and the game files
@@ -47,6 +66,18 @@ On first run it also checks that your disc is the exact release the build was ma
 DolRecomp and ModernGekko are fetched by the setup script through
 [ModernGekko-Template](https://github.com/ExpansionPak/ModernGekko-Template), and our
 fixes to them are applied from `patches/`.
+
+### Windows: JIT mode
+
+On macOS the game runs as recompiled native code. On Windows the recompiled code currently
+runs at about half speed in gameplay (30 to 39 FPS on a Ryzen 7 5800X3D, after the fixes in
+`patches/`), while Dolphin's JIT, which translates the PowerPC code while the game runs,
+holds a steady 60. So the Windows scripts and download set `STATICRECOMP_JIT=1`: the runtime
+runs all game code on Dolphin's JIT, and the mods' patches and hooks are compiled into the
+JIT's code, so the throw controls work unchanged
+(`patches/moderngekko-jit-mode-with-mods.patch`). Other ModernGekko ports (SpongeBob, Rocket
+Power) also ship the JIT core by default. `STATICRECOMP_JIT=0` runs the recompiled module
+instead. Making the recompiled code full speed on Windows is open work.
 
 ## Build from source
 
@@ -65,8 +96,9 @@ tools/package.sh [version]                  # optional: build a release zip
 ### Windows (x86-64)
 
 Also needs [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (or the
-standalone Build Tools) with the **Desktop development with C++** workload, plus CMake
-and Ninja on PATH:
+standalone Build Tools) with the **Desktop development with C++** workload and the
+**C++ Clang Compiler for Windows** component (the game module is compiled with Clang), plus
+CMake 4.2 or newer and Ninja on PATH:
 
 ```
 winget install Kitware.CMake Ninja-build.Ninja
@@ -77,6 +109,10 @@ tools\setup.ps1 path\to\your\BoomBlox.rvz  # once, about 30-50 minutes
 tools\run.ps1                               # play
 tools\package.ps1 [version]                 # optional: build a release zip
 ```
+
+The game module is built in `%LOCALAPPDATA%\boomblox-recomp\` because its object paths
+would pass Windows' 260-character limit inside the repository. `tools\package.ps1` ends by
+unzipping the package and starting it with only Windows on PATH, to catch missing files.
 
 ### Notes
 
@@ -101,6 +137,7 @@ Mouse and keyboard (see `runtime/user/Config/WiimoteNew.ini`):
 | D-pad | Arrow keys |
 | − / + / Home | Q / E / Return |
 | 1 / 2 | 1 / 2 |
+| Quit / fast-forward (Windows) | Esc / hold Tab |
 
 Throw strength comes from the `pullback-throw` mod (`mods/pullback-throw/`), which
 `tools/run.sh` builds and installs and the release includes. The cursor stays on the
@@ -139,8 +176,9 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - [x] Widescreen (native) and HD rendering
 - [ ] Above 60 FPS (needs a patch to the game loop; see `docs/framerate.md`)
 - [x] Downloadable build for macOS (no compiling): [v0.1.1](https://github.com/claytomode/boomblox-recomp/releases/tag/v0.1.1)
-- [ ] Windows: build and packaging scripts done (`tools/setup.ps1`, `tools/run.ps1`,
-  `tools/package.ps1`); untested — needs a full build run on Windows to verify
+- [x] Windows: builds and plays at a steady 60 FPS with the throw mod, on Dolphin's JIT
+  ([JIT mode](#windows-jit-mode)); package tested by unzipping and launching
+- [ ] Windows running the recompiled code at full speed (30-39 FPS so far)
 - [ ] Linux (setup, runtime build and packaging are macOS-only so far)
 - [ ] Modding: file redirection from `mods/`, level format, editor saves as files
 
@@ -151,7 +189,7 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - `tools/`: setup, run and packaging scripts (`tools/package/` holds the release launcher;
   `.sh` for macOS, `.ps1` for Windows)
 - `runtime/user/`: runner configuration (controller bindings, settings)
-- `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
+- `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh` / `tools/setup.ps1`
 - `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
   [fonts](docs/fonts.md), [tool status](docs/tools-status.md) and [frame rate](docs/framerate.md)
 - `third_party/`: fetched toolchain (git-ignored)

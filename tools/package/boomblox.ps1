@@ -10,7 +10,8 @@
 $ErrorActionPreference = 'Stop'
 
 $Dir    = Split-Path $MyInvocation.MyCommand.Path -Parent
-$Game   = "$Dir\game"
+# BOOMBLOX_GAME points at an already extracted disc (used by the package test)
+$Game   = if ($env:BOOMBLOX_GAME) { $env:BOOMBLOX_GAME } else { "$Dir\game" }
 $GameId = "RBKE69"
 
 function Fail([string]$msg) {
@@ -61,6 +62,9 @@ if ($want -ne $have) {
 $module = (Get-ChildItem "$Dir\game-module\*.dll" | Select-Object -First 1).FullName
 $env:BOOMBLOX_GAME_DIR = $Game
 $graphics = if ($env:GRAPHICS) { $env:GRAPHICS } else { 'Vulkan' }
+# Dolphin's JIT runs the game, with the mods hooked into it (full speed on
+# Windows). Set STATICRECOMP_JIT=0 to run the recompiled code instead.
+if (-not $env:STATICRECOMP_JIT) { $env:STATICRECOMP_JIT = '1' }
 
 & "$Dir\runtime\moderngekko-run.exe" `
     --game $Game --module $module `

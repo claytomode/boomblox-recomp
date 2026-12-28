@@ -5,15 +5,12 @@
 #
 #   tools\setup.ps1 path\to\your-disc.{rvz,iso,wbfs}
 #
-# Needs: Visual Studio 2022 (or Build Tools) with the
-#   "Desktop development with C++" workload, plus CMake and Ninja on PATH.
-#
-# Install missing tools (run PowerShell as Administrator once):
-#   winget install Kitware.CMake Ninja-build.Ninja
-#   winget install Microsoft.VisualStudio.2022.BuildTools
-#   (then open VS Installer and add the "Desktop development with C++" workload)
+# Needs: Visual Studio 2022 (or Build Tools) with "Desktop development with
+#   C++" and "C++ Clang Compiler for Windows", plus CMake 4.2+ and Ninja on PATH.
+#   The check below prints the install commands for anything missing.
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\windows-env.ps1"
 
 $Root     = Split-Path $PSScriptRoot -Parent
 $Disc     = $args[0]
@@ -37,8 +34,9 @@ function Fail([string]$msg) {
     exit 1
 }
 function Run {
-    & $args
-    if ($LASTEXITCODE -ne 0) { Fail "Command failed: $($args[0])" }
+    $cmd, $rest = $args
+    & $cmd @rest
+    if ($LASTEXITCODE -ne 0) { Fail "Command failed: $cmd $rest" }
 }
 function Elapsed {
     $e = ([datetime]::Now - $StartTime).TotalSeconds
@@ -50,46 +48,23 @@ New-Item -ItemType Directory -Force $Logs, $Bin | Out-Null
 # --- 1. Prerequisites --------------------------------------------------------
 Step 1 "Checking prerequisites"
 
-$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-if (-not (Test-Path $vswhere)) {
-    Fail @"
-Visual Studio 2022 not found. Install VS2022 Build Tools:
-  winget install Microsoft.VisualStudio.2022.BuildTools
-Then open the VS Installer and add the 'Desktop development with C++' workload.
-"@
-}
-$script:VsPath = & $vswhere -latest `
-    -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
-    -property installationPath 2>$null
-if (-not $script:VsPath) {
-    Fail @"
-The C++ workload is missing from Visual Studio.
-Open the VS Installer, select Modify, and add 'Desktop development with C++'.
-"@
-}
-Write-Host "Visual Studio: $script:VsPath"
-
 foreach ($tool in @('cmake', 'ninja', 'git')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
         $hint = @{ cmake = 'winget install Kitware.CMake'
                    ninja = 'winget install Ninja-build.Ninja'
                    git   = 'winget install Git.Git' }[$tool]
-        Fail "$tool not found in PATH. Install with: $hint"
+        Fail "$tool not found on PATH. Install with: $hint  (then open a new terminal)"
     }
     Write-Host "${tool}: $((Get-Command $tool).Source)"
 }
-Write-Host "OK"
-
-# --- Import VS build environment --------------------------------------------
-# Sources vcvars64.bat into the current process so cmake/ninja find cl.exe.
-Write-Host "Loading VS build environment..."
-$Vcvars = "$script:VsPath\VC\Auxiliary\Build\vcvars64.bat"
-$envLines = cmd /c "`"$Vcvars`" >nul 2>&1 && set"
-foreach ($line in $envLines) {
-    if ($line -match '^([^=]+)=(.*)$') {
-        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
-    }
+# CMake 4.2 added the short object paths the game module needs on Windows.
+$cmakeVersion = [version](((cmake --version)[0] -split ' ')[-1] -replace '-.*', '')
+if ($cmakeVersion -lt [version]'4.2') {
+    Fail "CMake $cmakeVersion is too old; 4.2 or newer is needed. Update with: winget upgrade Kitware.CMake"
 }
+Enter-VsEnv
+Write-Host "Visual Studio: $env:VSINSTALLDIR"
+Write-Host "clang: $((Get-Command clang).Source)"
 Write-Host "OK"
 
 # --- 2. nodtool --------------------------------------------------------------
@@ -139,13 +114,17 @@ Write-Host "OK"
 # --- 4. Toolchain sources ----------------------------------------------------
 Step 4 "Fetching DolRecomp and ModernGekko"
 if (-not (Test-Path $Template)) {
-    Run git clone -q --depth 1 https://github.com/ExpansionPak/ModernGekko-Template $Template
+    Run git -c core.longpaths=true clone -q --depth 1 https://github.com/ExpansionPak/ModernGekko-Template $Template
 }
-Run git -C $Template submodule update -q --init --recursive --depth 1
+# Dolphin's vendored submodules nest deep enough to need long paths in git.
+Run git -C $Template config core.longpaths true
+Run git -c core.longpaths=true -C $Template submodule update -q --init --recursive --depth 1
 
 # Apply patches via git apply. Each patch is a no-op if already applied
 # (detected by trying the reverse dry-run first).
 function ApplyPatches([string]$Dir, [string]$Pattern) {
+    # git reports an inapplicable patch on stderr, which 'Stop' would make fatal.
+    $ErrorActionPreference = 'Continue'
     $patches = Get-ChildItem $Pattern -ErrorAction SilentlyContinue | Sort-Object Name
     foreach ($p in $patches) {
         Push-Location $Dir
@@ -214,10 +193,12 @@ Write-Host "OK ($(Elapsed) so far)"
 Step 6 "Recompiling the game (about 30 minutes the first time)"
 
 $Port = "$MgBuild\moderngekko-port.exe"
+Write-Host "Module output: $ModulesDir"
+$env:CFLAGS = $ModuleCFlags
 Push-Location $Template
 try {
     Run $Port build extracted/BoomBlox `
-        --backend c --toolchain auto --output build/modules
+        --backend c --toolchain clang --opt-level $ModuleOptLevel --output $ModulesDir
 } finally {
     Pop-Location
 }

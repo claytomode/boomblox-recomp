@@ -9,6 +9,7 @@
 # Run tools\setup.ps1 first.
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\windows-env.ps1"
 
 $Root     = Split-Path $PSScriptRoot -Parent
 $Template = "$Root\third_party\ModernGekko-Template"
@@ -28,9 +29,9 @@ function Fail([string]$msg) {
 $Runner = "$MgBuild\moderngekko-run.exe"
 if (-not (Test-Path $Runner)) { Fail "runtime not built; run tools\setup.ps1 first" }
 
-$Modules = @(Get-ChildItem "$Template\build\modules\RBKE69\*\gRBKE69_recomp.dll" -ErrorAction SilentlyContinue)
+$Modules = @(Get-ChildItem "$ModulesDir\RBKE69\*\gRBKE69_recomp.dll" -ErrorAction SilentlyContinue)
 if ($Modules.Count -eq 0) { Fail "game module not built; run tools\setup.ps1 first" }
-if ($Modules.Count -gt 1) { Fail "more than one game module in build/modules; remove stale ones" }
+if ($Modules.Count -gt 1) { Fail "more than one game module in $ModulesDir; remove stale ones" }
 
 $Nodtool = "$Root\third_party\bin\nodtool.exe"
 if (-not (Test-Path $Nodtool)) { Fail "nodtool not found; run tools\setup.ps1 first" }
@@ -53,6 +54,17 @@ Copy-Item $Runner "$Pkg\runtime\"
 # Dolphin looks for Sys/ beside the executable on Windows
 Copy-Item "$MgBuild\Sys" "$Pkg\runtime\Sys" -Recurse
 Copy-Item $Nodtool "$Pkg\runtime\"
+
+# The Visual C++ runtime, app-local (Microsoft permits redistributing these
+# DLLs beside the program), so players need not install the VC++ redistributable.
+# The game module and the mods load the same copies.
+$vs = Find-Vs
+$Crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue |
+    Sort-Object FullName | Select-Object -Last 1
+if (-not $Crt) { Fail "Visual C++ runtime not found under $vs\VC\Redist" }
+foreach ($dll in 'msvcp140.dll', 'msvcp140_atomic_wait.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+    Copy-Item "$($Crt.FullName)\$dll" "$Pkg\runtime\"
+}
 
 # Bundle any non-system DLLs that sit beside moderngekko-run.exe
 # (SDL2, etc. that ModernGekko may have placed there during the build)
@@ -80,7 +92,9 @@ Set-Content "$Pkg\game-module\main.dol.sha256" $hash -Encoding ascii
 
 # Mods and controller profile
 $mgmFiles = Get-ChildItem "$Root\runtime\user\Mods\*.mgm" -ErrorAction SilentlyContinue
-if ($mgmFiles) { Copy-Item $mgmFiles.FullName "$Pkg\user\Mods\" }
+# Each .mgm is a folder (mod.dll plus its assets)
+foreach ($mgm in $mgmFiles) { Copy-Item $mgm.FullName "$Pkg\user\Mods\" -Recurse }
+if (-not $mgmFiles) { Fail "no mods built" }
 Copy-Item "$Root\runtime\user\Config\WiimoteNew.ini" "$Pkg\user\Config\"
 
 # Launcher
@@ -117,3 +131,49 @@ Remove-Item $ZipPath -ErrorAction SilentlyContinue
 Compress-Archive -Path "$Out\$Name\*" -DestinationPath $ZipPath
 $size = "{0:N1} MB" -f ((Get-Item $ZipPath).Length / 1MB)
 Write-Host "Wrote $ZipPath ($size)"
+
+# --- Smoke test --------------------------------------------------------------
+# Unzip into a fresh folder and start the game through the launcher with only
+# Windows on PATH, so anything the package needs but does not ship fails here
+# instead of on a player's PC. Uses the local disc extraction for game data.
+# Set SKIP_SMOKE_TEST=1 to skip.
+if ($env:SKIP_SMOKE_TEST -ne '1') {
+    Write-Host "Smoke test: unzip and launch with a minimal PATH"
+    $Smoke = "$env:TEMP\boomblox-package-test"
+    Remove-Item -Recurse -Force $Smoke -ErrorAction SilentlyContinue
+    Expand-Archive $ZipPath $Smoke
+    $log = "$Smoke\launch.log"
+    $savedPath = $env:PATH
+    try {
+        $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+        $env:BOOMBLOX_GAME = "$Root\orig\extracted"
+        $launcher = Start-Process "$Smoke\boomblox\boomblox.bat" -ArgumentList '--mute' -PassThru `
+            -WindowStyle Hidden -RedirectStandardOutput "$log.out" -RedirectStandardError $log
+    } finally {
+        $env:PATH = $savedPath
+        Remove-Item Env:\BOOMBLOX_GAME
+    }
+    $game = $null; $fps = 0.0
+    for ($i = 0; $i -lt 90 -and $fps -le 0; $i++) {
+        Start-Sleep 1
+        if (-not $game) {
+            $game = Get-Process moderngekko-run -ErrorAction SilentlyContinue |
+                Where-Object { $_.Path -like "$Smoke\*" } | Select-Object -First 1
+        }
+        if ($game) {
+            $game.Refresh()
+            if ($game.HasExited) { break }
+            if ($game.MainWindowTitle -match '([\d.]+) FPS') { $fps = [double]$Matches[1] }
+        }
+        if (-not $game -and $launcher.HasExited) { break }
+    }
+    if ($game -and -not $game.HasExited) {
+        [void]$game.CloseMainWindow(); [void]$game.WaitForExit(20000)
+    }
+    [void]$launcher.WaitForExit(20000)
+    $out = (Get-Content $log, "$log.out" -ErrorAction SilentlyContinue) -join "`n"
+    if ($fps -le 0) { Fail "packaged game did not start; see $log" }
+    if ($out -notmatch 'mod loaded: pullback_throw') { Fail "pull-back throw mod did not load; see $log" }
+    Write-Host "Smoke test passed: running at $fps FPS, mod loaded"
+    Remove-Item -Recurse -Force $Smoke -ErrorAction SilentlyContinue
+}

@@ -1,0 +1,230 @@
+diff --git a/Source/Core/Core/PowerPC/Jit64/Jit.h b/Source/Core/Core/PowerPC/Jit64/Jit.h
+index da1be2d..b7897d6 100644
+--- a/Source/Core/Core/PowerPC/Jit64/Jit.h
++++ b/Source/Core/Core/PowerPC/Jit64/Jit.h
+@@ -276,6 +276,7 @@ private:
+   void CompileInstruction(PPCAnalyst::CodeOp& op);
+ 
+   bool HandleFunctionHooking(u32 address);
++  void HandleJitHostCall(u32 address);
+ 
+   void FreeRanges();
+   void ResetFreeMemoryRanges();
+diff --git a/Source/Core/Core/PowerPC/Jit64/Jit_Compile.cpp b/Source/Core/Core/PowerPC/Jit64/Jit_Compile.cpp
+index 9d13544..4f54a98 100644
+--- a/Source/Core/Core/PowerPC/Jit64/Jit_Compile.cpp
++++ b/Source/Core/Core/PowerPC/Jit64/Jit_Compile.cpp
+@@ -34,6 +34,7 @@
+ #include "Core/PowerPC/Jit64/JitAsm.h"
+ #include "Core/PowerPC/Jit64/RegCache/JitRegCache.h"
+ #include "Core/PowerPC/Jit64Common/FarCodeCache.h"
++#include "Core/PowerPC/StaticRecomp/StaticRecompCore.h"
+ #include "Core/PowerPC/Jit64Common/Jit64Constants.h"
+ #include "Core/PowerPC/Jit64Common/Jit64PowerPCState.h"
+ #include "Core/PowerPC/Jit64Common/TrampolineCache.h"
+@@ -332,6 +333,9 @@ bool Jit64::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
+       }
+     }
+ 
++    if (g_static_recomp_core && g_static_recomp_core->IsJitHostCallAddress(op.address))
++      HandleJitHostCall(op.address);
++
+     if (HandleFunctionHooking(op.address))
+       break;
+ 
+@@ -687,3 +691,21 @@ void Jit64::LogGeneratedCode() const
+   // TODO C++20: std::ostringstream::view()
+   DEBUG_LOG_FMT(DYNA_REC, "{}", std::move(stream).str());
+ }
++
++// Calls a mod's patch or hook at a guest address (StaticRecompCore JIT mode).
++// Registers are flushed first so the mod sees and may change guest state.
++void Jit64::HandleJitHostCall(u32 address)
++{
++  gpr.Flush();
++  fpr.Flush();
++  ABI_PushRegistersAndAdjustStack({}, 0);
++  ABI_CallFunctionC(StaticRecompJitHostCall, address);
++  ABI_PopRegistersAndAdjustStack({}, 0);
++  TEST(32, R(ABI_RETURN), R(ABI_RETURN));
++  FixupBranch exit = J_CC(CC_NZ, Jump::Near);
++  SwitchToFarCode();
++  SetJumpTarget(exit);
++  MOV(32, R(RSCRATCH), PPCSTATE(pc));
++  WriteExitDestInRSCRATCH();
++  SwitchToNearCode();
++}
+diff --git a/Source/Core/Core/PowerPC/JitCommon/JitBase.cpp b/Source/Core/Core/PowerPC/JitCommon/JitBase.cpp
+index 2236654..face728 100644
+--- a/Source/Core/Core/PowerPC/JitCommon/JitBase.cpp
++++ b/Source/Core/Core/PowerPC/JitCommon/JitBase.cpp
+@@ -22,6 +22,7 @@
+ #include "Core/PowerPC/MMU.h"
+ #include "Core/PowerPC/PPCAnalyst.h"
+ #include "Core/PowerPC/PowerPC.h"
++#include "Core/PowerPC/StaticRecomp/StaticRecompCore.h"
+ #include "Core/System.h"
+ 
+ #ifdef _WIN32
+@@ -146,7 +147,8 @@ void JitBase::RefreshConfig()
+   jo.fp_exceptions = m_enable_float_exceptions;
+   jo.div_by_zero_exceptions = m_enable_div_by_zero_exceptions;
+ 
+-  if (Config::Get(Config::MAIN_CPU_CORE) == PowerPC::CPUCore::StaticRecomp)
++  if (Config::Get(Config::MAIN_CPU_CORE) == PowerPC::CPUCore::StaticRecomp &&
++      !(g_static_recomp_core && g_static_recomp_core->IsJitMode()))
+   {
+     m_fastmem_enabled = false;
+     m_page_table_fastmem_enabled = false;
+diff --git a/Source/Core/Core/PowerPC/PPCAnalyst.cpp b/Source/Core/Core/PowerPC/PPCAnalyst.cpp
+index 7f15b73..4c0eb03 100644
+--- a/Source/Core/Core/PowerPC/PPCAnalyst.cpp
++++ b/Source/Core/Core/PowerPC/PPCAnalyst.cpp
+@@ -16,6 +16,7 @@
+ #include "Core/Config/ConfigManager.h"
+ #include "Core/Core.h"
+ #include "Core/HLE/HLE.h"
++#include "Core/PowerPC/StaticRecomp/StaticRecompCore.h"
+ #include "Core/PowerPC/JitCommon/JitBase.h"
+ #include "Core/PowerPC/MMU.h"
+ #include "Core/PowerPC/PPCSymbolDB.h"
+@@ -835,7 +836,8 @@ u32 PPCAnalyzer::Analyze(u32 address, CodeBlock* block, CodeBuffer* buffer,
+     }
+ 
+     const auto ppc_mode = power_pc.GetMode();
+-    const bool hle = !!HLE::TryReplaceFunction(ppc_symbol_db, op.address, ppc_mode);
++    const bool hle = !!HLE::TryReplaceFunction(ppc_symbol_db, op.address, ppc_mode) ||
++                     (g_static_recomp_core && g_static_recomp_core->IsJitHostCallAddress(op.address));
+     const bool breakpoint = power_pc.GetBreakPoints().IsAddressBreakPoint(op.address);
+     const bool may_exit_block = hle || breakpoint || op.canEndBlock || op.canCauseException;
+ 
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
+index 523e72a..adca903 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
+@@ -29,6 +29,48 @@
+ 
+ StaticRecompCore* g_static_recomp_core = nullptr;
+ 
++u32 StaticRecompJitHostCall(u32 address)
++{
++  return g_static_recomp_core ? g_static_recomp_core->JitHostCall(address) : 0;
++}
++
++u32 StaticRecompCore::JitHostCall(u32 address)
++{
++  // Called from a Jit64 block, with all guest registers flushed, at an
++  // address a mod patches or hooks. Returns 1 when the block must exit to
++  // ppc.pc (a patch replaced the function, or a hook queued a return hook
++  // whose address had to be recompiled), 0 to run the instruction normally.
++  if (m_host_call_passthrough && m_host_call_passthrough_pc == address)
++  {
++    m_host_call_passthrough = false;
++    return 0;
++  }
++  auto& ppc = m_system.GetPPCState();
++  ppc.pc = address;
++  SyncIn();
++  const bool lr_was_hooked = IsHostCallAddress(m_guest.lr);
++  bool handled = m_guest.host_call(&m_guest, address);
++  if (!handled && address < m_guest.ram_size)
++    handled = m_guest.host_call(&m_guest, address | 0x80000000u);
++  const bool changed = !lr_was_hooked && IsHostCallAddress(m_guest.lr);
++  // A hook queued a return hook at LR: recompile that address so its block
++  // checks for it. The current block may contain it, so leave the block.
++  const bool requeue = !handled && changed;
++  if (changed)
++    m_fallback_jit->GetBlockCache()->InvalidateICache(m_guest.lr, 4, true);
++  SyncOut();
++  if (handled)
++    return 1;
++  if (requeue)
++  {
++    ppc.pc = address;
++    m_host_call_passthrough_pc = address;
++    m_host_call_passthrough = true;
++    return 1;
++  }
++  return 0;
++}
++
+ u32 StaticRecompShouldYieldAt(u32 address)
+ {
+   return g_static_recomp_core && g_static_recomp_core->ShouldYieldAt(address);
+@@ -189,8 +231,21 @@ void StaticRecompCore::Init()
+   m_fallback_jit = std::make_unique<JitArm64>(m_system);
+ #elif defined(_M_X86_64)
+   m_fallback_jit = std::make_unique<Jit64>(m_system);
++  const char* jit_mode = std::getenv("STATICRECOMP_JIT");
++  m_jit_mode = jit_mode && jit_mode[0] == '1';
+ #endif
+-  if (m_fallback_jit)
++  if (m_fallback_jit && m_jit_mode)
++  {
++    // A full JIT: block linking and fastmem on, no yield back to this core.
++    // Mod host calls are compiled into the blocks (Jit64::HandleJitHostCall).
++    std::fprintf(stderr, "[staticrecomp] JIT mode: guest code runs on Jit64\n");
++    m_fallback_jit->Init();
++    // JitInterface reads these from this core to pick the memory base.
++    jo.fastmem_arena = m_fallback_jit->jo.fastmem_arena;
++    jo.fastmem = m_fallback_jit->jo.fastmem;
++    std::fprintf(stderr, "[staticrecomp] JIT mode fastmem=%d arena=%d\n", jo.fastmem, jo.fastmem_arena);
++  }
++  else if (m_fallback_jit)
+   {
+     m_fallback_jit->SetStaticRecompFallback(true);
+     m_fallback_jit->Init();
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
+index d084fea..1d61aca 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
+@@ -55,10 +55,19 @@ public:
+   bool FastDispatchableAt(u32 address);
+   bool IsHostCallAddress(u32 address) const;
+   bool ShouldYieldAt(u32 address);
++  // JIT mode (STATICRECOMP_JIT=1): run all guest code on the Jit64 core and
++  // call mod host calls from inside JIT blocks; the module only serves mods.
++  bool IsJitMode() const { return m_jit_mode; }
++  bool IsJitHostCallAddress(u32 address) const { return m_jit_mode && IsHostCallAddress(address); }
++  u32 JitHostCall(u32 address);
+ 
+   void ClearCache() override;
+   void Jit(u32 em_address) override {}
+-  bool HandleFault(uintptr_t access_address, SContext* ctx) override { return false; }
++  // JIT mode: fastmem faults come from the Jit64 core's blocks.
++  bool HandleFault(uintptr_t access_address, SContext* ctx) override
++  {
++    return m_jit_mode && m_fallback_jit && m_fallback_jit->HandleFault(access_address, ctx);
++  }
+ 
+   JitBaseBlockCache* GetBlockCache() override { return &m_block_cache; }
+ 
+@@ -167,6 +176,7 @@ private:
+   bool m_module_active = false;
+   u32 m_host_call_passthrough_pc = 0;
+   bool m_host_call_passthrough = false;
++  bool m_jit_mode = false;
+   std::unique_ptr<JitBase> m_fallback_jit;
+ 
+   u64 m_native_dispatches = 0;
+@@ -216,3 +226,4 @@ private:
+ 
+ extern StaticRecompCore* g_static_recomp_core;
+ u32 StaticRecompShouldYieldAt(u32 address);
++u32 StaticRecompJitHostCall(u32 address);
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_Run.cpp b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_Run.cpp
+index d91ec2d..aa5f9e2 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_Run.cpp
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_Run.cpp
+@@ -63,6 +63,11 @@ void StaticRecompCore::Run()
+   m_guest.exram = memory.GetEXRAM();
+   m_guest.exram_size = memory.GetExRamSizeReal();
+   InitLookupTable(m_guest.ram_size, m_guest.exram_size);
++  if (m_jit_mode && m_fallback_jit)
++  {
++    m_fallback_jit->Run();
++    return;
++  }
+   const bool lockstep_enabled = m_lockstep_verifier->IsEnabled();
+   const auto fast_dispatchable_at = [this](u32 address) {
+     if (m_has_rel_modules || !m_forced_fallback_ranges.empty())
