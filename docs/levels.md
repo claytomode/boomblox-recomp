@@ -1,0 +1,209 @@
+# Levels: files, format and loader
+
+Step 5 of [the decomp plan](decomp-plan.md). It covers what is in `Levels.rpk`, the text
+format every level file uses, how the game turns a level's layout grid into blocks, and
+the loader functions. Addresses are for RBKE69 revision 0. **[V]** and **[I]** are used as
+in [binary-map.md](binary-map.md).
+
+Two scripts read the files. Their output is game data, so it stays under `build/` and is
+never committed:
+
+```sh
+build/venv/bin/python tools/re/rpk.py list orig/extracted/files/Levels.rpk
+build/venv/bin/python tools/re/rpk.py extract orig/extracted/files/Levels.rpk build/levels/raw
+build/venv/bin/python tools/re/lvl.py schema $(find build/levels/raw -name '*.lvl')
+build/venv/bin/python tools/re/lvl.py blocks build/levels/raw/.../SomeLevel.compressed.lvl
+```
+
+`rpk.py` follows the container described in [fonts.md](fonts.md). `lvl.py` parses the
+text format and repeats the game's layout pass.
+
+## What is in Levels.rpk [V]
+
+The archive holds 521 assets. All are type `0x06FF` and all are zlib streams (names end
+in `.compressed.<ext>`). Once inflated they are plain text.
+
+| Extension | Count | Contents |
+|---|---|---|
+| `.lvl` | 381 | one level: block archetypes, then the level itself |
+| `.stack` | 110 | a menu of levels (a campaign chapter, a multiplayer set), unlocks and rewards |
+| `.lab` | 27 | a setting: sky, fog, lights, background props, music |
+| `.header` | 1 | `all_level.header`: name, lab and description of every level, for menus |
+| `.config` | 1 | `global.config`: game-wide tuning (bomb, firework, fragile and nuke explosions, audio, editor, graphics) |
+| `.tools` | 1 | `!default.tools`: the 28 toys, from `Normal` to `Ghost Gun` |
+
+`!default.tools` matters for the throw mod: each toy's `throwing_params` group holds the
+ThrowParams fields from [throw-mod-design.md](throw-mod-design.md). The strength
+thresholds are game data, not constants in code.
+
+## Text format [V]
+
+Every file uses the same format, checked by parsing all 521 files with `lvl.py`:
+
+- Lines end in CRLF. A first line starting with `#` gives the source path.
+- A word alone on a line opens a group, and `end` closes it. Groups nest.
+- `key = value` sets a field. A value is a quoted string, a number, `true`/`false`, or a
+  comma-separated list (vectors and colors: `1.0, 2.0, 3.0`, `255, 255, 255, 254`).
+- A quoted string may run over several lines; the layout layers do this.
+- Keys repeat, one entry per repeat. For example, a level has one `mii_data` group per
+  Mii.
+
+For example (made up, not from a shipped level):
+
+```
+def
+  name = "Heavy"
+  subtype = 0
+  mass = 4.0
+end
+level
+  layout
+    default = "Heavy"
+    a = "Heavy"
+    layer = "
+aaa
+"
+  end
+end
+```
+
+How the game reads it:
+- The reader is a bison grammar (`PQRS::Core::IO::yyparse` in allocation tags), with an
+  expression type (`ExpressionProperty`, `OperatorExpression`).
+- Typed listeners copy fields into objects; the
+  `PQRS::Core::IO::GroupLoader::*PropertyListener` classes cover bool, int, float, color,
+  Vec3, rotation, string, wide string and string hash.
+- Field names are key objects built at startup by `Key::Key` ([blocks.md](blocks.md)).
+
+`IO::OpenReader` (0x80038D84) inflates an asset (0x800382FC) and checks its first two
+bytes (0x80039334). If they are `HD` (0x4844) it builds a `BinaryReader`; otherwise it
+builds a `TextReader`. So a binary form of the same data exists. None of the shipped files
+use it; Create mode saves may (step 6).
+
+## A .lvl file [V]
+
+`LevelData::LoadFile` (0x80112AC8) reads the top level of a `.lvl`:
+
+- **Each `def` group** becomes a `BlockArchetype` (0x3C bytes) read by
+  `PQRS::BlockArchetype::Load`. Its fields and flags are in [blocks.md](blocks.md). The
+  `name` field is what the layout refers to.
+- **The `level` group** becomes a `LevelData` (0x170 bytes), read by `LevelData::Load`
+  (0x801121B0). It dispatches on each child group:
+
+| Group | Handler | Notes |
+|---|---|---|
+| `game_level` | 0x80111C4C | its `phase` groups (camera, win and impact rules) and `level_setup_rule`; the file also puts `desc` and medal rules here |
+| `story_camera` | `CameraData` (0x70 bytes) | |
+| `ent` | `BlockData` (0x80 bytes) via 0x80104554 | a single block placed by position, size and orientation |
+| `layout` | 0x801133D0 | the block grid, below |
+| `global_level` | 0x80111EB0 | `start_tool_id`, `float_height`, `world_offset`, Mii pen size, `initial_phase`, ... |
+| `goal_volume` | 0x801117F8 | |
+| `build_zone` | 0x80111680 | |
+| `mii_data` | 0x801115C4 | one per Mii, with an optional `spawner` group |
+| `prop` | `PropData` (0x80 bytes) | |
+| `light` | `LightData` | |
+| `fog` | 0x8010E018 | |
+| `color_wheel` | 0x80109888 | |
+| `ai_data` | 0x80111A28 | |
+| `ent_pos` | 0x80069370 | a bare position marker |
+| `spawn_max` | 0x80123F34 | |
+| `level_preview` | 0x80111B20 | |
+
+Older levels (212 of 381) keep `desc` and the medal rules directly under `level`; the
+rest use `game_level`. Both forms parse with `lvl.py`; how the game reads the older form
+is not checked.
+
+The archetype `name` values give the subtypes from [blocks.md](blocks.md) a meaning. This
+is the most common name for each subtype across all levels:
+
+| Subtype | Class | Common archetype names |
+|---|---|---|
+| 0 | `MobileBlock` | Normal, Points 10, Points -10 |
+| 1 | `Block` | Immobile, Bulletproof Glass, Ore |
+| 2 | `GoalBlock` | Goal Block, Gold Block |
+| 3 | `MobileBlock` | used twice (score_ten, heavy_drop_block_01) |
+| 4 | `VanishBlock` | Pop Away, Multihit Vanish, Ghost |
+| 6 | `MobileBlock` | Glass, Shatter, Fragile |
+| 7 | `MobileBlock` | Bomb |
+| 8 | `MobileBlock` | Nuke Twin, Nuke |
+| 9 | `FloatBlock` | Float |
+| 11 | `FireworkBlock` | Firework |
+
+So bombs (7), nukes (8) and glass (6) are `MobileBlock`s, and what sets them apart must be
+code that reads the subtype. That fits `global.config`, which tunes `bomb`, `nuke`,
+`fragile` and `firework` explosions by name.
+
+## The layout grid [V]
+
+`LevelData::LoadLayout` (0x801133D0) is how most blocks get into a level. The `layout`
+group holds:
+
+- **A legend.** Each single-letter key maps to an archetype name. Both cases of the letter
+  map to the same archetype (the code inserts `tolower` and `toupper` of the key).
+- **`default`.** The archetype for a letter that has no legend entry.
+- **One `layer` string per layer.** Layers stack upwards: the first `layer` is y = 0.
+
+Reading a layer:
+- Leading whitespace is skipped, up to a second newline.
+- Each line is a row (z), and each character a column (x).
+- `.` and space are empty cells. `~` is empty too but still counts toward the grid's
+  extent. CR is ignored.
+- Any other character is stored in the cell.
+- The grid is a fixed 101 × 31 × 201 bytes (columns 0-100, layers 0-30, rows 0-200;
+  0x80113DC0). A cell outside it lands in one scratch byte. The largest shipped level uses
+  68 × 28 × 63.
+
+Making blocks:
+- Cells are visited in x, then y, then z order. Each unvisited cell starts a block, and
+  the code measures runs of the same character from the start cell only:
+  1. along +x, the width;
+  2. **for a capital letter only**, along +y, through the layers above: the height;
+  3. along +z, the depth.
+- Every cell of the box is cleared, and one `BlockData` (0x80 bytes) is made:
+  - `+0x00`: the archetype. 0x8008B11C, which takes the name, probably looks it up [I].
+  - `+0x40`: the centre. It is `(x + w/2 − X/2, y + h/2, z + d/2 − Z/2)`, where `X` and
+    `Z` are the largest occupied column and row. One cell is one world unit.
+  - `+0x60`: half the size, `(w, h, d) × 0.5`.
+  - `+0x74`: the archetype name.
+
+So `aaa` in one row is one block three cells long, not three blocks. A capital `A` in the
+same cell on three consecutive layers is one block three cells tall, while a lowercase `a`
+gives three separate blocks.
+
+Each `BlockData` is then added to the `LevelData` (0x8006A3D4) [I]. `Block::Spawn`
+(0x8015EB78, [blocks.md](blocks.md)) takes a `BlockData` and makes the block object.
+
+### Live check [V]
+
+The test suite's "bomb" save state is in the level Bomb Push 2
+(`campaign_modern/Bomb-BombBall_BombPush2`). `lvl.py blocks` gives it:
+- 80 `Points 10` and 4 `Bomb`, which are 84 `MobileBlock`s;
+- 6 `Immobile`, which are `Block`s.
+
+Counting objects by vtable in that state gives exactly 84 `MobileBlock` and 6 `Block`
+([blocks.md](blocks.md)). Treating each cell as a block, or ignoring capital letters,
+gives other totals.
+
+Across the 377 levels with a layout, the pass makes 28,739 blocks.
+
+## Other files [V for the keys, I for the meaning]
+
+- **`.stack`**: `id`, `name`, `stack_type`, `lab_theme`, `gameplay_type`, the level
+  list, and unlock and reward groups (`unlock_level_rule`, `*_cookie` for characters,
+  tools, stacks, movies, labs, props and blocks). They are read by `LevelStack::Load`
+  (0x80110B40) into a `LevelStack` (0x128 bytes).
+- **`.lab`**: `setup` (sky box, panel colors, camera and editor extents), `light`, `fog`,
+  `prop` and `pathfinder_slot` (music and ambience).
+- **`.header`**: one `level` group per level with `source_file_name`, `lab` and `desc`.
+- **`.config`** and **`.tools`**: one `config_data` group and 28 `tool_data` groups.
+
+## Not done yet
+
+- **Where each file is opened.** The name-based loader (0x800388C0) has no direct callers;
+  it is called through a pointer. `LevelBuffer::LoadLevel` (0x8001E7F0) also reaches
+  `LevelData::LoadFile`, through a `PQRS::LevelBuffer`. Which files take which path is not
+  checked [I].
+- **The fields of each section handler** beyond the key names, and the `LevelData` layout.
+- **The binary (`HD`) form**, probably needed for Create mode saves (step 6).
+- **Loading a changed level in the game.** That needs an `.rpk` writer, or a mod that
+  swaps the asset as it is read. It is the next step towards custom levels.

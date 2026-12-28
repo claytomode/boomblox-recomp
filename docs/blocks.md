@@ -42,11 +42,9 @@ is also in the SDK header [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
   `WorldEnt`, is ours.
 - The `MobileBlock` constructor adds bytes at +0x108 (set to 1), +0x109 and +0x10A, a word
   at +0x10C, and floats at +0x110 and +0x114.
-- Why subtypes 3, 6, 7 and 8 share `MobileBlock` is not known. The difference must be in
-  data or in code that reads the subtype later.
-- Bombs and chemical blocks have no class of their own here. They are probably
-  `MobileBlock`s told apart by their properties (`bomb_strength`, `nuke_index`) and
-  flags [I]; step 5 will show which archetypes the levels use.
+- Subtypes 3, 6, 7 and 8 share `MobileBlock`. The levels show what they are: 6 is glass
+  (fragile), 7 a bomb, 8 a nuke, and 3 is almost unused ([levels.md](levels.md)). Code
+  that reads the subtype later must set them apart; that code is not found yet.
 
 ### Live check [V]
 
@@ -130,5 +128,5 @@ Ids 0x0A-0x0C and 0x11 are not in the registry; nothing loads them by name.
   vtable slots do.
 - How the code reads the property map (a lookup by id) and the score path
   (`PQRS::Block::GetScore`, `PQRS::Block::OnImpact`; both names are in allocation tags).
-- Which archetypes the shipped levels define. That needs the level reader (step 5).
+- Where the bomb, nuke and glass behaviour reads the subtype.
 - A live read of an archetype. The layout above is read from the disassembly only.

@@ -63,12 +63,19 @@ below needs them. Do not use or commit leaked source of any of these.
      733 key names are decoded, which also explains the ThrowParams keys.
    - Left for later: the `Block` fields and vtable slots, the score path, and which
      archetypes the levels use (needs step 5).
-5. **Levels (1-2 weeks).** How a level is loaded from `Levels.rpk` (and the other `.rpk`
-   archives in `orig/extracted/files/`): archive format, level layout, block placement,
-   goals. Leads to custom levels. The RPK container and its compression are already
-   decoded (`docs/fonts.md`). What is left is the `PQRS::Core::IO` group and property
-   format (binary and text readers, typed property listeners, an expression parser),
-   then the level schema.
+5. **Levels. Done:** see [`docs/levels.md`](levels.md), `tools/re/rpk.py` and
+   `tools/re/lvl.py`.
+   - `Levels.rpk` holds 521 zlib-compressed text files: 381 levels, 110 stacks, 27 labs,
+     a header, the global config and the toy definitions (which include the throw
+     thresholds).
+   - The text format is mapped. The reader picks a binary reader instead when the data
+     starts `HD`; no shipped file does.
+   - `LevelData::LoadFile` (0x80112AC8) reads the archetypes and the level, and
+     `LevelData::Load` (0x801121B0) dispatches its 16 kinds of section.
+   - The layout grid pass (0x801133D0) is reproduced in `lvl.py`, including how capital
+     letters make tall blocks. It gives the exact block counts of a live level.
+   - Left for later: which code opens each file, the section fields beyond their key
+     names, and loading a changed level in the game (an `.rpk` writer or a mod).
 6. **Create mode saves (about 1 week after step 5).** The level editor's save format, to
    export, share and import player-made levels as files. `Editor::EditorLoadSave` and
    `WorldLoadSave` (0x80060C74-0x800689E8) name the records: level header, phases,
