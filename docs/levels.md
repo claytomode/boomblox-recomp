@@ -251,19 +251,25 @@ To try a level:
 ```sh
 # 1. Extract, then edit a copy of a level under build/.
 build/venv/bin/python tools/re/rpk.py extract orig/extracted/files/Levels.rpk build/levels/raw
-cp build/levels/raw/.../campaign_modern/Bomb-BombBall_BombPush2.compressed.lvl build/my.lvl
+cp build/levels/raw/temp/REVOLUTION/Neutral/Levels/IO/levels/campaign_modern/Bomb-BombBall_BombPush2.compressed.lvl build/my.lvl
 # 2. Rebuild the archive with the edited level in its place.
 build/venv/bin/python tools/re/rpk.py replace orig/extracted/files/Levels.rpk \
     build/my/Levels.rpk BombPush2.compressed.lvl build/my.lvl
-# 3. Make a copy of the disc folder (a copy-on-write clone costs no space on APFS)
-#    and put the new archive in it.
-cp -cR orig/extracted build/mygame && cp build/my/Levels.rpk build/mygame/files/
+# 3. Make a copy of the disc folder and put the new archive in it
+#    (on macOS, cp -cR makes a copy-on-write clone that costs no space).
+cp -R orig/extracted build/mygame && cp build/my/Levels.rpk build/mygame/files/
 # 4. Run the game on that folder.
 GAME_DIR=$PWD/build/mygame tools/run.sh
 # The test harness takes BOOMBLOX_TEST_GAME_DIR=$PWD/build/mygame instead.
 ```
 
-What it took, all found by testing:
+NAME is the end of the asset's name as `rpk.py list` prints it; `/` may be used for `\`.
+It must match exactly one asset: 15 level names are also the end of another's (for
+example `Bluster.compressed.lvl`), so give the folder too
+(`campaign_medieval/Bluster.compressed.lvl`).
+
+What it took. The window, symlink and save-state points were found by testing; the others
+are how the writer keeps to what the shipped archives do:
 - **The game may decompress an archive in place** [I]. If the file sat exactly at the end
   of an output buffer of the unpacked size, every shipped `.rpk`'s writer would run 2 to
   26 bytes past its unread input (`rpk.in_place_margin` gives -2 to -26; it is never
@@ -324,5 +330,9 @@ rule describes ([level-format.md](level-format.md)).
 - **The binary (`HD`) form**, probably needed for Create mode saves (step 6).
 - **A larger archive.** `replace` only writes archives that fit the original's size; a
   bigger level needs `sys/fst.bin` rewritten and a check of the game's buffer size.
+- **Other archives in the game.** No-change rebuilds of `Shell.rpk` unpack identically,
+  but only `Levels.rpk` has been loaded. An archive whose unpacked stream grows has only
+  been played with an earlier version of the writer (16 bytes larger); the current
+  writer's played archive was smaller unpacked.
 - **Adding a level** rather than replacing one: the menus come from `.stack` files and
   the `.header`, which are not tested yet.

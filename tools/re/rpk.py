@@ -6,7 +6,8 @@
     rpk.py replace FILE.rpk OUT.rpk NAME NEWFILE [NAME NEWFILE ...]
                                         (OUT.rpk must be under build/)
 
-replace swaps the bytes of the one asset whose name ends with NAME for NEWFILE
+replace swaps the bytes of the one asset whose name ends with NAME (as `list`
+prints it; / may stand for \) for NEWFILE
 (zlib-compressed first when the asset name has .compressed.), keeps every
 other asset where it was, moved only by multiples of 0x20 so alignments and
 the original padding survive, fixes the ASET offsets and sizes and the chunk
@@ -345,8 +346,11 @@ def main():
         if "build" not in os.path.normpath(out).split(os.sep):
             sys.exit("write to a folder under build/: the archive is game data")
         raw = open(src, "rb").read()
-        new = rebuild(load(src), {pairs[k]: open(pairs[k + 1], "rb").read()
-                                  for k in range(0, len(pairs), 2)})
+        try:
+            new = rebuild(load(src), {pairs[k].replace("/", "\\"): open(pairs[k + 1], "rb").read()
+                                      for k in range(0, len(pairs), 2)})
+        except ValueError as e:
+            sys.exit(str(e))
         packed = refpack_compress(new, raw[0] if raw[1] == 0xFB else 0x15)
         if refpack(packed) != new:
             sys.exit("internal error: RefPack round trip failed")
@@ -358,8 +362,8 @@ def main():
             sys.exit("internal error: lengthened stream does not unpack the same")
         margin, orig_margin = in_place_margin(packed), in_place_margin(raw)
         if margin < orig_margin:
-            sys.exit(f"the game decompresses in place and this stream would overrun its input "
-                     f"(margin {margin}, the original's {orig_margin})")
+            sys.exit(f"the stream's in-place margin is {margin}, worse than the original's "
+                     f"{orig_margin}; the game may decompress in place, so this is refused")
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         with open(out, "wb") as f:
             f.write(packed)

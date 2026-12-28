@@ -78,7 +78,7 @@ below needs them. Do not use or commit leaked source of any of these.
    - `rpk.py replace` rebuilds `Levels.rpk`, and a changed level plays in the game with
      the block counts `lvl.py` predicts, and the level guide's example wins, loses and
      awards a medal as written. The game's decoder has a 16 KiB window, which the writer
-     respects; it probably also decompresses in place [I].
+     respects; it may also decompress in place [I].
    - Left for later: which code opens each file, the section fields beyond their key
      names, archives larger than the original, and adding (not replacing) a level.
 6. **Create mode saves (about 1 week after step 5).** The level editor's save format, to

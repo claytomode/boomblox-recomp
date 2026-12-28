@@ -16,9 +16,10 @@ Counts such as "in 288 levels" come from `lvl.py schema` and small scripts over 
 extracted files; they are [V] as statements about the data. No level content is copied
 here. All examples are made up.
 
-> **Nothing here has been tested in the game.** The project cannot yet load a changed
-> level (that needs an `.rpk` writer or an asset-swap mod; see [levels.md](levels.md)).
-> Treat the "Writing a level" section as a best guess built from verified pieces.
+> **Changed levels can be played** with `rpk.py replace` ([levels.md](levels.md), "Playing a
+> changed level"). The example level in section 8 was played in the game and behaved as
+> described there. Most other claims here come from the code and the shipped levels, and
+> are tagged as usual.
 
 ## 1. File skeleton
 
@@ -525,14 +526,17 @@ So a new level would need a header entry and a stack entry, not only a `.lvl` fi
 
 ## 8. Writing a level (tested in the game)
 
-This is a minimal level put together from the verified pieces above. It has been played
-in the game, in place of Bomb Push 2 ([levels.md](levels.md), "Playing a changed level"),
+This is a minimal level put together from the verified pieces above. It aims for: two
+block kinds on the grid, one phase, a win when the goal block falls low enough, and a loss
+when the throws run out. It has been played in the game, in place of Bomb Push 2 ([levels.md](levels.md), "Playing a changed level"),
 with `lab/name` copied from that level (`"$TYPE_LAB_GENERIC_NIGHT"`). What happened [V]:
 - It loaded with 3 `MobileBlock`s and 1 `GoalBlock`, as `lvl.py blocks` predicts, and the
   goal sat on the slabs without ending the level.
 - Three throws that missed ended it with "NICE TRY!" (the failure).
-- One throw that knocked the goal off ended it with the medal screen: "1 Throw", "GOLD!". It aims for: two block kinds on the grid, one phase, a win when the goal block
-falls low enough, and a loss when the throws run out.
+- One throw that knocked the goal off ended it with the medal screen: "1 Throw", "GOLD!".
+
+The tested file had CRLF line endings after the first line, like the shipped files (a
+copy of the block below has LF endings; whether LF loads is untested).
 
 ```
 #.\levels\custom\Example.lvl

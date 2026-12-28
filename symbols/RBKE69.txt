@@ -9,7 +9,8 @@
 # Names use one token (no spaces) so tools that split on whitespace keep working;
 # strip everything from "#" for a plain "addr size name" map. Sizes come from
 # heuristic function boundaries (tools/re/binmap.py) and are [I]; 0 means unknown.
-# Library address ranges are in docs/binary-map.md.
+# Library address ranges are in docs/binary-map.md. A few names appear twice (overloaded
+# constructors, e.g. two Group::Group); the address tells them apart.
 
 # --- Globals ---
 80583890 00000000 PQRS::ThrowProjectileTool::vtable  # V docs/throw-mod-design.md
@@ -121,6 +122,7 @@
 80113084 000001C4 LevelData::LoadFileInto  # V like LoadFile but loads the first level into a caller-supplied LevelData; name is ours
 801133D0 000008C8 LevelData::LoadLayout  # V level/layout: legend, layer grids, merges cells into BlockData boxes; checked against a live level; name is ours
 80113DC0 00000040 LayoutGrid::Cell  # V byte for (x, layer, row) in a fixed 101 x 31 x 201 grid (0x80113E00 allocates it); out of range -> one scratch byte; name is ours
+802F4D54 00000B9C RefPack::Decode  # V docs/levels.md: streaming RefPack decoder, headers 10FB/11FB/15FB/16FB, 16 KiB window (0x4000 staging buffer); name is ours
 
 # --- Classes: vtables and constructors paired by allocation tag (tools/re/classes.py) ---
 # A name is the type in the tag passed to operator new at the site that calls the

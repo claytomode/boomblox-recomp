@@ -176,8 +176,8 @@ read.
   - `PQRS::LevelBuffer` at 0x8001D4DC.
   - Levels look like a tree of groups and properties, read by name.
   - The RPK containers use EA's RefPack (`xxFB`) compression (docs/fonts.md). zlib is used
-    for the `.compressed.*` assets inside them. The game's RefPack decoder has not been
-    located.
+    for the `.compressed.*` assets inside them. The game's RefPack decoder is at 0x802F4D54
+    (docs/levels.md).
 - **Create mode saves:**
   - `PQRS::Editor::EditorLoadSave` (`LevelHeader`, `LevelData`, `PhaseData`,
     `CameraData`, `RuleDataGoalVolume`) at 0x80060C74-0x80063704.
