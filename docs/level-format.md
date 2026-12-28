@@ -37,7 +37,7 @@ end
 
 **What the loader needs [V].** The reader walks the top-level groups: each `def` becomes a
 `BlockArchetype`, and the first `level` becomes the `LevelData` (`LoadFileInto`
-0x80113084; `LoadFile` 0x80112AC8 does the same for the binary path). `LevelData::Load`
+0x80113084; `LoadFile` 0x80112AC8, the binary path, builds one `LevelData` per `level` group). `LevelData::Load`
 (0x801121B0) then dispatches each child of `level` by name. Nothing in that loop is
 mandatory: a missing section is simply not loaded. Whether the game *runs* a level that
 lacks, say, a camera or any rules is unknown.
@@ -119,8 +119,8 @@ by number of files: `score` 338, `vanish_hits` 263, `transparent` 245, `impact_v
 in [levels.md](levels.md): 0 normal, 1 immobile (`Block`), 2 goal (`GoalBlock`), 4
 vanish, 6 glass, 7 bomb, 8 nuke, 9 float, 11 firework.
 
-**`group` is a bit mask [I].** Values in `def`s are 0 or single bits (1, 2, 4, ...,
-1<<25 to 1<<29) [V, data]. Rules filter blocks by a `group` mask (section 5), so a group
+**`group` is a bit mask [I].** Values in `def`s are 0 or single bits (low bits, 1<<17 to 1<<19, 1<<25 to 1<<30) [V,
+data]. Rules filter blocks by a `group` mask (section 5), so a group
 bit tags blocks that a rule watches, such as one player's fort.
 
 **`spawner`** turns the archetype into a spawner (it emits blocks, Miis or projectiles).
@@ -236,8 +236,9 @@ game_level                 (or these groups directly under level; see section 1)
   victory_movie            optional
 ```
 
-**How a rule is built [V].** Every rule group has a `rule_id` string. The handler for each
-group in a phase (0x80119F00 onwards; one per group name) looks the `rule_id` up in one
+**How a rule is built [V].** Every rule group has a `rule_id` string. The phase dispatcher
+(0x80119F00) sends each group to a handler (0x8011A9AC-0x8011AD30; six handlers for the
+seven group names, `phase_setup_rule` and `phase_setup_ai_rule` sharing 0x8011AA60), which looks the `rule_id` up in one
 registry (0x80121148) and, if found, creates a `RuleData`, loads it from the group
 (vtable slot +0x14) and adds it to a per-group list in the `PhaseData`. An unknown
 `rule_id` is skipped (the null test at 0x8011AA04) [V]. The registry is filled at
@@ -283,9 +284,9 @@ The base also gives each rule a unique id from a global counter (+0x24).
 
 ### The `result` bit flags
 
-`result` is a bit mask [V, data: every value is a sum of distinct powers of two]. The
-function that applies a result is at 0x800ED33C (`r4` = the result, `r5` = the rule data,
-`r6` = the entity involved, if any). It sits next to the `$RESULT_YOU_WIN` and
+`result` is a bit mask [V: 0x800ED33C tests it bit by bit]. The function that applies a
+result is at 0x800ED33C (`r4` = the result, `r5` = an object whose +4 refers to the rule
+data, `r6` = the entity involved, if any). It sits next to the `$RESULT_YOU_WIN` and
 `$RESULT_NICE_TRY` code, so it probably belongs to the referee [I]. It tests the bits as
 follows:
 
@@ -294,7 +295,7 @@ follows:
 | 1 | 0x2 | 0x800ECB78: sets the referee's +0x109 flag, clears +0x10A | **success** [I, strong: +0x109 later plays the crowd "cheer" (0x800EC7F0)] |
 | 2 | 0x4 | 0x800ECC40: sets +0x10A, clears +0x109 | **failure** [I: the opposite of 0x2] |
 | 3 | 0x8 | passed to the two calls above as a modifier | **tentative**: see below [V for the logic] |
-| 9 | 0x200 | 0x800EFA08, which is 0x800ECB78 with the modifier on | **tentative success** [V] |
+| 9 | 0x200 | 0x800EFA08, which is 0x800ECB78 with the modifier on | **tentative success** [V that it is 0x2 with the 0x8 modifier] |
 | 4 | 0x10 | 0x800EDEEC(entity): takes the entity's position and calls its vtable +0x74 | acts on the entity; probably removes or breaks it [I] |
 | 5 | 0x20 | 0x80068914(entity, 1): sets byte +0x20 of the entity | unknown |
 | 6, 14-18 | 0x40, 0x4000, 0x8000, 0x10000, 0x20000, 0x40000 | the score path (mask 0x7C040): with an entity, calls its vtable +0x3C (`Block::GetScore`, named by its allocation tags) and scales by a factor from the rule; without one, uses a value from the rule data (0x800F322C) | **award score** [I]; 0x40000 inverts the flag passed to `GetScore` [V], meaning unknown |
@@ -302,7 +303,7 @@ follows:
 | 10 | 0x400 | 0x800EF92C: in turn-based play 0x800EEC18; otherwise notifies all rules, shows the "player turn" message (`$SHELL_PLAYER_TURN_FORMAT`, 0x800EECF0) and starts a new round | next player or next turn [I] |
 | 23 | 0x800000 | 0x800EF44C: increments the round counters (+0x48, +0x4C) and notifies every rule | **new round** [V for the counters] |
 | 19-22 | 0x80000, 0x100000, 0x200000, 0x400000 | 0x800EE270(index 0-3): sets byte +0x60+index once, then 0x800EF5FC | a per-player or per-team event, players 1-4 [I]; used only by `GroupTargetEntCountEquals` |
-| 0 | 0x1 | not tested here | unknown; used by `TargetEntCountStat*`, `GoalVolumeExit`, `Tutorial`, `ShuffleboardImpact`, and it is the default |
+| 0 | 0x1 | not tested here | unknown; used by `TargetEntCountStat*`, `GoalVolumeEnter`, `GoalVolumeExit`, `Tutorial`, `ShuffleboardImpact`, and it is the default |
 
 **Tentative vs final [V, 0x800ECB78 and 0x800ECC40].** The referee keeps three flags:
 success (+0x109), failure (+0x10A) and final (+0x10B).
@@ -339,20 +340,24 @@ Most rules watch some entities. They name them with three masks:
 | 0x40 | `Ragdoll` | 0x80149EDC |
 | 0x80 | `EntPos` | 0x800FF95C |
 | 0x200 | unknown class | 0x800CCEE8 |
-| 0x800, 0x1000, 0x2000, 0x4000 | editor objects (`EditorBlock`, `EditorProp`, `SetEnt`, `EditorGoalVolume`) | |
+| 0x800, 0x1000, 0x2000, 0x4000, 0x8000, 0x20000 | editor objects (`EditorBlock`, `EditorProp`, `SetEnt`, `EditorGoalVolume`, `EditorMii` 0x80090248, `EditorEntPos` 0x8008DB4C) | |
 
   Levels use 2 (blocks) and 4 (Miis) for the watched entity, and 1, 8, 16, 32 and 17 for
   the other side of an impact (`typeB`).
 
-- **`subtype` is a mask over subtypes [I, strong].** For blocks (type 2), bit *n* means
-  archetype subtype *n*: 0x1 normal, 0x4 goal, 0x10 vanish, 0x40 glass, 0x80 bomb, 0x100
+- **How a filter matches [V, 0x800F4C58].** A rule's (`type`, `subtype`, `group`) is
+  compared with the entity's: the `type` masks must share a bit; `subtype` and `group`
+  match when either side is 0 or the masks share a bit. The entity side is built at
+  0x800F4D04 from its type (+0x08), its vtable +0x4C (subtype) and vtable +0x1C (group).
+  The impact path (0x800F4BE4) and 0x800F4E34 / 0x800EFBB8 use it.
+- **`subtype` is a mask over subtypes [V for blocks].** A block answers `1 << subtype`
+  (vtable +0x4C, 0x801A0374), so for blocks (type 2) bit *n* means archetype subtype *n*: 0x1 normal, 0x4 goal, 0x10 vanish, 0x40 glass, 0x80 bomb, 0x100
   nuke; 0xFFFF or 0x7FFFFFFF means any, and 0x7FD (2045) means every subtype except 1
   (immobile). For Miis (type 4), `mii_data/subtype` is already a single bit (every value
-  in the levels is a power of two) and the rule mask is matched against it. Basis: 2,643
-  of 2,772 block rules and 648 of 702 Mii rules match at least one block or Mii in their
-  own level [V, data]; the rest watch spawned objects or are shared templates. The match
-  function itself is not found yet.
-- **`group` is a mask over archetype `group` bits [I].** 0 probably means "any".
+  in the levels is a power of two) and the rule mask is matched against it. That Mii subtypes
+  are bits is [I, data].
+- **`group` is a mask over archetype `group` bits.** 0 on either side matches anything [V];
+  that the entity side is the archetype's `group` is [I].
 
 The filter object (constructor 0x8011CFFC, loader 0x80121680) holds `type` (default 2),
 `subtype`, `group` and `compare_type` [V]. The impact rule has two such triples: `type`,
@@ -361,7 +366,8 @@ The filter object (constructor 0x8011CFFC, loader 0x80121680) holds `type` (defa
 
 ### `compare_type` [V, 0x800DD02C]
 
-One comparison enum is used by count, timer, score and medal rules. It compares a
+One comparison enum, called directly by the medal evaluator (0x800DCFE4), `AwardMedal`
+(0x800F8854), the `TargetScore`/`TargetToolUsedCount` rule (0x800F7B48) and 0x800DE0F4. It compares a
 measured value with a target (`target_count`):
 
 | Value | Test |
@@ -376,7 +382,10 @@ measured value with a target (`target_count`):
 
 For the `TargetEntCount` family, the name sets it (0x8011D990): `...Equals` → 5,
 `...GreaterThan` → 3, `...LessThan` → 1 [V]. `HeightBelow` sets 2 and `HeightAbove` 4
-(0x8011D0B4) [V]; that these are the same enum is [I].
+(0x8011D0B4) [V], written into the filter's `compare_type` slot (+0x64 of a filter at
++0x50), so it is the same field [V]. These defaults are applied when the `rule_id` key is
+read. A filter's own default is 0, which never matches, and `TargetToolUsedCount`'s
+constructor (0x8011E160) leaves it at that; 24 shipped ones omit `compare_type`.
 
 ### Rule types used in the shipped levels
 
@@ -427,7 +436,8 @@ Registered but unused: `HeightAbove`, `ScoreHeightAbove`, `TargetEntCountGreater
 
 `AwardMedal` reads `achievement` (+0x50, default 6), `medal_metric` (+0x54, default 6),
 `medal_alert` (+0x70, default 0), `target_count` (+0x74, default -1), and a filter
-(`type`, `subtype`, `group`, `compare_type`) at +0x58. It does not read `result`.
+(`type`, `subtype`, `group`, `compare_type`) at +0x58. Its loader (0x8011EC88) calls the
+common loader first, so `result` is read too; no shipped `AwardMedal` sets it.
 
 At the end, 0x800DCEA4 works out the medal: for medal level 0, then 1, then 2, it looks
 for an `AwardMedal` whose `achievement` is that level and whose metric passes
@@ -445,7 +455,7 @@ does, the answer is 3 (no medal).
 | 1 | per player (0x800EE108), summed in co-op | throws used | `compare_type` 2, topple styles |
 | 2 or other | per player (0x800EE644), summed in co-op | score | `compare_type` 4, points styles |
 | 3 | referee +0x48, the round counter | rounds [V for the counter] | not used |
-| 4 | 0x800EFFA8, given the filter | count of matching entities | `compare_type` 4; all 220 uses set `type`/`subtype` |
+| 4 | 0x800EFFA8, given the filter (it builds a `TargetEntCount` rule from it) | count of matching entities | `compare_type` 4 in 219 of 220; all 220 set `type`/`subtype` |
 
 - **`medal_alert`**: values 1-6 in the data; meaning unknown (probably a UI cue).
 
@@ -526,8 +536,8 @@ def
 end
 level
   lab
-    lab_id = 0
-    name = "$SOME_LAB_NAME"
+    lab_id = 1
+    name = "<copy both lab keys from a shipped level>"
   end
   global_level
     start_tool_id = 0
@@ -546,43 +556,41 @@ aaa
 .g.
 "
   end
-  game_level
-    desc
-      name = "$MY_LEVEL_NAME"
-      description = "$MY_LEVEL_DESC"
-      game_style = "Topple"
+  desc
+    name = "$MY_LEVEL_NAME"
+    description = "$MY_LEVEL_DESC"
+    game_style = "Topple"
+  end
+  phase
+    camera
+      index = 0
+      position = 0.0, 6.0, 12.0
+      look_at = 0.0, 1.0, 0.0
+      fixed = true
     end
-    phase
-      camera
-        index = 0
-        position = 0.0, 6.0, 12.0
-        look_at = 0.0, 1.0, 0.0
-        fixed = true
-      end
-      tool_data
-        name = "Normal"
-      end
-      rule
-        rule_id = "HeightBelow"
-        type = 2
-        subtype = 4
-        target_height = 0.5
-        result = 2
-      end
-      rule
-        rule_id = "TargetToolUsedCount"
-        target_count = 3
-        compare_type = 5
-        result = 12
-      end
+    tool_data
+      name = "Normal"
     end
-    award_medal_rule
-      rule_id = "AwardMedal"
-      achievement = 0
-      medal_metric = 1
-      compare_type = 2
-      target_count = 1
+    rule
+      rule_id = "HeightBelow"
+      type = 2
+      subtype = 4
+      target_height = 2.0
+      result = 2
     end
+    rule
+      rule_id = "TargetToolUsedCount"
+      target_count = 3
+      compare_type = 5
+      result = 4
+    end
+  end
+  award_medal_rule
+    rule_id = "AwardMedal"
+    achievement = 0
+    medal_metric = 1
+    compare_type = 2
+    target_count = 1
   end
 end
 ```
@@ -591,27 +599,34 @@ Why each part is there:
 - Two `def`s, so the legend names resolve (an unresolved name falls back to `default`)
   [V]. `subtype = 2` makes the goal block a `GoalBlock` [V].
 - `lab` and `global_level` are in every shipped level [V, data]; the loader does not
-  require them [V], but the game may. The values here are placeholders.
+  require them [V], but the game may. Every shipped level uses `lab_id = 1`, and
+  `lab/name` names a shipped setting, so copy both from a real level rather than inventing
+  them. The `global_level` values are placeholders.
 - The layout gives a 3 × 1 × 2 slab of `Plain` with one goal cube on top [V, by the
   layout rules]. Using a lowercase `g` keeps it one cell tall.
-- A single `game_level` means the variant index 0 picks it [V], if the caller's index is
-  0 [I].
+- The rules sit directly under `level` (the flat form, as in 212 shipped levels). That
+  form is read whatever the `game_level` variant index is; with a `game_level` wrapper, a
+  wrong index would load no rules at all [V].
 - `HeightBelow` with type 2 and subtype mask 0x4 watches goal blocks [I] and fires
-  success (0x2) [I] when one is at or below `target_height` [I: the rule sets compare 2,
-  ≤, but that this field uses the `compare_type` enum is itself inferred]. The
+  success (0x2) [I] when one is at or below `target_height` [I: the rule writes 2 (≤)
+  into its filter's `compare_type` slot]. Shipped values of `target_height` run from 2.0
+  to 8.5; its units and reference point are unknown. The
   shipped levels use the same shape: every `HeightBelow` has result 2 and almost all have
   subtype 4.
 - `TargetToolUsedCount` with `compare_type = 5` fires when the throws used equal 3 [V
-  for the comparison, I for "throws"], with result 0x4|0x8, a tentative failure [V for
-  the logic], so a success found in the same moment can still win.
+  for the comparison, I for "throws"], with result 0x4, a failure, as in 80 of the 205
+  shipped ones. 8 use 0x4|0x8 (a tentative failure that a success can overrule); whether
+  a tentative failure ever ends the level is unknown. Without `compare_type` the rule's
+  default is 0, which is never true, so set it.
 - One `AwardMedal`: gold for one throw (`medal_metric` 1, ≤ 1) [I].
 
 What is missing or doubtful:
 - Shipped topple levels also carry `level_setup_rule` (`MultiplayerSetup`), the two
   default `impact_rule`s and a `ScoreHeightBelow` rule. They may be needed for normal
   behaviour.
-- `tool_depend` appears on most shipped `HeightBelow` rules (value 2) and we do not know
-  what it does; leaving it out may change when the rule is checked.
+- `tool_depend = 2` and `delay_result` appear on all 80 shipped `HeightBelow` rules, and
+  we do not know what `tool_depend` does; leaving it out may change when the rule is
+  checked.
 - The `$` strings are localisation keys. A new one will show as raw text or not at all.
 - The level must also be listed in `all_level.header` and in a `.stack` to be reachable
   from the menus (section 7), and the archive must be rebuilt.
@@ -626,7 +641,7 @@ What is missing or doubtful:
 - The exact meaning of 0x100 and 0x400 (turn, player, round) in single and multiplayer.
 - `tool_depend` (values 2, 20, 130, 132, 256, 384, 770, 1024). It is not a mask of tool
   types from `!default.tools`.
-- The subtype and group match code; the subtype-mask reading rests on the data.
+- What vtable +0x1C returns for each entity class (the `group` side of a filter).
 - Entity type bits 0x20 and 0x200 (classes not named), and whether 0x8 is the projectile.
 - `medal_alert`, `desc/metric`, `desc/difficulty`, `is_primary_metric`,
   `wants_interface_display`.

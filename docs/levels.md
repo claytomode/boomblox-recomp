@@ -106,7 +106,7 @@ Two functions read the top level of a `.lvl` the same way:
   group and appends each to a list at file+0x20. Its only caller is
   `LevelBuffer::LoadLevel`, the binary path.
 
-Each new file gets a fresh file object (0x801129F8): +0 is a `LevelHeader` (0xD4 bytes,
+Each new file gets a fresh file object (0x801129F8): +0 points to a `LevelHeader` (0xD4 bytes,
 constructor 0x80114C84), +4 the archetype map and +0x20 a list. So archetypes are per
 file. Both
 readers do the same thing with the groups:
