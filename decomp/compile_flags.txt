@@ -1,0 +1,7 @@
+-xc++
+-std=c++98
+-Iinclude
+-target
+powerpc-unknown-eabi
+-D__MWERKS__
+-Wno-unknown-pragmas

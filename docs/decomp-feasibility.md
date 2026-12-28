@@ -130,8 +130,48 @@ with the identified flags. It diffs every function whose mangled name has an add
   - **TU context.** `tools/decomp/match.py` reports a separate verdict, "ctx", when the
     only differences are the `.data` symbol that strings or a jump table are addressed
     from, plus `addi` offsets that all shift by the same amount. CreateBlock gets it.
-    The stand-in experiment (0x73A8 bytes of padding before the strings, after which every
-    offset is exact) was a scratch file, not kept in the repo.
+  - A ctx verdict must also pass `spike.ctx_problems` [V]. It was added after the
+    round-1 audit, then rewritten twice after re-checks found ways past it (four review
+    rounds in all).
+    - It runs a dataflow over the function's control-flow graph to a fixpoint: forward
+      and backward branches, and jump-table edges. Not converging is a failure.
+    - For each register it keeps the set of `.data` addresses it may hold, on our side
+      from relocations and on the DOL side from the same instruction slots. Any other
+      write, a call (r0, r3-r12), or a path without a value makes the register unknown.
+    - Every `.data` address the function builds is compared, unless it is only ever used
+      as a base for further `addi`.
+      - Inside a data object, the whole object is compared byte for byte, with
+        relocated words masked. Jump-table entries into the function must point at the
+        same place.
+      - Otherwise it is a string, compared up to and including its NUL.
+    - An `addi` whose immediate differs must start from a register that is certainly a
+      `.data` base.
+    - An unknown DOL address, an address outside our `.data` or a missing NUL is a
+      failure.
+    - Not checked:
+      - `.data` pointers that point outside the function (vtables);
+      - `.data` loaded directly with `lwz @l`, which is still compared by label;
+      - addresses spilled to memory and reloaded;
+      - a base register that is also passed as a call argument other than r3;
+      - `.bss`;
+      - named external symbols, which objdiff already compares by name.
+    - Planted bugs it rejects [V], 7 on real sources:
+      - the two invented allocator tags from round 1, and one-character string changes
+        (one of them a non-printable byte);
+      - a wrong string inside a loop;
+      - two swapped `CreateBlock` cases;
+      - `+= 2` for `++`;
+      - a struct field moved by 4.
+
+      The reviewers' synthetic and compiled reproducers are rejected too:
+      - strings chosen in an if/else;
+      - a base also used directly;
+      - a static int table and a struct with a pointer;
+      - long backward-branch chains;
+      - more than 8 merged values;
+      - tables reached through base-4.
+
+      Every real ctx verdict still holds.
   - This is needed because the game's literals sit in shared pools that objdiff cannot
     pair by name.
 
@@ -292,6 +332,52 @@ Gaps to close first:
   - compile the decomp C++ with the identified CodeWarrior to PPC and recompile those
     objects with DolRecomp as patches, the way Zelda 64 Recompiled builds its mods;
   - write host C against generated accessors from `boomblox.h`.
+
+## 5. Round 1: four mod-relevant systems, by agents
+
+After the spike, four agents decompiled the systems mods touch first, in parallel, one
+system each, about 35 minutes of wall time. The code is in `decomp/`, and the notes for
+mod authors are in `decomp/notes/`. A fresh agent audited the results, and I re-ran every
+count below after the audit's fixes [V, `tools/decomp/match.py`].
+
+| System | Exact | TU context | Unmatched | Agent time |
+|---|---|---|---|---|
+| tools (throw pipeline, tool classes, `CreateTool`) | 136/148 | 4 | 8 | ~34 min |
+| blocks (Block classes, `CreateBlock`, archetypes) | 84/90 | 5 | 1 | ~24 min |
+| levels (`.lvl` loading, Core::IO reader, layout grid) | 250/274 | 18 | 6 | ~35 min |
+| gameloop (frame driver, scheduler, physics step) | 52/59 | 1 | 6 | ~33 min |
+| **Total** | **522/571 (91%)** | **28** | **21** | ~4 functions/min per agent |
+
+- **Audit.** The audit did its own byte check, with relocations resolved by hand. 549 of
+  the 550 M/ctx functions held. It also verified 286 header field offsets by compiling
+  asserts, and checked about 20 offsets and behaviours that mods use against the
+  disassembly [V, audit].
+- **What it found:**
+  - two ctx functions with invented allocator strings (now fixed, and caught by the new
+    check in section 2);
+  - a misnamed class (`Ball` is the binary's `Projectile`; `ShotLauncher` is
+    `ProjectileOwner`, from the binary's own tags);
+  - wrong note lines: a key address, `GetSubtype`'s offset, the throw-speed formula, and
+    [V] tags on fields read only from the unmatched `Scheduler_Update` (now marked as
+    disassembly only).
+- **Overrides:**
+  - The EA framework TUs (scheduler, frame driver) need `-inline auto` and
+    `-inline auto,level=1` [V]. That is a different flag set from the game code, but the
+    same compiler.
+  - `SwingState::Step` matches only with `GC/3.0a5.2` [V]. It is one of the 264 game
+    functions with 16-byte-aligned frames whose `li r0,-8; psq_lx` epilogue only the
+    GC/3.0a compilers emit. This is the real (undumped) compiler showing through. A
+    function that needs that epilogue plus a Wii-only pattern cannot match with any
+    compiler we have [I].
+- **Known issues, for the next round [V]:**
+  - Shared types are defined more than once: `RefCounted`, `Ref`, `RefPtr`, `Vector4`,
+    `Allocator` and the EASTL vector appear in two or three system headers. They are kept
+    apart with include guards, and `tools.h` cannot be included with the others yet.
+  - `PQRS::BlockData` is described differently in `blocks.h` and `levels.h`.
+  - Both should move into one shared header.
+- **Rate.** At this pace, Tier 1 for mods (500-1,000 functions of layouts, names and hook
+  points) is days of agent time. Review and auditing dominate [I]. These four systems were
+  the easiest targets.
 
 ## Recommendation
 

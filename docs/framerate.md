@@ -24,8 +24,7 @@ Yes, it is feasible, and the game's own design helps:
    periods plus `g_refreshHz` set for 119.88 Hz, the game made **384 ticks and 384 frames in
    3.21 s of wall time (about 120 FPS) over 391 retraces** [V].
 
-The catch: every game object is ticked with an **integer count of 1 per tick**
-(`Tick(1)`), not a time delta [V]. A plain 120 Hz tick therefore makes all frame-counted
+The catch: game logic advances by **one step per tick message**, not by a time delta [V]. A plain 120 Hz tick therefore makes all frame-counted
 logic run twice as fast: animation, timers, particles, UI, AI and maybe throw detection.
 Physics and the few systems that read `g_refreshHz` adapt on their own. So a "real" 120 FPS
 mod needs one of these:
@@ -84,9 +83,14 @@ Each pass does this:
 
 The ticker is `0x805E47C4`, set at 0x802E92F0. Its vtable is at 0x805AAEC0:
 
-- **Tick** = 0x802E90C0. It increments the tick counter `0x805E4780` and calls
-  `vfunc+8(obj, 1)` on every entry of the tickable list (head at r13-0x4A48). The argument
-  is the integer **1**, not a dt.
+- **Tick** = 0x802E90C0 (`Game_Tick`, byte-matched in `decomp/src/gameloop/framedriver.cpp`)
+  [V]. While the game is running it sends three messages to their subscribers: pre-tick,
+  tick (payload = the tick counter `0x805E4780` before it is incremented) and post-tick.
+  Then it runs the **deferred-delete** pass. The list at r13-0x4A48, which this doc first
+  read as a tickable list, is the `iMsgDeleteEntity` message. Its `vfunc+8(obj, 1)` is the
+  virtual destructor with "delete" set, not `Tick(1)`. Game logic still advances once per
+  tick message, not by a dt, so the frame-counting conclusion below stands.
+  (Corrected after the decomp; see `decomp/notes/gameloop.md` section 4.)
 - **Render** = 0x802F2D04. It skips N frames while the counter at r13-0x4940 is non-zero
   (set to 5 by 0x802F2CE8), otherwise calls **0x802E9830** (DrawFrame). DrawFrame bumps
   `0x805E47FC` and calls `BeginFrame` 0x8036330C. If that returns 0 the frame is dropped.
@@ -139,7 +143,7 @@ nothing here: the cap is the ring and the swap rule in the VI callbacks.
 
 ## 2. Timestep [V]
 
-- The game logic step is fixed: one `Tick(1)` per 1/59.94 s of `OSGetTime`.
+- The game logic step is fixed: one tick message per 1/59.94 s of `OSGetTime`.
 - Physics: `PhysicsManager::Update` 0x800FD47C (called from 0x800C241C and 0x8022FBE0)
   computes `dt = 1.0f / GetRefreshHz()` (0x800B9B50 returns `g_refreshHz`). It stores a
   clamped copy at `this+0x40` and calls `hkWorld::stepDeltaTime(dt)` at **0x80503270**
@@ -153,7 +157,7 @@ nothing here: the cap is the ring and the swap rule in the VI callbacks.
 - Other users of `g_refreshHz`: `GetTickSeconds` 0x8013D7E0 (= 1/hz) and `GetTickMs`
   0x8013D808. `GetRefreshHz` has 12 callers (e.g. 0x80207158 and 0x80229D64 turn frame
   counters into seconds; 0x8021CEA8 scales a rate). These adapt to a new rate.
-- Everything else gets `Tick(1)`. Any per-tick integer counter (frame timers, animation
+- Everything else advances one step per tick message. Any per-tick integer counter (frame timers, animation
   frame steps, particle lifetimes, menu repeat, the 5-frame render skip) is tied to the
   tick rate.
 
@@ -196,8 +200,8 @@ nothing here: the cap is the ring and the swap rule in the VI callbacks.
 
 | Option | What changes | Visual gain | Risk | Effort |
 |---|---|---|---|---|
-| A. 120 Hz everything | `g_refreshHz = 119.88` before the scheduler is set up | full | all `Tick(1)` logic runs 2x fast | patch: tiny; fixing the fallout: unknown, large |
-| B. Physics 120 / logic 60 | as A, plus a Tick hook that sends `Tick(1)` to logic tickables only on every 2nd tick, while the physics manager (and camera) run every tick with dt = 1/119.88 | moving blocks, camera | sorting tickables; game logic sees physics after 2 substeps | medium |
+| A. 120 Hz everything | `g_refreshHz = 119.88` before the scheduler is set up | full | all per-tick logic runs 2x fast | patch: tiny; fixing the fallout: unknown, large |
+| B. Physics 120 / logic 60 | as A, plus a Tick hook that forwards the tick message to logic subscribers only on every 2nd tick, while the physics manager (and camera) run every tick with dt = 1/119.88 | moving blocks, camera | sorting tickables; game logic sees physics after 2 substeps | medium |
 | C. Simulate 60, render 120 | render period = tick period / 2 (scheduler supports it); in-between frames draw interpolated rigid-body transforms (Havok keeps swept transforms in `hkMotionState`) and camera | full, without changing logic | finding the render-side object/body mapping | high |
 
 Option A is a one-instruction test (constant load at 0x8036CCD8, or a hook on 0x802A4F84
@@ -206,7 +210,7 @@ B is the most practical end state. C is the cleanest but the most work.
 
 ## 4. Risks
 
-- **Frame-counted logic** [V that it exists, size unknown]: every tickable gets `Tick(1)`.
+- **Frame-counted logic** [V that it exists, size unknown]: every tick subscriber advances one step per tick.
   Expect animation, particle, UI, menu-timer and AI speed to double under option A.
 - **Throwing** [I]: the throw is detected from accelerometer and shake history. If that
   history is sampled per tick, a 120 Hz tick halves the time window and changes thresholds
@@ -248,8 +252,9 @@ testing. Option C: several weeks.
 3. **Make the rate a setting.** Patch video init so `g_refreshHz` = 59.94 × N, so the
    scheduler, Havok and movie code all pick it up at boot. Ship it behind a config switch
    together with the matching `VIOverclock`.
-4. **Option B.** Hook Tick 0x802E90C0. Walk the tickable list once and log each entry's
-   vtable to name the tickables, and find the one that reaches 0x800FD47C. Run physics and
+4. **Option B.** Hook Tick 0x802E90C0. Walk the subscribers of the tick message
+   (`s_curTick`, see `decomp/include/gameloop.h`) once and log each one's vtable to name
+   them, and find the one that reaches 0x800FD47C. Run physics and
    camera every tick and everything else every second tick. Keep `GetRefreshHz` users that
    convert logic frame counts on the 60 Hz value. That is likely a second global, since
    0x800FD47C must still read 119.88.

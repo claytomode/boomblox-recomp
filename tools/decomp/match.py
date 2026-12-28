@@ -173,7 +173,10 @@ def main():
     rows, lits_cache = [], {}
     for a, (name, o) in sorted(funcs.items()):
         lits = lits_cache.setdefault(o, spike.literals(o))
-        pct, verdict = spike.objdiff_match(work / f"out/obj/units/f_{a:08X}.o", o, name, lits)
+        pct, verdict = spike.objdiff_match(work / f"out/obj/units/f_{a:08X}.o", o, name, lits, a)
+        if verdict == "ctx rejected":
+            for p in spike.ctx_problems(o, name, a):
+                print(f"  {a:08X} ctx rejected: {p}")
         rows.append((a, name, sizes[a], pct, verdict))
     matched = sum(1 for r in rows if r[4] == "match")
     ctx = sum(1 for r in rows if r[4] == "ctx")

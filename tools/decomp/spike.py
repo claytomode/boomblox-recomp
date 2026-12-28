@@ -219,7 +219,7 @@ def normalize(text, lits, size_hint, string_ok=False):
     return re.sub(r'"?(@STRING@[^@"]*|@\d+)"?(?=@)', base, text)
 
 
-def objdiff_match(target, base, symbol, lits=None):
+def objdiff_match(target, base, symbol, lits=None, addr=None):
     """Return (objdiff percent, verdict). verdict is 'match' when every differing row is
     a literal load whose value in the DOL equals ours, 'diff' otherwise."""
     r = run([OBJDIFF, "diff", "-1", target, "-2", base, symbol, "-o", "-", "--format", "json"])
@@ -256,6 +256,8 @@ def objdiff_match(target, base, symbol, lits=None):
         verdict = "ctx"
     if len(deltas) > 1:
         return pct, "diff"
+    if verdict == "ctx" and addr is not None and ctx_problems(base, symbol, addr):
+        return pct, "ctx rejected"
     return pct, verdict
 
 
@@ -317,7 +319,7 @@ def match(candidates=CANDIDATES, flagsets=FLAGSETS, verbose=True):
                 for addr, s in TESTS.items():
                     if s != src:
                         continue
-                    row[addr] = objdiff_match(B / f"out/obj/spike/f_{addr:08X}.o", o, names[addr], lits)
+                    row[addr] = objdiff_match(B / f"out/obj/spike/f_{addr:08X}.o", o, names[addr], lits, addr)
             results[key] = row
             if verbose:
                 full = sum(1 for v in row.values() if v[1] == "match")
@@ -353,6 +355,329 @@ def show(addr_hex, obj):
     show_pair(B / f"out/obj/spike/f_{addr:08X}.o", obj, renames()[addr])
 
 
+# --- ctx verdict check: follow .data addresses through lis/addi on both sides -------------
+def _elf(path):
+    """Minimal big-endian ELF32 reader: sections, symbols, RELA lists by target section."""
+    d = Path(path).read_bytes()
+    shoff, = struct.unpack(">I", d[0x20:0x24])
+    shentsize, shnum, shstrndx = struct.unpack(">HHH", d[0x2E:0x34])
+    secs = [dict(zip(("nm", "ty", "fl", "ad", "of", "sz", "ln", "inf", "al", "es"),
+                     struct.unpack(">10I", d[shoff + i * shentsize:shoff + i * shentsize + 40])))
+            for i in range(shnum)]
+    def cstr(base, o):
+        return d[base + o:d.index(b"\0", base + o)].decode("latin1")
+    for s in secs:
+        s["name"] = cstr(secs[shstrndx]["of"], s["nm"])
+    symtab = next(s for s in secs if s["ty"] == 2)
+    strtab = secs[symtab["ln"]]["of"]
+    syms = []
+    for k in range(symtab["sz"] // 16):
+        nm, val, sz, info, _, shn = struct.unpack(">IIIBBH", d[symtab["of"] + k * 16:symtab["of"] + k * 16 + 16])
+        syms.append(dict(name=cstr(strtab, nm), val=val, sz=sz, shn=shn, type=info & 15))
+    relas = {}
+    for s in secs:
+        if s["ty"] == 4:
+            relas[s["inf"]] = [(o, inf >> 8, inf & 255, add) for o, inf, add in
+                               (struct.unpack(">IIi", d[s["of"] + k * 12:s["of"] + k * 12 + 12])
+                                for k in range(s["sz"] // 12))]
+    return d, secs, syms, relas
+
+
+_LOGIC_XO = {28, 60, 444, 412, 316, 124, 476, 284, 24, 536, 792, 824, 26, 954, 922}
+_NODEST_XO = {0, 32, 151, 215, 407, 663, 727, 983, 467, 144, 86, 54, 278, 246, 470, 1014,
+              982, 598, 854, 4, 150, 918, 662, 535, 599}
+_RA_ONLY_XO = {183, 247, 439, 695, 759, 567, 631}       # stores/FP loads with update
+_RD_RA_XO = {55, 119, 311, 375}                           # integer loads with update
+
+
+def _gpr_dests(w):
+    """GPRs an instruction writes (the integer and paired-single subset CodeWarrior emits)."""
+    op, rd, ra = w >> 26, (w >> 21) & 31, (w >> 16) & 31
+    if op in (7, 8, 12, 13, 14, 15, 32, 34, 40, 42):
+        return {rd}
+    if op in (33, 35, 41, 43):
+        return {rd, ra}
+    if op == 46:
+        return set(range(rd, 32))
+    if op in (37, 39, 45, 49, 51, 53, 55, 57, 61):
+        return {ra}
+    if op == 4 and (w >> 1) & 0x3F in (38, 39):          # psq_lux / psq_stux
+        return {ra}
+    if op in (20, 21, 23, 24, 25, 26, 27, 28, 29):
+        return {ra}
+    if op == 31:
+        xo = (w >> 1) & 0x3FF
+        if xo in _LOGIC_XO or xo in _RA_ONLY_XO:
+            return {ra}
+        if xo in _RD_RA_XO:
+            return {rd, ra}
+        if xo in (533, 597):                              # lswx / lswi
+            return set(range(rd, 32)) | set(range(0, 32))
+        if xo in _NODEST_XO:
+            return set()
+        return {rd}
+    return set()
+
+
+_CAP = 8   # more possible values than this for one register = unknown
+
+
+def ctx_problems(our_obj, symbol, addr):
+    """Second gate on a "ctx" verdict. Anything it cannot verify is a problem, except
+    for the limits listed at the end.
+
+    Dataflow over the function's control-flow graph (forward and backward edges, and
+    jump-table edges), run to a fixpoint (non-convergence is a problem). For each
+    register it keeps the set of .data addresses it may hold: our side as (section,
+    offset) from relocations, and the DOL side as the address built in the same
+    instruction slots. A register written any other way, clobbered by a call (r0,
+    r3-r12), or reaching a join without a value on some path, is unknown.
+
+    Every .data address the function builds is compared, unless it is only ever used as
+    a base for further addi:
+    - inside a data object (a symbol with a size), the whole object is compared byte for
+      byte. Relocated words are masked, except jump-table entries into this function,
+      which must point at the same place;
+    - otherwise it is a string, compared up to and including its NUL.
+    An address outside our .data, a missing NUL or an unknown DOL address is a problem.
+    An addi whose immediate differs between the sides must start from a register whose
+    every possible value is a known .data address.
+
+    Limits (not checked): pointers in .data that point outside the function (vtables);
+    .data loaded directly with lwz/lbz @l (compared by tu_context_row by label only);
+    addresses that go through memory (spilled and reloaded); a base also passed as a call
+    argument other than r3, which is treated as a base only; .bss; references to
+    named external symbols, which objdiff already compares by name.
+    Returns a list of problems (empty = the ctx verdict holds)."""
+    d, secs, syms, relas = _elf(our_obj)
+    sym = next((s for s in syms if s["name"] == symbol and s["type"] == 2), None)
+    if sym is None:
+        return ["symbol not found in our object"]
+    sec = secs[sym["shn"]]
+    size = sym["sz"]
+    ours = d[sec["of"] + sym["val"]:sec["of"] + sym["val"] + size]
+    orig = dol_read(addr, size)
+    words = [struct.unpack(">I", ours[r:r + 4])[0] for r in range(0, size - 3, 4)]
+    gwords = [struct.unpack(">I", orig[r:r + 4])[0] for r in range(0, size - 3, 4)]
+    rel = {}
+    for off, si, ty, add in relas.get(sym["shn"], []):
+        if sym["val"] <= off < sym["val"] + size:
+            rel[(off - sym["val"]) & ~3] = (ty, syms[si], add)
+    def sbytes(shn):
+        s = secs[shn]
+        return d[s["of"]:s["of"] + s["sz"]] if s["ty"] == 1 else b""
+    # Jump tables: relocated words in our .data that point into this function.
+    def table_entries(shn, off):
+        obj = next((s for s in syms if s["shn"] == shn and s["type"] == 1 and
+                    s["val"] <= off < s["val"] + max(s["sz"], 1)), None)
+        if obj is None:
+            return []
+        out = []
+        for roff, si, ty, add in relas.get(shn, []):
+            t = syms[si]
+            rt = t["val"] + add - sym["val"]
+            if ty == 1 and obj["val"] <= roff < obj["val"] + obj["sz"] and \
+                    t["shn"] == sym["shn"] and 0 <= rt < size:
+                out.append((roff - off, rt))
+        return out
+    all_tables = [rt for shn in {r[1]["shn"] for r in rel.values()} if shn < len(secs)
+                  for roff, si, ty, add in relas.get(shn, [])
+                  for rt in [syms[si]["val"] + add - sym["val"]]
+                  if ty == 1 and syms[si]["shn"] == sym["shn"] and 0 <= rt < size]
+
+    # Control-flow graph.
+    def succs(i):
+        w, r = words[i], i * 4
+        op = w >> 26
+        nxt = [i + 1] if i + 1 < len(words) else []
+        if op in (16, 18) and not w & 2:
+            disp = (w & 0xFFFC) - ((w & 0x8000) << 1) if op == 16 else \
+                   (w & 0x3FFFFFC) - ((w & 0x2000000) << 1)
+            if w & 1:                                  # bl / bcl: a call, falls through
+                return nxt
+            if op == 18 and r in rel:                  # tail call
+                return []
+            tgt = [(r + disp) // 4] if 0 <= r + disp < size else []
+            if op == 18 or (w >> 21) & 0x14 == 0x14:   # unconditional
+                return tgt
+            return tgt + nxt
+        if op == 19:
+            xo = (w >> 1) & 0x3FF
+            if xo in (16, 528) and not w & 1 and (w >> 21) & 0x14 == 0x14:
+                return sorted({t // 4 for t in all_tables}) if xo == 528 else []
+        return nxt
+
+    UNK = None
+    def step(i, regs, rec):
+        """Apply instruction i to regs (dict reg -> frozenset of values). A value is
+        (def key, our (shn, off) or None for a bare @ha, DOL address or UNK).
+        rec(kind, ...) is called in the final pass to collect checks."""
+        w, wg, r = words[i], gwords[i], i * 4
+        op, rd, ra = w >> 26, (w >> 21) & 31, (w >> 16) & 31
+        imm_o = (w & 0xFFFF) - ((w & 0x8000) << 1)
+        imm_g = (wg & 0xFFFF) - ((wg & 0x8000) << 1)
+        rl = rel.get(r)
+        def put(reg, vals):
+            if vals and len(vals) <= _CAP:
+                regs[reg] = frozenset(vals)
+            else:
+                regs.pop(reg, None)
+        if op == 15 and ra == 0 and rl and rl[0] == 6:          # lis rD, sym@ha
+            put(rd, {((r,), None, (wg & 0xFFFF) << 16)})
+            return
+        if op == 14 and ra != 0 and rl and rl[0] == 4:          # addi rD, rA, sym@l
+            loc = (rl[1]["shn"], rl[1]["val"] + rl[2])
+            vals = set()
+            for v in regs.get(ra, {(None, None, UNK)}):
+                g = (v[2] + imm_g) & 0xFFFFFFFF if v[1] is None and v[2] is not UNK else UNK
+                vals.add(((r, v[0]), loc, g))
+            for v in vals:
+                rec("def", r, v)
+            put(rd, vals)
+            return
+        if op == 14 and ra != 0 and not rl:                     # addi rD, rA, imm
+            base = regs.get(ra)
+            if base and all(v[1] is not None for v in base):
+                vals = set()
+                for v in base:
+                    rec("base", r, v)
+                    g = (v[2] + imm_g) & 0xFFFFFFFF if v[2] is not UNK else UNK
+                    vals.add(((r, v[0]), (v[1][0], v[1][1] + imm_o), g))
+                for v in vals:
+                    rec("def", r, v)
+                put(rd, vals)
+                return
+            if imm_o != imm_g:
+                rec("prob", f"+{r:#x}: addi r{rd},r{ra} immediate {imm_o:#x} vs DOL "
+                            f"{imm_g:#x}, and r{ra} is not certainly a .data base")
+        if op in (36, 37, 38, 39, 44, 45) and rd in regs:      # store of an address
+            for v in regs[rd]:
+                rec("use", r, v)
+        if op == 31 and (w >> 1) & 0x3FF in (151, 183, 215, 247, 407, 439) and rd in regs:
+            for v in regs[rd]:
+                rec("use", r, v)
+        if op == 31 and (w >> 1) & 0x3FF == 444 and rd == (w >> 11) & 31:   # mr
+            if rd in regs:
+                for v in regs[rd]:
+                    rec("use", r, v)
+                vals = {((r, v[0]), v[1], v[2]) for v in regs[rd]}
+                for v in vals:
+                    rec("def", r, v)
+                put(ra, vals)
+            else:
+                regs.pop(ra, None)
+            return
+        if (op == 18 and (w & 1 or r in rel)) or (op == 16 and w & 1) or \
+                (op == 19 and w & 1 and (w >> 1) & 0x3FF in (16, 528)):   # calls
+            for v in regs.get(3, ()):
+                rec("use", r, v)                       # the first argument is always read
+            for x in (0, *range(3, 13)):
+                regs.pop(x, None)
+            return
+        for x in _gpr_dests(w):
+            regs.pop(x, None)
+
+    def join(states):
+        keys = set.intersection(*(set(st) for st in states))
+        out = {}
+        for k in keys:
+            vals = frozenset().union(*(st[k] for st in states))
+            if len(vals) <= _CAP:
+                out[k] = vals
+        return out
+
+    n = len(words)
+    preds = [[] for _ in range(n)]
+    for i in range(n):
+        for j in succs(i):
+            if 0 <= j < n:
+                preds[j].append(i)
+    out_state = [None] * n
+    noop = lambda *a: None
+    changed, rounds = True, 0
+    while changed and rounds < 1000:
+        changed, rounds = False, rounds + 1
+        for i in range(n):
+            ins = [out_state[p] for p in preds[i] if out_state[p] is not None]
+            if i == 0:
+                st = {}
+            elif not ins:
+                continue
+            else:
+                st = join(ins)
+            step(i, st, noop)
+            if st != out_state[i]:
+                out_state[i], changed = st, True
+
+    defs, bases, used, probs = {}, set(), set(), []
+    if changed:
+        probs.append("dataflow did not converge")
+    def rec(kind, *a):
+        if kind == "def":
+            defs.setdefault(a[1][0], (a[0], a[1]))
+        elif kind == "base":
+            bases.add(a[1][0])
+        elif kind == "use":
+            used.add(a[1][0])
+        else:
+            probs.append(a[0])
+    for i in range(n):
+        ins = [out_state[p] for p in preds[i] if out_state[p] is not None]
+        if i != 0 and not ins:
+            continue                                   # unreachable in our code
+        step(i, {} if i == 0 else join(ins), rec)
+
+    for key, (r, (_, loc, g)) in defs.items():
+        if loc is None or (key in bases and key not in used):
+            continue                                   # only ever a base for addi
+        if loc[0] == 0 or loc[0] >= len(secs):
+            continue                                   # a named external: objdiff compares the name
+        if secs[loc[0]]["ty"] == 8:
+            continue                                   # .bss/.sbss: nothing to compare
+        data = sbytes(loc[0])
+        if not 0 <= loc[1] < len(data):
+            probs.append(f"+{r:#x}: address {loc[1]:#x} is outside our .data")
+            continue
+        if g is UNK:
+            probs.append(f"+{r:#x}: .data reference at {loc[1]:#x}: DOL address unknown")
+            continue
+        obj = next((s2 for s2 in syms if s2["shn"] == loc[0] and s2["type"] == 1 and
+                    s2["sz"] and s2["val"] <= loc[1] < s2["val"] + s2["sz"]), None)
+        if obj is not None:                            # a data object: compare all of it
+            start, end = obj["val"], obj["val"] + obj["sz"]
+        else:                                          # a string: up to its NUL
+            end = data.find(b"\0", loc[1])
+            if end < 0:
+                probs.append(f"+{r:#x}: no NUL after {loc[1]:#x} in our .data")
+                continue
+            start, end = loc[1], end + 1
+        gstart = (g - (loc[1] - start)) & 0xFFFFFFFF
+        mine = bytearray(data[start:end])
+        theirs = bytearray(dol_read(gstart, end - start))
+        for roff, si, ty, add in relas.get(loc[0], []):
+            if not start <= roff < end:
+                continue
+            k = roff - start
+            t = syms[si]
+            rt = t["val"] + add - sym["val"]
+            if k + 4 > len(theirs):
+                probs.append(f"+{r:#x}: relocation at {roff:#x} runs past the object")
+                continue
+            if ty == 1 and t["shn"] == sym["shn"] and 0 <= rt < size:   # jump table
+                want = struct.unpack(">I", bytes(theirs[k:k + 4]))[0]
+                if want != addr + rt:
+                    probs.append(f"+{r:#x}: table entry {(roff - loc[1]) // 4} -> +{rt:#x}, "
+                                 f"DOL has {want:08X} (+{want - addr:#x})")
+            width = 4 if ty == 1 else 2
+            mine[k:k + width] = theirs[k:k + width]   # pointers elsewhere: not compared
+        if mine != theirs:
+            k = next(x for x in range(len(mine)) if mine[x] != theirs[x])
+            probs.append(f"+{r:#x}: .data at {loc[1]:#x}: ours {bytes(mine[k:k + 24])!r}, "
+                         f"DOL {gstart + k:08X} has {bytes(theirs[k:k + 24])!r}")
+    return list(dict.fromkeys(probs))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "match"
     {"fetch": fetch, "setup": setup, "verify": verify, "match": match, "show": show}[cmd](*sys.argv[2:])
+

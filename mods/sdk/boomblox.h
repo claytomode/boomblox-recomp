@@ -54,6 +54,9 @@
 #define BB_FN_BLOCK_CREATE          0x8015EA70u /* sym: PQRS::Block::CreateBlock [V] r3 = subtype (BB_BLOCK_SUBTYPE_*) -> new block */
 #define BB_FN_BLOCK_SPAWN           0x8015EB78u /* sym: Block::Spawn [V] r3 = reference (pointer to a pointer) to a BlockData; creates, inits and adds a block */
 #define BB_FN_ARCHETYPE_LOAD        0x801040BCu /* sym: PQRS::BlockArchetype::Load [V] */
+#define BB_FN_ARCHETYPE_GET_PROPERTY 0x80103260u /* decomp: BlockArchetype::GetProperty [V, matched] (arch, id, f32* out) -> bool */
+#define BB_FN_ARCHETYPE_SET_PROPERTY 0x80103634u /* decomp: BlockArchetype::SetProperty [V, matched] (arch, id, f1 = value) */
+#define BB_FN_ARCHETYPE_HAS_FLAG    0x80103238u /* decomp: BlockArchetype::HasFlag [V, matched] (arch, mask) -> bool */
 
 /* Memory and game loop. */
 #define BB_FN_OPERATOR_NEW          0x802E8848u /* sym: operator_new_tagged [V] r3 = size, r4 = "...::HeapMem" tag */
@@ -94,6 +97,12 @@
 #define BB_TOOL_DATA            0x060 /* [V] ToolData* (BB_TOOLDATA_*) */
 #define BB_TOOL_TARGET_POS      0x250 /* [V] vector set by Tool::Tool, written by the throw tool on press (locked target position [I]) */
 #define BB_TOOL_ENABLED_FLAGS   0x274 /* [I] bytes at 0x274/0x275/0x27C/0x27D, read by most slots */
+/* Tool fields from the matched decomp (decomp/include/tools.h, decomp/notes/tools.md). */
+#define BB_TOOL_ENABLED         0x274 /* [V] u8, 1 while the activate button is down */
+#define BB_TOOL_BUSY            0x275 /* [V] u8, set by UpdateBusy */
+#define BB_TOOL_CHARGES         0x278 /* [V] s32, uses left; 0 = refuses ("throw failed"), BB_TOOL_CHARGES_UNLIMITED = never decremented */
+#define BB_TOOL_CHARGES_UNLIMITED 0x7FFFFFFF
+#define BB_TOOL_RECENTLY_FIRED  0x27D /* [V] u8, set by OnFired */
 
 /* Controller state reached from BB_TOOL_CONTROLLER. */
 #define BB_CTRL_BUTTONS         0x054 /* [V] u16, WPAD bits (BB_WPAD_*) */
@@ -101,8 +110,9 @@
 #define BB_WPAD_BUTTON_A        0x0800u
 
 /* ProjectileTool : Tool (0x2C0 bytes; HoseTool is the same size). */
-#define BB_PTOOL_STATE          0x2A4 /* [I] u8, written on press, held and release */
-#define BB_PTOOL_TARGET         0x2A8 /* [I] word read by most ProjectileTool slots */
+#define BB_PTOOL_PROJECTILES    0x280 /* [V] Projectile*[4], one per grade slot (SpawnProjectiles) */
+#define BB_PTOOL_STATE          0x2A4 /* [V] u8, m_charging: BeginCharge sets it, Released clears it; drives rumble */
+#define BB_PTOOL_TARGET         0x2A8 /* [V] ProjectileOwner* (0x44 bytes), built by Init; old name kept for existing mods */
 
 /* ThrowProjectileTool : ProjectileTool (0x340 bytes) [V]. */
 #define BB_THROWTOOL_TRACKER    0x2B8 /* [V] embedded strength tracker (BB_TRACKER_*) */
