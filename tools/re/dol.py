@@ -41,8 +41,11 @@ class Symbols:
         self.rows = []
         if path:
             for line in open(path):
-                a, s, n = line.split(" ", 2)
-                self.rows.append((int(a, 16), int(s, 16), n.strip()))
+                line = line.split("#", 1)[0].strip()   # symbols/RBKE69.txt comments
+                if not line:
+                    continue
+                a, s, n = line.split(None, 2)
+                self.rows.append((int(a, 16), int(s, 16), n.split("\t")[0].strip()))
         self.rows.sort()
         self.keys = [r[0] for r in self.rows]
 

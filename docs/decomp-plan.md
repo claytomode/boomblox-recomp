@@ -20,29 +20,48 @@ below needs them. Do not use or commit leaked source of any of these.
 
 ## Order of work
 
-1. **Map the binary (do first; about a day).** Before decompiling anything:
-   - Scan `main.dol` for C++ RTTI and class names, assert strings, source file names and
-     namespaces. Strings like `PQRS::Data::ToolData::ThrowParams` are already known, so
-     names are in there.
-   - Label the large libraries (Havok, RVL SDK, NW4R, EA core) by their strings and
-     address ranges.
-   - Estimate how much of the code is Boom Blox's own.
-   - Write the results to a symbols file (see "Outputs") and revise the time estimates
-     below in this file.
-2. **Throwing and tools.** Partly done in `docs/throwing.md` and
+1. **Map the binary. Done:** see [`docs/binary-map.md`](binary-map.md),
+   [`symbols/RBKE69.txt`](../symbols/RBKE69.txt) and `tools/re/binmap.py`.
+   - The game code (`PQRS::`, Boom Blox's codename) is one block, 0x8000DFA8-0x80251234:
+     2.27 MB, about 42% of the code and about 22,000 functions, including the EASTL
+     template code it instantiates.
+   - Havok is 13% of the code. The Wii SDK, the home button menu and the Metrowerks
+     libraries are 20%. EA's shared libraries are 19%: Lion effects, the ShaderCore
+     renderer, audio, CCT animation and the EA Wii framework.
+   - The game classes have no RTTI. Their names come from the 734 allocation tags
+     (`PQRS::...::HeapMem`) passed to `new`.
+2. **Naming pass (new; 1-2 days, before step 3).** Pair each of the 1,261 candidate
+   vtables with the constructor that stores it and that constructor's allocation tag.
+   Write the class names and virtual slots to the symbols file. Every later step needs
+   this table.
+3. **Throwing and tools (3-5 days).** Partly done in `docs/throwing.md` and
    `mods/pullback-throw/mod.c` (GetPercent `0x8015A6A8`, IsValidThrow `0x80158ACC`,
    press/held/release `0x80159370` / `0x8015969C` / `0x80159920`, grade at tool `+0x2FC`).
    Finish the tool object's layout and rewrite the throw mod against named types: the
-   first real use of the SDK header.
-3. **Blocks.** Block types and properties (mass, bomb, chemical, vanish, score value),
-   their class hierarchy and how the game creates them. Most gameplay mods start here.
-4. **Levels.** How a level is loaded from `Levels.rpk` (and the other `.rpk` archives in
-   `orig/extracted/files/`): archive format, level layout, block placement, goals. Leads
-   to custom levels.
-5. **Create mode saves.** The level editor's save format, to export, share and import
-   player-made levels as files.
-6. **Game loop and timing.** Mostly mapped in `docs/framerate.md` (scheduler, `g_refreshHz`
-   at `0x805E4D64`, `Tick(1)`). Needed for anything above 60 FPS.
+   first real use of the SDK header. The code is in 0x80126000-0x8015C100.
+4. **Blocks (1-2 weeks).** Block types and properties (mass, bomb, chemical, vanish,
+   score value), their class hierarchy and how the game creates them. Most gameplay mods
+   start here. Block properties are loaded through the generic property reader
+   (`BlockArchetype::Load`, 0x80104008), so step 5's reader may come first.
+5. **Levels (1-2 weeks).** How a level is loaded from `Levels.rpk` (and the other `.rpk`
+   archives in `orig/extracted/files/`): archive format, level layout, block placement,
+   goals. Leads to custom levels. The RPK container and its compression are already
+   decoded (`docs/fonts.md`). What is left is the `PQRS::Core::IO` group and property
+   format (binary and text readers, typed property listeners, an expression parser),
+   then the level schema.
+6. **Create mode saves (about 1 week after step 5).** The level editor's save format, to
+   export, share and import player-made levels as files. `Editor::EditorLoadSave` and
+   `WorldLoadSave` (0x80060C74-0x800689E8) name the records: level header, phases,
+   camera, goal volumes, blocks, props, Miis. The file I/O goes through
+   `MetaGameManager::LoadFile`/`SaveFile` and EA's memory card layer.
+7. **Game loop and timing (2-4 days for a patch).** Mostly mapped in `docs/framerate.md`
+   (scheduler, `g_refreshHz` at `0x805E4D64`, `Tick(1)`). Needed for anything above
+   60 FPS. It lives in EA's framework (0x802A5040, 0x802E90C0), not in the game block.
+
+Total for steps 2-7: about 5-8 weeks of part-time work, which matches the original
+"weeks". Matching EASTL and the SDK against other decomps (The Sims 2: Castaway for EA
+code; ogws or mkw for the SDK) would name more library code, but none of the steps above
+need it.
 
 ## Outputs
 
