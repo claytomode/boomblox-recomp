@@ -11,15 +11,19 @@ is also in the SDK header [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
 
 ## How a block is made [V]
 
-1. A level holds a list of block records (`PQRS::Data::LevelData::BlockData`). The first
-   word of a record points to its archetype (`PQRS::Data::LevelData::BlockArchetype`).
-   The getter is 0x80014738. That the record is a `BlockData` is [I]; the getter only
-   reads word 0.
-2. `Block::Spawn` (0x8015EB78; the name is ours) takes the record and:
-   - calls `PQRS::Block::CreateBlock(archetype->subtype)`;
+1. A level holds a list of placed-block records (`PQRS::Data::LevelData::BlockData`,
+   0x80 bytes). `BlockData` derives from `BlockArchetype`: its constructor (0x8006A768)
+   calls the archetype constructor 0x8006A888, then stores its own vtable 0x80570500.
+   When a block is placed, 0x8006A638 copies the archetype's fields (+0x08-+0x2C: mass,
+   friction, restitution, subtype, group, color, flags, ...) into the record, so each
+   placed block carries its own copy.
+2. `Block::Spawn` (0x8015EB78; the name is ours) takes a reference to a record (0x80014738
+   reads the pointer) and:
+   - calls `PQRS::Block::CreateBlock(record->subtype)`, the subtype copied from the
+     archetype;
    - initialises the block through vtable slot +0xB0, passing a key built from the record;
-   - adds the block to the world (0x800E81C4 then 0x800BB2F4) unless the archetype's
-     flags are exactly `immobile` (0x8);
+   - adds the block to the world (0x800E81C4 then 0x800BB2F4) unless the record's flags
+     are exactly `immobile` (0x8);
    - if its third argument is set, writes three constants to the block at +0x88, +0x8C
      and +0x90.
 3. `PQRS::Block::CreateBlock` (0x8015EA70) switches on the subtype through the jump table

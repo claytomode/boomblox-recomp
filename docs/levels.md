@@ -81,12 +81,23 @@ How the game reads it:
 bytes (0x80039334, through 0x800392CC, which peeks and rewinds). If they are `HD`
 (0x4844) it builds a `BinaryReader`; otherwise it builds a `TextReader`. So a binary form
 of the same data exists. None of the shipped files use it. `LevelBuffer::LoadLevel`
-(0x8001E7F0) builds a `BinaryReader` directly before calling `LevelData::LoadFile`, so
+(0x8001E7F0) builds a `BinaryReader` itself, without `OpenReader`, and then calls
+`LevelData::LoadFile`, so
 Create mode saves probably use the binary form (step 6) [I].
 
 ## A .lvl file [V]
 
-`LevelData::LoadFile` (0x80112AC8) reads the top level of a `.lvl`:
+Two functions read the top level of a `.lvl` the same way:
+- `LevelData::LoadFileInto` (0x80113084) loads the first `level` into a `LevelData` the
+  caller supplies. It is reached from 0x80112DF8, which opens the data itself (inflate,
+  the `HD` check, a `BinaryReader` or `TextReader`) and also returns a byte checksum of
+  it (0x80112FB8). It is also reached from 0x80112D7C. Shipped levels probably come this
+  way [I].
+- `LevelData::LoadFile` (0x80112AC8) allocates its own `LevelData` (0x170 bytes). Its only
+  caller is `LevelBuffer::LoadLevel`, the binary path.
+
+Each new file gets a fresh file object (0x801129F8), so archetypes are per file. Both
+readers do the same thing with the groups:
 
 - **Each `def` group** becomes a `BlockArchetype` (0x3C bytes) read by
   `PQRS::BlockArchetype::Load`. Its fields and flags are in [blocks.md](blocks.md). The
@@ -97,7 +108,7 @@ Create mode saves probably use the binary form (step 6) [I].
 | Group | Handler | Notes |
 |---|---|---|
 | `game_level` | 0x801128AC, after the loop | one variant of the level's rules; see below |
-| any other child | 0x80111C4C | `phase`, `level_setup_rule`, `award_medal_rule` and `victory_movie` directly under `level`, read only when the level has no `game_level` |
+| any other child | 0x80111C4C | `phase`, `level_setup_rule` and `award_medal_rule` directly under `level`, read only when the level has no `game_level`; `victory_movie` is always read (it only appears inside `game_level`) |
 | `story_camera` | `CameraData` (0x70 bytes) | |
 | `ent` | `BlockData` (0x80 bytes) via 0x80104554 | a single block placed by position, size and orientation |
 | `layout` | 0x801133D0 | the block grid, below |
@@ -121,16 +132,19 @@ reads them, probably the menus through `all_level.header` [I].
 `level`; the other 169 wrap them in `game_level` groups, and no level has both.
 - `LevelData::Load` first looks for a `game_level` child (0x80033894). It passes every
   child of `level` to 0x80111C4C, which reads `phase`, `level_setup_rule`,
-  `award_medal_rule` and `victory_movie`, but skips them if a `game_level` exists.
+  `award_medal_rule` and `victory_movie`. It skips the first three if a `game_level`
+  exists (a bool from the group's IsGroup slot).
 - After the loop, 0x801128AC picks one `game_level` group and runs 0x80111C4C on each of
   its children.
 - `game_level` can repeat: 63 levels have two and 5 have three. The variant comes from the
-  word at +0xD0 of an object reached through 0x801129F0 [I]; what sets it, perhaps the
-  number of players or the mode, is not known.
+  word at +0xD0 of the reader's file object (0x801129F0 returns it), counted from 0. An
+  index past the last `game_level` loads no rules. What sets the index, perhaps the number
+  of players or the mode, is not known.
 
 The archetype `name` values suggest what the subtypes from [blocks.md](blocks.md) are
-[I]. These are frequent names for each subtype across all levels. 263 `def`s, mostly
-"Normal", have no `subtype` key; their subtype is presumably 0.
+[I]. These are frequent names for each subtype across all levels. 429 `def`s (263 of them
+"Normal") have no `subtype` key; their subtype is 0, because the archetype constructor
+0x8006A888 sets +0x14 to 0 [V].
 
 | Subtype | Class | Common archetype names |
 |---|---|---|
@@ -168,11 +182,12 @@ Reading a layer:
 - `.` and space are empty cells. `~` is empty too but still counts toward the grid's
   extent. CR is ignored.
 - Any other character is stored in the cell, but only letters can make blocks: only a
-  letter can have a legend entry or take `default`. Some levels draw with `+ * / -`,
-  which produce nothing.
+  letter can have a legend entry or take `default`. Some levels draw with digits or
+  `+ * / -`, which produce nothing.
 - The grid is a fixed 101 × 31 × 201 bytes (columns 0-100, layers 0-30, rows 0-200;
   0x80113DC0). Reads and writes outside it go to one scratch byte, which keeps the last
-  value written, so a run could leak past the edge. The largest shipped grids reach
+  value written, so a run could leak past the edge, or never end if that byte matches the
+  run's letter. The largest shipped grids reach
   69 × 29 × 64 cells along each axis (from three different levels).
 
 Making blocks:
@@ -182,14 +197,15 @@ Making blocks:
   2. **for a capital letter only**, along +y, through the layers above: the height;
   3. along +z, the depth.
 - Every cell of the box is cleared, and one `BlockData` (0x80 bytes) is made:
-  - `+0x00`: the archetype. 0x8008B11C, which takes the name, probably looks it up [I].
+  - The record is a `BlockData`, which derives from `BlockArchetype` and gets a copy of
+    the archetype's fields (0x8006A638; [blocks.md](blocks.md)).
   - `+0x40`: the centre. It is `(x + w/2 − X/2, y + h/2, z + d/2 − Z/2)`, where `X` and
     `Z` are the largest occupied column and row. One cell is one world unit.
   - `+0x60`: half the size, `(w, h, d) × 0.5`.
+  - `+0x74`: a reference to the archetype.
 - The pass also writes LevelData+0x140: x is 0.5 when `X` is odd and 0 when it is even, and
   z the same for `Z` (0x80113850-0x801138A0). This half-cell offset probably shifts the
   whole level so blocks sit on whole or half units [I].
-  - `+0x74`: the archetype name.
 
 So `aaa` in one row is one block three cells long, not three blocks. A capital `A` in the
 same cell on three consecutive layers is one block three cells tall, while a lowercase `a`
@@ -225,9 +241,9 @@ Across the 377 levels with a layout, the pass makes 28,738 blocks.
 ## Not done yet
 
 - **Where each file is opened.** The name-based loader (0x800388C0) has no direct callers;
-  it is called through a pointer. `LevelBuffer::LoadLevel` (0x8001E7F0) also reaches
-  `LevelData::LoadFile`, through a `PQRS::LevelBuffer`. Which files take which path is not
-  checked [I].
+  it is called through a pointer. The two `.lvl` readers are reached from 0x800D2C2C
+  (through 0x80112D7C), 0x801D0EFC (through 0x80112DF8) and `LevelBuffer::LoadLevel`.
+  Which files take which path is not checked.
 - **The fields of each section handler** beyond the key names, and the `LevelData` layout.
 - **The binary (`HD`) form**, probably needed for Create mode saves (step 6).
 - **Loading a changed level in the game.** That needs an `.rpk` writer, or a mod that

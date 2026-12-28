@@ -70,9 +70,9 @@ below needs them. Do not use or commit leaked source of any of these.
      thresholds).
    - The text format is mapped. The reader picks a binary reader instead when the data
      starts `HD`; no shipped file does.
-   - `LevelData::LoadFile` (0x80112AC8) reads the archetypes and the level, and
-     `LevelData::Load` (0x801121B0) dispatches its sections; one of several `game_level`
-     variants supplies the rules.
+   - Two readers (0x80113084, 0x80112AC8) read the archetypes and the level, and
+     `LevelData::Load` (0x801121B0) dispatches its sections. Rules sit directly under
+     `level` or in one of several `game_level` variants.
    - The layout grid pass (0x801133D0) is reproduced in `lvl.py`, including how capital
      letters make tall blocks. It gives the exact block counts of a live level.
    - Left for later: which code opens each file, the section fields beyond their key
