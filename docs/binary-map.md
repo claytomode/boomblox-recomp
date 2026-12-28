@@ -12,7 +12,7 @@ Tags, as in [framerate.md](framerate.md):
   checked one by one.
 
 Named functions and globals are in [`symbols/RBKE69.txt`](../symbols/RBKE69.txt). To
-rebuild the derived data this page is based on (it quotes game strings, so it stays in
+rebuild the derived data this page is based on (it is regenerated, so it lives in
 `build/`):
 
 ```sh

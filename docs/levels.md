@@ -5,8 +5,8 @@ format every level file uses, how the game turns a level's layout grid into bloc
 the loader functions. Addresses are for RBKE69 revision 0. **[V]** and **[I]** are used as
 in [binary-map.md](binary-map.md).
 
-Two scripts read the files. Their output is game data, so it stays under `build/` and is
-never committed:
+Two scripts read the files. Extracting writes every asset in the archive, so it goes under
+`build/`, which is not committed:
 
 ```sh
 build/venv/bin/python tools/re/rpk.py list orig/extracted/files/Levels.rpk
