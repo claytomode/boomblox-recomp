@@ -2,9 +2,9 @@
 """List or extract the assets of a Boom Blox .rpk archive (docs/fonts.md, docs/levels.md).
 
     rpk.py list FILE.rpk
-    rpk.py extract FILE.rpk OUTDIR      (OUTDIR must be under build/: game data)
+    rpk.py extract FILE.rpk OUTDIR      (OUTDIR must be in the repo's build/: game data)
     rpk.py replace FILE.rpk OUT.rpk NAME NEWFILE [NAME NEWFILE ...]
-                                        (OUT.rpk must be under build/)
+                                        (OUT.rpk must be in the repo's build/)
 
 replace swaps the bytes of the one asset whose name ends with NAME (as `list`
 prints it; / may stand for \) for NEWFILE
@@ -271,10 +271,13 @@ def rebuild(buf, replacements):
         nxt = be32(buf, order[k + 1] + 0x18) if k + 1 < len(order) else end
         name = bytes(buf[nm_off:buf.index(0, nm_off)]).decode("latin-1")
         data, pad = bytes(buf[off:off + sz]), bytes(buf[off + sz:nxt])
-        for key, new in replacements.items():
-            if name.endswith(key):
-                data = zlib.compress(new, 9) if ".compressed." in name.lower() else new
-                done.add(key)
+        hits = [key for key in replacements if name.endswith(key)]
+        if len(hits) > 1:
+            raise ValueError(f"{', '.join(hits)} all name the same asset ({name})")
+        for key in hits:
+            new = replacements[key]
+            data = zlib.compress(new, 9) if ".compressed." in name.lower() else new
+            done.add(key)
         new_off = off + shift
         if len(out) != new_off:
             raise AssertionError("layout out of step")
@@ -336,6 +339,16 @@ def asset_bytes(buf, off, size, name):
     return data
 
 
+BUILD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.realpath(__file__)))), "build")
+
+
+def under_build(path):
+    """True if path resolves to somewhere inside the repository's build/ folder."""
+    p = os.path.realpath(path)
+    return os.path.commonpath([p, BUILD_DIR]) == BUILD_DIR and p != BUILD_DIR
+
+
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("list", "extract", "replace"):
         sys.exit(__doc__)
@@ -343,9 +356,14 @@ def main():
         src, out, pairs = sys.argv[2], sys.argv[3], sys.argv[4:]
         if not pairs or len(pairs) % 2:
             sys.exit(__doc__)
-        if "build" not in os.path.normpath(out).split(os.sep):
-            sys.exit("write to a folder under build/: the archive is game data")
-        raw = open(src, "rb").read()
+        if not under_build(out):
+            sys.exit(f"write to a file under {BUILD_DIR}: the archive is game data")
+        try:
+            raw = open(src, "rb").read()
+        except OSError as e:
+            sys.exit(str(e))
+        if len(raw) < 6 or raw[1] != 0xFB:
+            sys.exit(f"{src} is not a RefPack-compressed archive; only those are supported")
         keys = [pairs[k].replace("/", "\\") for k in range(0, len(pairs), 2)]
         if len(set(keys)) != len(keys):
             sys.exit("the same NAME is given twice")
@@ -354,7 +372,10 @@ def main():
                                       for k, key in enumerate(keys)})
         except (ValueError, OSError) as e:
             sys.exit(str(e))
-        packed = refpack_compress(new, raw[0] if raw[1] == 0xFB else 0x15)
+        try:
+            packed = refpack_compress(new, raw[0])
+        except ValueError as e:
+            sys.exit(str(e))
         if refpack(packed) != new:
             sys.exit("internal error: RefPack round trip failed")
         if len(packed) > len(raw):
@@ -372,14 +393,17 @@ def main():
             f.write(packed)
         print(f"{out}: {len(packed)} bytes (original {len(raw)}), unpacked {len(new)}")
         return
-    buf = load(sys.argv[2])
+    try:
+        buf = load(sys.argv[2])
+    except (OSError, ValueError) as e:
+        sys.exit(str(e))
     if sys.argv[1] == "list":
         for nm, h, t, off, sz in assets(buf):
             print(f"{h:08X} {t:04X} {off:08X} {sz:8d} {nm}")
         return
     out = sys.argv[3]
-    if "build" not in os.path.normpath(out).split(os.sep):
-        sys.exit("extract to a folder under build/: the assets are game data")
+    if not under_build(out):
+        sys.exit(f"extract to a folder under {BUILD_DIR}: the assets are game data")
     for nm, h, t, off, sz in assets(buf):
         rel = nm.replace("\\", "/").lstrip("./")
         dest = os.path.join(out, rel)

@@ -16,27 +16,27 @@
 80583890 00000000 PQRS::ThrowProjectileTool::vtable  # V docs/throw-mod-design.md
 805E40F4 00000004 g_level  # V tools/gamestate: the running level's session object, 0 outside gameplay; name is ours
 805E4120 00000001 g_menuPanel  # V tools/gamestate: u8, 1 while a level card or the pause menu is up; name is ours
-805E4780 00000004 g_tickCount  # V docs/framerate.md
-805E4D64 00000004 g_refreshHz  # V docs/framerate.md
-805E9100 00000000 _SDA_BASE_  # V r13, set in __start
-805ED800 00000000 _SDA2_BASE_  # V r2, set in __start
-8061A3A0 00000000 g_scheduler  # V docs/framerate.md (state block, r30)
+805E4780 00000004 g_tickCount  # V docs/framerate.md; name is ours
+805E4D64 00000004 g_refreshHz  # V docs/framerate.md; name is ours
+805E9100 00000000 _SDA_BASE_  # V r13, set in __start; standard CodeWarrior/SDK name, not in the binary
+805ED800 00000000 _SDA2_BASE_  # V r2, set in __start; standard CodeWarrior/SDK name, not in the binary
+8061A3A0 00000000 g_scheduler  # V docs/framerate.md (state block, r30); name is ours
 
 # --- Game and engine functions (hand-checked) ---
-8000412C 00000000 __start  # V DOL entry point
-8001C510 00000018 Alloc_tagged_3  # I takes a HeapMem tag in r4 (52 sites)
-800399E8 0000000C Alloc_tagged_IO  # I takes a HeapMem tag in r4 (112 sites, mostly PQRS::Data and Core::IO data loading)
-80066340 00000010 Alloc_tagged_Editor  # I takes a HeapMem tag in r4 (15 sites, all PQRS::Editor)
+8000412C 00000000 __start  # V DOL entry point; standard CodeWarrior/SDK name, not in the binary
+8001C510 00000018 Alloc_tagged_3  # I takes a HeapMem tag in r4 (52 sites); name is ours
+800399E8 0000000C Alloc_tagged_IO  # I takes a HeapMem tag in r4 (112 sites, mostly PQRS::Data and Core::IO data loading); name is ours
+80066340 00000010 Alloc_tagged_Editor  # I takes a HeapMem tag in r4 (15 sites, all PQRS::Editor); name is ours
 8009A614 00000088 StringEquals  # I compares two strings for ToolData::CreateTool; nonzero when they match; name is ours
 800B117C 000002A8 main  # V docs/framerate.md
 800E0ABC 00000094 PQRS::MetaGame::MetaGameManager::LoadFile  # I str
 800E0BA0 0000025C PQRS::MetaGame::MetaGameManager::SaveFile  # I str
 800F9A18 00000008 PQRS::ThrowProjectileTool::GetGrade  # V docs/throw-mod-design.md: lwz r3,0x2FC(r3) (name is ours)
-800FD47C 000001A0 Physics_Step  # V docs/framerate.md: steps Havok with 1/g_refreshHz
+800FD47C 000001A0 Physics_Step  # V docs/framerate.md: steps Havok with 1/g_refreshHz; name is ours
 80126878 000003B4 ToolData::CreateTool  # V disassembly: compares ToolData+0x1C with nine class-name strings and constructs that class (docs/tools.md); name is ours
-800B9B50 00000008 GetRefreshHz  # V docs/framerate.md: returns g_refreshHz (lfs -0x439C(r13)); 12 callers
-8013D7E0 00000028 GetTickSeconds  # V docs/framerate.md: returns 1/g_refreshHz
-8013D808 00000028 GetTickMs  # V docs/framerate.md: GetTickSeconds * 1000.0
+800B9B50 00000008 GetRefreshHz  # V docs/framerate.md: returns g_refreshHz (lfs -0x439C(r13)); 12 callers; name is ours
+8013D7E0 00000028 GetTickSeconds  # V docs/framerate.md: returns 1/g_refreshHz; name is ours
+8013D808 00000028 GetTickMs  # V docs/framerate.md: GetTickSeconds * 1000.0; name is ours
 8014D818 0000009C BeamTool::BeamTool  # V disassembly: built for "BeamTool", size 0x3C0
 8014EB24 00000124 BuildTool::BuildTool  # V disassembly: built for "BuildTool", size 0x3B0
 80151504 0000003C ColorWheelTool::ColorWheelTool  # V disassembly: built for "ColorWheelTool", size 0x280
@@ -49,14 +49,14 @@
 80158788 00000060 ThrowProcessor::ThrowProcessor  # V disassembly: ThrowProjectileTool::ThrowProjectileTool news 0x100 bytes tagged PQRS::Game::ProjectileTool::ThrowProcessor and calls it
 80158854 0000005C ThrowProcessor::~ThrowProcessor  # V disassembly: ~ThrowProjectileTool calls it on +0x304 with r4 = 1
 801588B0 000000A0 PQRS::Game::ProjectileTool::ThrowProcessor::Feed  # V docs/throw-mod-design.md (name is ours)
-80158ACC 00000048 PQRS::Game::ProjectileTool::ThrowProcessor::IsValidThrow  # V docs/throw-mod-design.md; patched by pullback-throw
+80158ACC 00000048 PQRS::Game::ProjectileTool::ThrowProcessor::IsValidThrow  # V docs/throw-mod-design.md; patched by pullback-throw; method name is ours (the class is from its allocation tag)
 80158E2C 000000B4 PQRS::ThrowProjectileTool::ThrowProjectileTool  # V docs/throw-mod-design.md (constructor)
 80158FFC 00000094 PQRS::ThrowProjectileTool::~ThrowProjectileTool  # V disassembly: vtable slot 0; frees the processor at +0x304, calls ~ProjectileTool, then operator delete when r4 > 0
 80159090 000000B0 PQRS::ThrowProjectileTool::FeedSamples  # V docs/throw-mod-design.md (name is ours)
 80159370 00000260 PQRS::ThrowProjectileTool::OnActivatePressed  # V docs/throw-mod-design.md (vtable +0x4C)
 801595D0 0000004C ThrowStrengthTracker::Reset  # V docs/throw-mod-design.md (role V; class name is ours)
-8015969C 000000CC PQRS::ThrowProjectileTool::OnActivateHeld  # V docs/throw-mod-design.md (vtable +0x50; "Held" is our name)
-80159920 000002A0 PQRS::ThrowProjectileTool::OnActivateReleased  # V docs/throw-mod-design.md (vtable +0x54; "Released" is our name)
+8015969C 000000CC PQRS::ThrowProjectileTool::OnActivateHeld  # V docs/throw-mod-design.md (vtable +0x50; name is ours)
+80159920 000002A0 PQRS::ThrowProjectileTool::OnActivateReleased  # V docs/throw-mod-design.md (vtable +0x54; name is ours)
 8015A100 0000019C PQRS::ThrowProjectileTool::Render  # V docs/throw-mod-design.md; vtable slot 13 (+0x3C), reads the effect index at +0x308
 8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # V (what it does; name is ours) vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4
 8015A524 000000F0 ThrowStrengthTracker::Update  # V docs/throw-mod-design.md (role V; class name is ours)
@@ -64,19 +64,19 @@
 8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"; name is ours
 8015AAAC 00000230 Tool::Tool  # V disassembly: stores Tool::vtable 0x80584E68; base constructor of every tool; class name is ours
 8015B9C8 00000018 Tool::Cancel  # V docs/throw-mod-design.md: calls the Released slot with r4 = 1; vtable slot 14 (+0x40), inherited from Tool; name is ours
-802A44A0 00000308 ResetButton_Poll  # I docs/framerate.md
-802A4F84 000000BC Scheduler_SetRates  # V docs/framerate.md
-802A5040 00000478 Scheduler_Update  # V docs/framerate.md
-802E86D8 000000B8 operator_delete  # V disassembly: the deleting step of the destructors (called when r4 > 0)
-802E8848 000000D0 operator_new_tagged  # V call sites pass size in r3 and a "...::HeapMem" tag in r4, e.g. 0x801268C0; 922 tagged sites
-802E89FC 000000D0 Alloc_tagged_2  # I takes a HeapMem tag in r4 (45 sites); maybe new[]
-802E90C0 000000D0 Game_Tick  # V docs/framerate.md
-802E9700 000000C4 Scheduler_RunPass  # V docs/framerate.md
-802E9830 00000290 Game_DrawFrame  # V docs/framerate.md
-803577F0 0000000C Gfx_SetSwapInterval  # V docs/framerate.md
-8036330C 00000368 Gfx_BeginFrame  # V docs/framerate.md
-8036CA30 0000006C Gfx_WaitFifo  # V docs/framerate.md: BeginFrame FIFO busy-wait
-8036CC84 0000039C Video_Init  # V docs/framerate.md: sets g_refreshHz
+802A44A0 00000308 ResetButton_Poll  # I docs/framerate.md; name is ours
+802A4F84 000000BC Scheduler_SetRates  # V docs/framerate.md; name is ours
+802A5040 00000478 Scheduler_Update  # V docs/framerate.md; name is ours
+802E86D8 000000B8 operator_delete  # V disassembly: the deleting step of the destructors (called when r4 > 0); name is ours
+802E8848 000000D0 operator_new_tagged  # V call sites pass size in r3 and a "...::HeapMem" tag in r4, e.g. 0x801268C0; 922 tagged sites; name is ours
+802E89FC 000000D0 Alloc_tagged_2  # I takes a HeapMem tag in r4 (45 sites); maybe new[]; name is ours
+802E90C0 000000D0 Game_Tick  # V docs/framerate.md; name is ours
+802E9700 000000C4 Scheduler_RunPass  # V docs/framerate.md; name is ours
+802E9830 00000290 Game_DrawFrame  # V docs/framerate.md; name is ours
+803577F0 0000000C Gfx_SetSwapInterval  # V docs/framerate.md; name is ours
+8036330C 00000368 Gfx_BeginFrame  # V docs/framerate.md; name is ours
+8036CA30 0000006C Gfx_WaitFifo  # V docs/framerate.md: BeginFrame FIFO busy-wait; name is ours
+8036CC84 0000039C Video_Init  # V docs/framerate.md: sets g_refreshHz; name is ours
 
 # Blocks (docs/blocks.md)
 80014738 00000008 Ref::Get  # V returns word 0 of its argument: dereferences a reference (Block::Spawn uses it on a BlockData reference); name is ours

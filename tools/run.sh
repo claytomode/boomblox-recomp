@@ -34,7 +34,8 @@ fi
 # GAME_DIR runs another copy of the disc files, such as one with a rebuilt
 # Levels.rpk (docs/levels.md). Mods that read the game's own files (the
 # meter's font) look there too.
-export BOOMBLOX_GAME_DIR="${GAME_DIR:-$ROOT/orig/extracted}"
+BOOMBLOX_GAME_DIR="$(cd "${GAME_DIR:-$ROOT/orig/extracted}" && pwd)"   # absolute, before the cd below
+export BOOMBLOX_GAME_DIR
 cd "$TEMPLATE"
 exec lib/ModernGekko/build/moderngekko-port run "$BOOMBLOX_GAME_DIR" \
     --backend "${BACKEND:-c}" --toolchain auto --output build/modules -- \

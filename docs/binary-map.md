@@ -16,11 +16,11 @@ rebuild the derived data this page is based on (it quotes game strings, so it st
 `build/`):
 
 ```sh
-build/venv/bin/python tools/sigmatch/filter.py build/symbols/sdk.map > build/symbols/symbols.map
+build/venv/bin/python tools/sigmatch/filter.py build/symbols/raw.map > build/symbols/symbols.map
 build/venv/bin/python tools/re/binmap.py orig/main.dol --map build/symbols/symbols.map --out build/binmap
 ```
 
-`sdk.map` is the raw `sigmatch` output (see `tools/sigmatch/README.md`). In `build/binmap`:
+`raw.map` is the raw `sigmatch` output (see `tools/sigmatch/README.md`). In `build/binmap`:
 `funcs.tsv` lists every function with its tag and the strings it uses, `regions.txt` the
 runs of same-tagged functions, and `vtables.tsv` the vtables.
 

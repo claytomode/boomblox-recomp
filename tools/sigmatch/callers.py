@@ -24,8 +24,9 @@ def main():
     names = []
     if len(sys.argv) > 3:
         for line in open(sys.argv[3]):
-            a, _, n = line.split(" ", 2)
-            names.append((int(a, 16), n.strip()))
+            code = line.split("#", 1)[0].split()       # "addr size name  # note" or "addr size name"
+            if len(code) >= 3:
+                names.append((int(code[0], 16), code[2]))
         names.sort()
     keys = [a for a, _ in names]
     for off, addr, size in text_sections(dol):
