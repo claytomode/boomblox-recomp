@@ -428,8 +428,15 @@ count below after the audit's fixes [V, `tools/decomp/match.py`].
 
 ## Next steps
 
-1. **Use the guest-call API (done: host ABI 3).** Port one matched function
-   (`OnActivateHeld`) to a `RECOMP_PATCH` that calls its callees, and run the throw tests.
+1. **Use the guest-call API: done.**
+   - Host ABI 3 is in place.
+   - `ThrowProjectileTool::OnActivateHeld` is ported from the matched C++ to a
+     `RECOMP_PATCH` that makes its 10 calls through `bb_call` (`tools/test/heldport_mod/`).
+   - With it installed, all 8 throw tests pass, and the port ran with no failed guest
+     call (`tools/test/heldport_test.sh`) [V].
+   - Limit: the pull-back mod replaces `GetPercent`, so the grades in those tests do not
+     depend on the tracker values the port feeds. The tests show the throw pipeline
+     runs through the port, not that every tracker value is bit-identical [I].
 2. **Widen the sample before trusting the rates.** Try 20 functions at random from the
    game block, weighted by size, including loops, switches and EASTL algorithms, to
    measure the match rate and time without my selection bias.
