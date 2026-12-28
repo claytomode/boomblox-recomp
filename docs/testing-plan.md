@@ -26,11 +26,14 @@ suite only now and then.
   for a test, a fake DOL header.
 - **Allowed:** facts about the game files, such as hashes, sizes, counts and addresses
   (`Levels.rpk` unpacks to 1,118,064 bytes; Bomb Push 2 has 84 + 6 blocks).
-- **Not allowed:** the game's files or pieces copied from them. That covers `main.dol`,
-  the archives, the extracted level text, models, textures and audio. The rule in
-  [decomp-plan.md](decomp-plan.md) stays.
+- **Allowed:** small pieces copied from the game files when a test needs real input,
+  such as a few instructions from `main.dol` around a call, or a short excerpt of a level
+  file. Keep each piece to what the test needs, and say in the test where it came from.
+- **Not allowed:** whole game files or large parts of them. That covers `main.dol`, the
+  archives, full level files, models, textures and audio. For the repo as a whole, the
+  rule in [decomp-plan.md](decomp-plan.md) stays; this exception covers test inputs only.
 
-Tests that need the real files find them in `orig/extracted` and skip when they are
+Tests that need whole real files find them in `orig/extracted` and skip when they are
 missing, so CI never has them.
 
 ## The layers
