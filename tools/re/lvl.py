@@ -165,20 +165,34 @@ def layout_blocks(lvl_root):
     takes the run of the same character along +x; capital letters also take the
     run along +y (up through the layers); then the run along +z. Runs are measured
     from the start cell only. All cells of the box are then cleared. The legend
-    maps a character, either case, to an archetype name; a letter with no legend
-    entry gets the "default" archetype.
+    maps a letter, either case, to an archetype name; a letter with no legend
+    entry gets the "default" archetype. Names must be archetypes ("def" groups)
+    of the file: a legend entry that is not one is dropped, and a "default" that
+    is not one makes no block (0x801132A0, 0x801046A0). Only letters make blocks.
+    Every "layout" group of the level is read.
 
-    Returns a list of (archetype, (x, y, z), (w, h, d), char) and the extents.
-    Block centres in world units are (x + w/2 - max_x/2, y + h/2, z + d/2 - max_z/2).
+    Returns a list of (archetype, (x, y, z), (w, h, d), char) and the largest
+    extents. Block centres in world units are
+    (x + w/2 - max_x/2, y + h/2, z + d/2 - max_z/2) for that layout's max_x, max_z.
     """
+    defs = {v for d in get(lvl_root, "def") for k, v in d if k == "name"}
     level = get(lvl_root, "level")[0]
-    layout = get(level, "layout")[0]
+    blocks = []
+    ext = (0, 0, 0)
+    for layout in get(level, "layout"):
+        b, e = _one_layout(layout, defs)
+        blocks += b
+        ext = tuple(max(a, c) for a, c in zip(ext, e))
+    return blocks, ext
+
+
+def _one_layout(layout, defs):
     legend = {}
     default = ""
     for k, v in layout:
         if k == "default":
-            default = v
-        elif len(k) == 1 and k.isalpha() and isinstance(v, str):
+            default = v if v in defs else ""
+        elif len(k) == 1 and k.isalpha() and isinstance(v, str) and v in defs:
             legend[k.lower()] = legend[k.upper()] = v
     cells, mx, my, mz = layout_grid(layout)
     blocks = []

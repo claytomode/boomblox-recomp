@@ -32,7 +32,7 @@ in `.compressed.<ext>`). Once inflated they are plain text.
 | `.config` | 1 | `global.config`: game-wide tuning (bomb, firework, fragile and nuke explosions, audio, editor, graphics) |
 | `.tools` | 1 | `!default.tools`: the 28 toys, from `Normal` to `Ghost Gun` |
 
-`!default.tools` matters for the throw mod: each toy's `throwing_params` group holds the
+`!default.tools` matters for the throw mod: the 13 throwing toys have a `throwing_params` group with the
 ThrowParams fields from [throw-mod-design.md](throw-mod-design.md). The strength
 thresholds are game data, not constants in code.
 
@@ -40,11 +40,13 @@ thresholds are game data, not constants in code.
 
 Every file uses the same format, checked by parsing all 521 files with `lvl.py`:
 
-- Lines end in CRLF. A first line starting with `#` gives the source path.
+- Lines end in CRLF, except the first line, which starts with `#`, gives the source path
+  and ends in a bare LF.
 - A word alone on a line opens a group, and `end` closes it. Groups nest.
 - `key = value` sets a field. A value is a quoted string, a number, `true`/`false`, or a
   comma-separated list (vectors and colors: `1.0, 2.0, 3.0`, `255, 255, 255, 254`).
-- A quoted string may run over several lines; the layout layers do this.
+- A quoted string may run over several lines; the layout layers do this. Backslashes are
+  doubled inside strings (`\\` in `all_level.header` paths); `lvl.py` keeps them as written.
 - Keys repeat, one entry per repeat. For example, a level has one `mii_data` group per
   Mii.
 
@@ -76,9 +78,11 @@ How the game reads it:
 - Field names are key objects built at startup by `Key::Key` ([blocks.md](blocks.md)).
 
 `IO::OpenReader` (0x80038D84) inflates an asset (0x800382FC) and checks its first two
-bytes (0x80039334). If they are `HD` (0x4844) it builds a `BinaryReader`; otherwise it
-builds a `TextReader`. So a binary form of the same data exists. None of the shipped files
-use it; Create mode saves may (step 6).
+bytes (0x80039334, through 0x800392CC, which peeks and rewinds). If they are `HD`
+(0x4844) it builds a `BinaryReader`; otherwise it builds a `TextReader`. So a binary form
+of the same data exists. None of the shipped files use it. `LevelBuffer::LoadLevel`
+(0x8001E7F0) builds a `BinaryReader` directly before calling `LevelData::LoadFile`, so
+Create mode saves probably use the binary form (step 6) [I].
 
 ## A .lvl file [V]
 
@@ -92,7 +96,8 @@ use it; Create mode saves may (step 6).
 
 | Group | Handler | Notes |
 |---|---|---|
-| `game_level` | 0x80111C4C | its `phase` groups (camera, win and impact rules) and `level_setup_rule`; the file also puts `desc` and medal rules here |
+| `game_level` | 0x801128AC, after the loop | one variant of the level's rules; see below |
+| any other child | 0x80111C4C | `phase`, `level_setup_rule`, `award_medal_rule` and `victory_movie` directly under `level`, read only when the level has no `game_level` |
 | `story_camera` | `CameraData` (0x70 bytes) | |
 | `ent` | `BlockData` (0x80 bytes) via 0x80104554 | a single block placed by position, size and orientation |
 | `layout` | 0x801133D0 | the block grid, below |
@@ -101,20 +106,31 @@ use it; Create mode saves may (step 6).
 | `build_zone` | 0x80111680 | |
 | `mii_data` | 0x801115C4 | one per Mii, with an optional `spawner` group |
 | `prop` | `PropData` (0x80 bytes) | |
-| `light` | `LightData` | |
+| `light` | `LightData` (0x40 bytes) | |
 | `fog` | 0x8010E018 | |
-| `color_wheel` | 0x80109888 | |
+| `color_wheel` | `ColorWheelData` (0x90 bytes), read by 0x80109A6C | |
 | `ai_data` | 0x80111A28 | |
-| `ent_pos` | 0x80069370 | a bare position marker |
+| `ent_pos` | `EntPosData` (0x30 bytes), read by 0x8010DE94 | a `position` and an optional `spawner` group |
 | `spawn_max` | 0x80123F34 | |
 | `level_preview` | 0x80111B20 | |
 
-Older levels (212 of 381) keep `desc` and the medal rules directly under `level`; the
-rest use `game_level`. Both forms parse with `lvl.py`; how the game reads the older form
-is not checked.
+`lab` (in every level) and `desc` are not dispatched by `LevelData::Load`; something else
+reads them, probably the menus through `all_level.header` [I].
 
-The archetype `name` values give the subtypes from [blocks.md](blocks.md) a meaning. This
-is the most common name for each subtype across all levels:
+**Rules: two forms [V].** 212 levels put `desc`, `phase` and the medal rules directly under
+`level`; the other 169 wrap them in `game_level` groups, and no level has both.
+- `LevelData::Load` first looks for a `game_level` child (0x80033894). It passes every
+  child of `level` to 0x80111C4C, which reads `phase`, `level_setup_rule`,
+  `award_medal_rule` and `victory_movie`, but skips them if a `game_level` exists.
+- After the loop, 0x801128AC picks one `game_level` group and runs 0x80111C4C on each of
+  its children.
+- `game_level` can repeat: 63 levels have two and 5 have three. The variant comes from the
+  word at +0xD0 of an object reached through 0x801129F0 [I]; what sets it, perhaps the
+  number of players or the mode, is not known.
+
+The archetype `name` values suggest what the subtypes from [blocks.md](blocks.md) are
+[I]. These are frequent names for each subtype across all levels. 263 `def`s, mostly
+"Normal", have no `subtype` key; their subtype is presumably 0.
 
 | Subtype | Class | Common archetype names |
 |---|---|---|
@@ -124,13 +140,13 @@ is the most common name for each subtype across all levels:
 | 3 | `MobileBlock` | used twice (score_ten, heavy_drop_block_01) |
 | 4 | `VanishBlock` | Pop Away, Multihit Vanish, Ghost |
 | 6 | `MobileBlock` | Glass, Shatter, Fragile |
-| 7 | `MobileBlock` | Bomb |
-| 8 | `MobileBlock` | Nuke Twin, Nuke |
+| 7 | `MobileBlock` | Bomb; also bombless (12) |
+| 8 | `MobileBlock` | Nuke Twin, Nuke; also Dragon (11) |
 | 9 | `FloatBlock` | Float |
 | 11 | `FireworkBlock` | Firework |
 
-So bombs (7), nukes (8) and glass (6) are `MobileBlock`s, and what sets them apart must be
-code that reads the subtype. That fits `global.config`, which tunes `bomb`, `nuke`,
+So bombs (7), nukes (8) and glass (6) are probably all `MobileBlock`s, set apart by code
+that reads the subtype [I]. That fits `global.config`, which tunes `bomb`, `nuke`,
 `fragile` and `firework` explosions by name.
 
 ## The layout grid [V]
@@ -139,8 +155,11 @@ code that reads the subtype. That fits `global.config`, which tunes `bomb`, `nuk
 group holds:
 
 - **A legend.** Each single-letter key maps to an archetype name. Both cases of the letter
-  map to the same archetype (the code inserts `tolower` and `toupper` of the key).
-- **`default`.** The archetype for a letter that has no legend entry.
+  map to the same archetype (the code inserts `tolower` and `toupper` of the key). An entry
+  whose name is not an archetype of the file is dropped (0x801132A0, 0x801046A0), so its
+  letter falls back to `default`.
+- **`default`.** The archetype for a letter that has no legend entry. If it does not name
+  an archetype either, the letter makes no block.
 - **One `layer` string per layer.** Layers stack upwards: the first `layer` is y = 0.
 
 Reading a layer:
@@ -148,10 +167,13 @@ Reading a layer:
 - Each line is a row (z), and each character a column (x).
 - `.` and space are empty cells. `~` is empty too but still counts toward the grid's
   extent. CR is ignored.
-- Any other character is stored in the cell.
+- Any other character is stored in the cell, but only letters can make blocks: only a
+  letter can have a legend entry or take `default`. Some levels draw with `+ * / -`,
+  which produce nothing.
 - The grid is a fixed 101 × 31 × 201 bytes (columns 0-100, layers 0-30, rows 0-200;
-  0x80113DC0). A cell outside it lands in one scratch byte. The largest shipped level uses
-  68 × 28 × 63.
+  0x80113DC0). Reads and writes outside it go to one scratch byte, which keeps the last
+  value written, so a run could leak past the edge. The largest shipped grids reach
+  69 × 29 × 64 cells along each axis (from three different levels).
 
 Making blocks:
 - Cells are visited in x, then y, then z order. Each unvisited cell starts a block, and
@@ -164,6 +186,9 @@ Making blocks:
   - `+0x40`: the centre. It is `(x + w/2 − X/2, y + h/2, z + d/2 − Z/2)`, where `X` and
     `Z` are the largest occupied column and row. One cell is one world unit.
   - `+0x60`: half the size, `(w, h, d) × 0.5`.
+- The pass also writes LevelData+0x140: x is 0.5 when `X` is odd and 0 when it is even, and
+  z the same for `Z` (0x80113850-0x801138A0). This half-cell offset probably shifts the
+  whole level so blocks sit on whole or half units [I].
   - `+0x74`: the archetype name.
 
 So `aaa` in one row is one block three cells long, not three blocks. A capital `A` in the
@@ -184,7 +209,7 @@ Counting objects by vtable in that state gives exactly 84 `MobileBlock` and 6 `B
 ([blocks.md](blocks.md)). Treating each cell as a block, or ignoring capital letters,
 gives other totals.
 
-Across the 377 levels with a layout, the pass makes 28,739 blocks.
+Across the 377 levels with a layout, the pass makes 28,738 blocks.
 
 ## Other files [V for the keys, I for the meaning]
 

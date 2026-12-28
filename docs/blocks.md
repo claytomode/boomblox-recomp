@@ -44,8 +44,9 @@ is also in the SDK header [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
   at +0x10C, and floats at +0x110 and +0x114. +0x108-+0x10F lie inside `Block`'s 0x110
   bytes, but `Block::Block` stops at +0x104; whether they are `Block` members set here or
   `MobileBlock`'s own is not known.
-- Subtypes 3, 6, 7 and 8 share `MobileBlock`. The levels show what they are: 6 is glass
-  (fragile), 7 a bomb, 8 a nuke, and 3 is almost unused ([levels.md](levels.md)). Code
+- Subtypes 3, 6, 7 and 8 share `MobileBlock`. The archetype names in the levels suggest
+  6 is glass (fragile), 7 a bomb, 8 a nuke, and 3 is almost unused [I]
+  ([levels.md](levels.md)). Code
   that reads the subtype later must set them apart; that code is not found yet.
 
 ### Live check [V]
