@@ -96,6 +96,15 @@ numpy and no game. Planned tests:
 CI: GitHub Actions on Ubuntu and macOS, running pytest and the mod build. A Windows job
 is added once the `windows-port` branch is merged (see "Order of work").
 
+**Status: built** (`tests/`, see [tests/README.md](../tests/README.md)). Left out, on
+purpose or for later:
+- The grid limits: `lvl.py` doesn't apply the game's 101 × 31 × 201 limit, so there is
+  nothing to test until it does.
+- The latch: the press/release state in `mod.c` calls the game and the cursor, so it
+  stays there. `pull.h` holds the maths (pull to percent, the clamps, whole-point pull
+  tracking); the NaN case is tested in the SDK's `bb_tracker_percent`.
+- The mingw build: waits for the Windows job.
+
 ### Layer 2: tests on the real files (local)
 
 Same `tests/` tree, marked `needs_game_files` and skipped when `orig/extracted` is

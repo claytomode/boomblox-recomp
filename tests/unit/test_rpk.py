@@ -26,9 +26,12 @@ def align(n, a=0x20):
     return (n + a - 1) // a * a
 
 
-def make_archive(files):
-    """files: list of (name, bytes). Returns the unpacked STRM stream."""
-    head = 8 + ASET_SIZE * len(files)
+def make_archive(files, agrp=False):
+    """files: list of (name, bytes). Returns the unpacked STRM stream. With
+    agrp, the ASETs sit in an AGRP group, whose 8-byte header the readers
+    step into."""
+    pre = 16 if agrp else 8
+    head = pre + ASET_SIZE * len(files)
     names = b"".join(n.encode("latin-1") + b"\0" for n, _ in files)
     strs_size = align(head + 8 + len(names)) - head
     data_start = head + strs_size
@@ -41,9 +44,11 @@ def make_archive(files):
     total = align(p)
     buf = bytearray(total)
     buf[0:8] = b"STRM" + struct.pack(">I", total)
+    if agrp:
+        buf[8:16] = b"AGRP" + struct.pack(">I", 8 + ASET_SIZE * len(files))
     name_off = head + 8
     for k, (name, data) in enumerate(files):
-        a = 8 + ASET_SIZE * k
+        a = pre + ASET_SIZE * k
         buf[a:a + 8] = b"ASET" + struct.pack(">I", ASET_SIZE)
         struct.pack_into(">II", buf, a + 8, 0x1000 + k, 0x20)          # hash, type
         struct.pack_into(">III", buf, a + 0x18, placed[k], len(data), name_off)
@@ -340,6 +345,32 @@ def test_rebuild_keeps_layout_and_alignment(archive, delta):
     # DATA chunk size follows the stream size.
     data = next(p for p in range(8, len(out) - 4) if out[p:p + 4] == b"DATA")
     assert data + rpk.be32(out, data + 4) == len(out)
+
+
+def test_rebuild_several_at_once(archive):
+    new_a, new_c = LEVEL_A + b"#" * 50, LEVEL_C[:-10]
+    out = rpk.rebuild(archive, {"a.lvl": new_a, "c.lvl": new_c})
+    assert contents(out) == {**contents(archive), "levels\\a.lvl": new_a, "levels\\c.lvl": new_c}
+    assert all(off % 0x20 == 0 for *_x, off, _sz in rpk.assets(out))
+    assert rpk.be32(out, 4) == len(out)
+
+
+@pytest.mark.parametrize("delta", [100, -20])
+def test_rebuild_the_last_asset(archive, delta):
+    new = (LEVEL_C + b"#" * delta) if delta > 0 else LEVEL_C[:delta]
+    out = rpk.rebuild(archive, {"c.lvl": new})
+    assert contents(out) == {**contents(archive), "levels\\c.lvl": new}
+    assert len(out) % 0x20 == 0 and rpk.be32(out, 4) == len(out)
+    assert len(out) >= list(rpk.assets(out))[-1][3] + len(new)
+
+
+def test_agrp_groups_are_read(archive):
+    grouped = make_archive(FILES, agrp=True)
+    assert grouped[8:12] == b"AGRP"
+    assert contents(grouped) == contents(archive)
+    out = rpk.rebuild(grouped, {"a.lvl": LEVEL_A + b"!" * 40})
+    assert contents(out)["levels\\a.lvl"] == LEVEL_A + b"!" * 40
+    assert contents(out)["levels\\c.lvl"] == LEVEL_C
 
 
 def test_rebuild_deflates_compressed_assets(archive):

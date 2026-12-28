@@ -41,6 +41,13 @@ def test_values(text, want):
     assert got == want and type(got) is type(want)
 
 
+def test_backslashes_are_kept_as_written():
+    # Paths in the files use backslashes; the reader does not unescape them.
+    src, root = lvl.parse('#.\\levels\\x.lvl\ng\n  path = "a\\b\\\\c"\nend\n')
+    assert src == ".\\levels\\x.lvl"
+    assert root == [("g", [("path", "a\\b\\\\c")])]
+
+
 def test_repeated_keys_keep_order():
     _, root = lvl.parse("g\n  layer = \"a\"\n  layer = \"b\"\n  layer = \"c\"\nend\n")
     assert lvl.get(root[0][1], "layer") == ["a", "b", "c"]
