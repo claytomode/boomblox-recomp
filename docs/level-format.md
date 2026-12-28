@@ -349,7 +349,9 @@ Most rules watch some entities. They name them with three masks:
   compared with the entity's: the `type` masks must share a bit; `subtype` and `group`
   match when either side is 0 or the masks share a bit. The entity side is built at
   0x800F4D04 from its type (+0x08), its vtable +0x4C (subtype) and vtable +0x1C (group).
-  The impact path (0x800F4BE4) and 0x800F4E34 / 0x800EFBB8 use it.
+  Single filters are tested by 0x800F4BE4 (called from the per-entity rule loop at
+  0x800EFB6C); impact rules by 0x800F4E34 (via 0x800F4D8C from 0x800EB3FC), which
+  matches both entities' triples.
 - **`subtype` is a mask over subtypes [V for blocks].** A block answers `1 << subtype`
   (vtable +0x4C, 0x801A0374), so for blocks (type 2) bit *n* means archetype subtype *n*: 0x1 normal, 0x4 goal, 0x10 vanish, 0x40 glass, 0x80 bomb, 0x100
   nuke; 0xFFFF or 0x7FFFFFFF means any, and 0x7FD (2045) means every subtype except 1
@@ -384,8 +386,10 @@ For the `TargetEntCount` family, the name sets it (0x8011D990): `...Equals` → 
 `...GreaterThan` → 3, `...LessThan` → 1 [V]. `HeightBelow` sets 2 and `HeightAbove` 4
 (0x8011D0B4) [V], written into the filter's `compare_type` slot (+0x64 of a filter at
 +0x50), so it is the same field [V]. These defaults are applied when the `rule_id` key is
-read. A filter's own default is 0, which never matches, and `TargetToolUsedCount`'s
-constructor (0x8011E160) leaves it at that; 24 shipped ones omit `compare_type`.
+read. `TargetToolUsedCount` keeps its comparison at +0x50 (0x800F7B48 passes it to 0x800DD02C),
+and neither its constructor (0x8011E160) nor the base one (0x8011CA64) writes +0x50. So
+without `compare_type` the value is whatever the allocator left: 0, which never matches,
+if the heap is zeroed [I]. 24 shipped ones omit `compare_type`.
 
 ### Rule types used in the shipped levels
 
@@ -399,7 +403,7 @@ meanings are [I] unless marked.
 | `ScoreHeightBelow` | rule | 491 | 227 | score matching blocks that fall below `target_height` |
 | `GoalVolumeEnter` | goal_volume_rule | 343 | 125 | a matching entity enters a goal volume of `goal_volume_type`; `score_multiplier` |
 | `TargetEntCountEquals` | rule | 265 | 168 | the number of matching entities equals `target_count` (5) |
-| `TargetToolUsedCount` | rule | 205 | 119 | throws used, compared with `target_count` by `compare_type` (data: 5); `target_player`, `is_primary_metric`, `wants_interface_display` |
+| `TargetToolUsedCount` | rule | 205 | 119 | throws used, compared with `target_count` by `compare_type` (data: 5 in 178, 1 in 3, absent in 24); `target_player`, `is_primary_metric`, `wants_interface_display` |
 | `PositiveScoreableTargetEntCountEquals` | rule | 200 | 130 | matching blocks with positive score left = `target_count` (usually 0 → 0x200) |
 | `MultiplayerSetup` | level_setup_rule | 190 | 168 | `min_players`, `max_players`, `coop`, `turns`, `split_screen`, `turn_switch_time_seconds`, `num_players` |
 | `TimerCountDown` | rule | 121 | 104 | a timer of `target_time` seconds; fires at the end (0x200 or 0x4) |
@@ -553,6 +557,14 @@ aaa
 aaa
 "
     layer = "
+aaa
+aaa
+"
+    layer = "
+aaa
+aaa
+"
+    layer = "
 .g.
 "
   end
@@ -602,8 +614,11 @@ Why each part is there:
   require them [V], but the game may. Every shipped level uses `lab_id = 1`, and
   `lab/name` names a shipped setting, so copy both from a real level rather than inventing
   them. The `global_level` values are placeholders.
-- The layout gives a 3 × 1 × 2 slab of `Plain` with one goal cube on top [V, by the
-  layout rules]. Using a lowercase `g` keeps it one cell tall.
+- The layout gives three layers of `Plain`, each two rows of `aaa`, so six blocks
+  three cells long and one tall (lowercase letters never join across layers) with one goal cube on top [V, by the layout rules]. The goal's
+  centre starts at about y = 3.5, above `target_height = 2.0`; a goal that starts at or
+  below the target would probably win at once. In shipped levels with `HeightBelow`, the
+  goals start above the target [V, data].
 - The rules sit directly under `level` (the flat form, as in 212 shipped levels). That
   form is read whatever the `game_level` variant index is; with a `game_level` wrapper, a
   wrong index would load no rules at all [V].
@@ -616,8 +631,8 @@ Why each part is there:
 - `TargetToolUsedCount` with `compare_type = 5` fires when the throws used equal 3 [V
   for the comparison, I for "throws"], with result 0x4, a failure, as in 80 of the 205
   shipped ones. 8 use 0x4|0x8 (a tentative failure that a success can overrule); whether
-  a tentative failure ever ends the level is unknown. Without `compare_type` the rule's
-  default is 0, which is never true, so set it.
+  a tentative failure ever ends the level is unknown. The constructor does not set
+  `compare_type`, so always set it.
 - One `AwardMedal`: gold for one throw (`medal_metric` 1, ≤ 1) [I].
 
 What is missing or doubtful:
