@@ -35,8 +35,10 @@ strings (`StringEquals`, 0x8009A614), then allocates and constructs that class:
 
 - The `Tool` base constructor is 0x8015AAAC, and its vtable is 0x80584E68 (43 slots).
 - After construction, `CreateTool` calls vtable slot +0x2C, an `Init`. For the projectile
-  classes that is 0x8015647C (`ProjectileTool::Init`; the name is ours). `Tool` (0x80126C2C),
-  `BeamTool` (0x8014DB08) and `BuildTool` (0x8014ED20) have their own.
+  classes that is 0x8015647C (`ProjectileTool::Init`; the name is ours). `HammerTool`
+  (0x80155320) overrides it and calls 0x8015647C first. `BeamTool` (0x8014DB08),
+  `BuildTool` (0x8014ED20) and `ConstraintTool` (0x801519DC) have their own. `Tool`'s
+  (0x80126C2C), which `ColorWheelTool` keeps, is empty.
 - `ThrowProjectileLobTool` builds a plain `ThrowProjectileTool`. Its only extra step is a
   call to 0x8015A6D8, which is an empty function. Whatever makes a lob differ must come
   from its data (`ThrowParams` and the tool definition), not from code [V for the
@@ -82,10 +84,11 @@ classes' constructors and vtable functions, then read in the disassembly. A size
 |---|---|---|---|
 | +0x000 | 4 | Tool | vtable [V] |
 | +0x004 | 4 | Tool | read by several `Tool` slots [I] |
+| +0x010, +0x020, +0x040, +0x1D0, +0x270 | | Tool | also written by `Tool::Tool`: a vector at +0x010, a constructor argument at +0x040, a sub-object at +0x1D0 [V for the writes; roles unknown] |
 | +0x030, +0x050, +0x070 | | Tool | embedded sub-objects whose addresses are passed to helpers [I] |
 | +0x044 | 4 | Tool | controller: `+0x44 → +0x8 → +0xC` is the controller state, with held Wii Remote buttons as a u16 at `+0x54` (B = 0x0400, A = 0x0800) [V] |
 | +0x060 | 4 | Tool | `ToolData*` [V] |
-| +0x250 | 12? | Tool | vector set up by `Tool::Tool`; the throw tool writes it on press, probably the locked target position [I] |
+| +0x250 | 0x10 | Tool | vector set up by `Tool::Tool`; the throw tool writes it on press, probably the locked target position [I] |
 | +0x260 | | Tool | embedded sub-object [I] |
 | +0x274, +0x275, +0x27C, +0x27D | 1 each | Tool | flags read by most slots; +0x27D is written by slot 11 [I] |
 | +0x278 | 4 | Tool | read on press [I] |
@@ -101,7 +104,7 @@ classes' constructors and vtable functions, then read in the disassembly. A size
 | +0x308 | 4 | Throw | effect index for Render, 4 after construction and reset [V] |
 | +0x30C | 4 | Throw | 0 after construction [V] |
 | +0x310 | ≤0x20 | Throw | sub-object (built by 0x800F5318, reset by slot 15) [V for the calls] |
-| +0x330 | ≤0x10 | Throw | sub-object (built by 0x80008E98), copied from `Tool`+0x50 on press [V for the calls] |
+| +0x330 | 0x10 | Throw | vector (0x80008E98 is an empty constructor), copied from `Tool`+0x50 on press [V] |
 
 The gaps (0x080-0x250 in `Tool`) are not read by the throw tool's code. They belong to
 `Tool`'s other users and are left for later.

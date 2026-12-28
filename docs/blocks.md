@@ -57,12 +57,12 @@ Counting the objects whose first word is each vtable, in the test suite's save s
 | State | Block objects |
 |---|---|
 | bomb level | 84 `MobileBlock`, 6 `Block` |
-| Create mode, laser picked (the 5 test blocks) | 5 `GoalBlock` |
+| a Create mode level being played with the laser (the 5 test blocks) | 5 `GoalBlock` |
 | Bomb Blox level menu | 3 `Block` |
 | Create mode, editing | none: the editor shows `EditorBlock`s, a separate class |
 
-The two Create mode states hold the same five blocks: the editor keeps `EditorBlock`s and
-also builds real blocks once a toy is picked.
+When a created level is played, the 5 `EditorBlock`s stay and 5 real `GoalBlock`s are
+built next to them. So the editor's plain block plays as a `GoalBlock`.
 
 ## Archetypes [V]
 
@@ -80,8 +80,8 @@ block keys among them.
 | +0x14 | `subtype` | s32 | the `CreateBlock` switch value |
 | +0x18 | `group` | int | its own reader, 0x80104488 |
 | +0x1C | `color` | int | its own reader, 0x801043BC |
-| +0x24 | `spawner` | group | a `SpawnerDataFactoryGroupListener` on this field |
 | +0x20 | (flags) | u32 | set by the flag listeners below |
+| +0x24 | `spawner` | group | a `SpawnerDataFactoryGroupListener` on this field |
 | +0x28 | `impact_vfx_hash` | hash | |
 | +0x2C | (properties) | map | id → f32, set by the property listeners below |
 

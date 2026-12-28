@@ -60,7 +60,7 @@ of the class itself is usually unknown, so the symbol names leave it out. When o
 name is claimed by several vtables, the name is qualified with the tag's scope, and the
 symbol's note says "named after its allocation scope". This happens for a template's
 `new T`, objects allocated in the AI state machines' `Init` methods (for example a
-steering object, the base of `ManualSteering`), and each `RuleData…::CreateRule`.
+steering object, the base of `ManualSteering` [I]), and each `RuleData…::CreateRule`.
 
 ## Results
 
@@ -82,18 +82,18 @@ so the block classes built by `CreateBlock` were named by hand ([blocks.md](bloc
 
 ### Checked in a running game [V]
 
-`classes.py` names were checked with `tools/re/livevt.py` against three cached save states
+`classes.py` names were checked with `tools/re/livevt.py` against cached save states
 from the test suite (`build/test-cache/`). In
 a full memory snapshot, the number of words equal to each vtable address counts the live
 objects of that class:
 
 | Class (vtable) | Live objects | Note |
 |---|---|---|
-| `EditorBlock` (0x80577BF8) | 6 and 5 in two Create mode states | |
-| `BevelBlockModelStatic` (0x80570164) | 6 and 5 in the same states; 90 in a level with 90 blocks | One per block of any kind: the block's model |
+| `EditorBlock` (0x80577BF8) | 6 while editing; 5 while that level is played | |
+| `BevelBlockModelStatic` (0x80570164) | 6 and 5 in the same states; 90 in a level with 90 blocks; 14 in a menu with 3 `Block`s | About one per visible block (a played created level's `EditorBlock` and `GoalBlock` share one), with extras in menus [I] |
 | `EditorWorld` (0x805774B0), `GameCam` (0x80585948) | 1 each in Create mode | |
 | `ShellCam` (0x80599868) | 1 in a menu state | Base `GameCam`, same size 0x6C0 |
-| `Prop` (0x805844D0) | 52 in one Create mode state | |
+| `Prop` (0x805844D0) | 52 in levels being played | |
 | `Block` (0x80584FF8), `EntPos` (0x80583EC0), `World` (0x80585740) | at least 1 each | |
 | `ThrowProjectileTool` (0x80583890), `BeamTool` (0x80583F70) | | Already seen in levels (tools/gamestate) |
 
@@ -113,9 +113,10 @@ These entries are tagged V in the symbols file. Everything else from `classes.py
   | `Bomb` (derives from `Projectile`) | 0x805854B0 | 50 | 0xC0 | 0x800E93AC |
 
   Blocks are the starting point of step 4. In one saved state only 3 objects carry the
-  `Block` vtable itself, so the block types are probably subclasses whose constructors
-  are not called through a tagged `new`. The next thing to look at is the vtables whose
-  base is 0x80584FF8.
+  `Block` vtable itself. The block types turned out to be subclasses built by
+  `PQRS::Block::CreateBlock` ([blocks.md](blocks.md)). Their allocations are tagged, but
+  the tag is loaded from a register set before a switch, which `classes.py` does not
+  follow, so its tagged count is a lower bound.
 - **Block models:** `BevelBlockModelStatic` (0x80570164, size 0x28), `BallModel`
   (0x805703C8, 0x40) and `BevelBlockModelColorWheel` (0x80570188, 0xD0).
 - **Block data:** `BlockArchetype::Load` registers `BlockPropertyPropertyListener` and

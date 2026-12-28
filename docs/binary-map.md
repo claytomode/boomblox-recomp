@@ -78,6 +78,7 @@ starts after `bctr`, switch tables, signature collisions, tag spreading through
 | bss | 0x805E8480-0x806E4344 | 0xFBEC4 | `.bss` (holds, for example, the scheduler block at 0x8061A3A0) |
 
 The bss ranges come from the zero-fill table at 0x800068B4, which `__init_data` reads.
+The DOL header's own bss field (0x805E3D00, size 0x4770) does not cover `.bss`.
 The data section roles are the standard CodeWarrior order, inferred from sizes and
 contents [I].
 
@@ -92,7 +93,7 @@ name in the function itself. The percentages are of the 0x550640 bytes of code.
 |---|---|---|---|
 | 0x80004000-0x800068E0 | 10 KiB | `.init`, CodeWarrior startup | sigmatch: `__init_registers`, `__init_data`, `__fill_mem` [I] |
 | **0x80008720-~0x80250000** | **2,334 KiB (42.9%)** | **Game code (`PQRS::`) and its EASTL instantiations** | 935 functions with direct game strings spread across the range. The first is at 0x8000A45C (`PQRS::Audio::WiimoteSpeaker`). `main` 0x800B117C and all the throw code (0x80156388-0x8015A6A8) are inside the block [V for those addresses]. The longest stretch with no direct game string is 163 KiB at 0x80172380; it looks like EASTL code calling the game's allocator [I] |
-| ~0x8024D000-0x80251234 | 17 KiB | Save glue, where game and EA code mix: the game's memory card setup (0x8024D7A8, with the game's title strings) and EA's `NStorage::CClient` / `MemCard` allocator (0x8024D65C) | strings [I] |
+| ~0x8024D000-0x80251234 | 17 KiB | Save glue (overlaps the end of the game block by about 12 KiB; the boundary is fuzzy), where game and EA code mix: the game's memory card setup (0x8024D7A8, with the game's title strings) and EA's `NStorage::CClient` / `MemCard` allocator (0x8024D65C) | strings [I] |
 | 0x80251234-0x80268000 | 91 KiB | EA file system (`filesys.cpp`, `hlafile.cpp`, `hlsfile.cpp`) and the memory card banner and NAND glue. `big_vfs.cpp` is named in the binary, but its code was not located | source file names [I] |
 | 0x80268000-0x8026C000 | 16 KiB | zlib inflate (from 0x80268EE0) | zlib's own error strings ("invalid block type", "incorrect header check") [I] |
 | 0x8026C000-0x8028A000 | 120 KiB | **Unknown.** Its callers are zlib, the audio code (0x8034xxxx-0x803Bxxxx) and the EA framework. Code near 0x80278000 parses packed bitfields. It could be a sound or codec library (an "SND library" heap dump sits at 0x8026FDB0) or more of zlib | [I] |

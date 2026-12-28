@@ -291,7 +291,7 @@
 80123C34 00000054 SpawnerDriverGroupListener::SpawnerDriverGroupListener  # I vt constructor (stores the vtable; called on new)
 80124018 0000004C SpawnMaxGroupListener::SpawnMaxGroupListener  # I vt constructor (stores the vtable; called on new)
 80126278 0000006C PQRS::Data::ToolData::ToolData  # V stores PQRS::Data::ToolData::vtable; tag PQRS::Data::ToolData::ToolData (0x144 bytes, read by ToolData::CreateTool)
-8012FBF4 000000D0 BabyCowFSM::Init::Init  # I vt constructor (stores the vtable; called on new)
+8012FBF4 000000D0 BabyCowFSM::Init::Init  # I vt constructor (stores the vtable; called on new); named after its allocation scope, class name unknown (base of ManualSteering)
 801307C0 0000004C AiSteer::AiSteer  # I vt constructor (stores the vtable; called on new)
 801330A8 000000A0 MoverFSM::MoverFSM  # I vt constructor (stores the vtable; called on new)
 8013323C 00000078 PatrollerFSM::PatrollerFSM  # I vt constructor (stores the vtable; called on new)
@@ -425,7 +425,7 @@
 8022DF68 00000090 ShellCam::ShellCam  # I vt constructor (stores the vtable; called on new)
 8022F2AC 000000AC ShellWorld::ShellWorld  # I vt constructor (stores the vtable; called on new)
 8024D930 0000008C MemCardGameInterface::MemCardGameInterface  # I vt constructor (stores the vtable; called on new)
-80570164 00000000 BevelBlockModelStatic::vtable  # V vt 7 slots; object size 0x28; live objects with this vptr: 6 in an editor state, 90 in a level with 90 blocks: one per block
+80570164 00000000 BevelBlockModelStatic::vtable  # V vt 7 slots; object size 0x28; live objects with this vptr: 6 while editing, 90 in a level with 90 blocks, 14 in a menu: about one per visible block [I]
 80570188 00000000 BevelBlockModelColorWheel::vtable  # I vt 8 slots; object size 0xD0
 805702C8 00000000 TextReader::vtable  # I vt 2 slots; object size 0x10
 805702D8 00000000 BinaryReader::vtable  # I vt 2 slots; object size 0x20
@@ -492,7 +492,7 @@
 80577888 00000000 EditorGoalVolume::vtable  # I vt 54 slots; object size 0x170
 80577A38 00000000 RotateTool::vtable  # I vt 9 slots; object size 0x1C
 80577B18 00000000 SetEnt::vtable  # I vt 54 slots; object size 0x160
-80577BF8 00000000 EditorBlock::vtable  # V vt 54 slots; object size 0x190; live objects with this vptr: 6 and 5 in two editor states
+80577BF8 00000000 EditorBlock::vtable  # V vt 54 slots; object size 0x190; live objects with this vptr: 6 while editing, 5 while the created level is played
 80577EA0 00000000 EditorGoalVolumeData::vtable  # I vt 4 slots; object size 0x50; base GoalVolumeData
 80577F30 00000000 BlockGenericApplier::vtable  # I vt 2 slots; object size 0x30
 80577F70 00000000 GoalVolumeData::vtable  # I vt 4 slots; object size 0x50
@@ -582,7 +582,7 @@
 80583EA4 00000000 ImpactManager::vtable  # I vt 5 slots; object size 0x210
 80583EC0 00000000 EntPos::vtable  # V vt 42 slots; object size 0x50; live objects with this vptr: 1 in each of three states
 80583F70 00000000 BeamTool::vtable  # V stored by BeamTool::BeamTool; tool objects seen in levels (tools/gamestate); 43 slots; base Tool
-805844D0 00000000 Prop::vtable  # V vt 44 slots; object size 0x90; live objects with this vptr: 52 in a Create mode state
+805844D0 00000000 Prop::vtable  # V vt 44 slots; object size 0x90; live objects with this vptr: 52 in levels being played
 80584588 00000000 Mii::vtable  # I vt 43 slots; object size 0x1C0
 8058471C 00000000 ManualSteering::vtable  # I vt 9 slots; object size 0xF0; base BabyCowFSM::Init
 80584748 00000000 BabyCowFSM::Init::vtable  # I vt 9 slots; object size 0xF0; named after its allocation scope, class name unknown
@@ -611,14 +611,14 @@
 805853A0 00000000 Spawner::vtable  # I vt 4 slots; object size 0x90
 805854B0 00000000 Bomb::vtable  # I vt 50 slots; object size 0xC0; base Projectile
 80585580 00000000 Projectile::vtable  # I vt 50 slots; object size 0x6C
-80585740 00000000 World::vtable  # V vt 11 slots; object size 0xC0; live objects with this vptr: 1 in a Create mode state
+80585740 00000000 World::vtable  # V vt 11 slots; object size 0xC0; live objects with this vptr: 1 in a created level being played
 80585774 00000000 SafetyNet::vtable  # I vt 42 slots; object size 0x38
 80585840 00000000 ProjectileCollisionListener::vtable  # I vt 5 slots; object size 0x4
 80585890 00000000 PhaseData::vtable  # I vt 4 slots; object size 0x8C
 805858B8 00000000 BuildZoneData::vtable  # I vt 4 slots; object size 0x24
 805858F4 00000000 Player::vtable  # I vt 19 slots; object size 0x160
 80585948 00000000 GameCam::vtable  # V vt 24 slots; object size 0x6C0; live objects with this vptr: 1 in the editor
-80585A10 00000000 PQRS::Data::ToolData::vtable  # V stored by 0x80126278; 4 slots; object size 0x144
+80585A10 00000000 PQRS::Data::ToolData::vtable  # V stored by 0x80126278; 4 slots; object size 0x144; live: 28 in levels, one per toy in !default.tools
 80585B38 00000000 BlockVisOverrideSetData::vtable  # I vt 5 slots; object size 0xB8
 80585B54 00000000 BlockVisOverrideData::vtable  # I vt 5 slots; object size 0x1A4
 80585BC8 00000000 RuleDataPlayerTurnCamera::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown

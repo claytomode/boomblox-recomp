@@ -23,7 +23,7 @@ is tagged with the string `PQRS::Game::ProjectileTool::ThrowProcessor::HeapMem`.
 | Tool field | Meaning |
 |---|---|
 | `+0x060` | ToolData pointer. `ThrowParams* = *(*(tool+0x60)+0x13C)`, see 0x80159238 [V] |
-| `+0x250` | locked target position (copied in OnActivatePressed) [V] |
+| `+0x250` | a `Tool` field (set up by `Tool::Tool`) that OnActivatePressed writes [V]; probably the locked target position [I] |
 | `+0x2B8` | strength tracker, 0x30+ bytes (layout below) [V] |
 | `+0x2F8` | byte: target locked (set to 1 or 0 in OnActivatePressed) [V] |
 | `+0x2FC` | grade of the last throw, 0..3. Starts at -1. Written at 0x80159B00 [V] |
