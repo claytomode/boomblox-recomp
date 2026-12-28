@@ -76,6 +76,31 @@
 8036CA30 0000006C Gfx_WaitFifo  # V docs/framerate.md: BeginFrame FIFO busy-wait
 8036CC84 0000039C Video_Init  # V docs/framerate.md: sets g_refreshHz
 
+# Blocks (docs/blocks.md)
+80014738 00000008 BlockData::GetArchetype  # V returns word 0 of its argument (a level BlockData, [I]); name is ours
+80035C68 00000058 Key::Key  # V builds a named key object (static initializers); name is ours
+80102500 00000204 BlockArchetype::BuildPropertyRegistry  # V fills the property-name map 0x805F2648 with 15 ids; name is ours
+80102A74 00000260 BlockArchetype::BuildFlagRegistry  # V fills the flag-name map 0x805F2670 with 19 bit masks; name is ours
+80103228 00000010 BlockArchetype::SetFlag  # V flags(+0x20) |= mask; name is ours
+80103250 00000010 BlockArchetype::ClearFlag  # V flags(+0x20) &= ~mask; name is ours
+80103F54 00000058 BlockFlagPropertyListener::Create  # V new(0xC) + ctor(archetype, mask); name is ours
+80104008 00000058 BlockPropertyPropertyListener::Create  # V new(0xC) + ctor(archetype, id); name is ours
+801040BC 00000244 PQRS::BlockArchetype::Load  # V registers the archetype fields and one listener per flag and property (name from its allocation tags)
+8015EA70 00000108 PQRS::Block::CreateBlock  # V switch on subtype (jump table 0x805809C8) -> new block of one of six classes
+8015EB78 000000D0 Block::Spawn  # V CreateBlock(archetype->subtype), virtual init +0xB0, adds to the world unless flags == immobile; name is ours
+801619C8 00000054 FireworkBlock::FireworkBlock  # V constructor; tag PQRS::Block::CreateBlock::FireworkBlock
+80162230 00000044 FloatBlock::FloatBlock  # V constructor; tag PQRS::Block::CreateBlock::FloatBlock
+80162830 00000044 GoalBlock::GoalBlock  # V constructor; tag PQRS::Block::CreateBlock::GoalBlock
+801629DC 00000064 MobileBlock::MobileBlock  # V constructor; tag PQRS::Block::CreateBlock::MobileBlock
+80164AE0 0000005C VanishBlock::VanishBlock  # V constructor; tag PQRS::Block::CreateBlock::VanishBlock
+80582930 00000000 GoalBlock::vtable  # V 58 slots; object size 0x120; base MobileBlock; live: 5 in the laser state
+805840E8 00000000 FireworkBlock::vtable  # V 58 slots; object size 0x130; base MobileBlock
+805841D8 00000000 FloatBlock::vtable  # V 58 slots; object size 0x120; base MobileBlock
+805842EC 00000000 VanishBlock::vtable  # V 59 slots; object size 0x130; base MobileBlock
+805843E0 00000000 MobileBlock::vtable  # V 58 slots; object size 0x120; base Block; live: 84 in the bomb state
+805F2648 00000000 g_blockPropertyRegistry  # V map: property key -> id; name is ours
+805F2670 00000000 g_blockFlagRegistry  # V map: flag key -> bit mask; name is ours
+
 # --- Classes: vtables and constructors paired by allocation tag (tools/re/classes.py) ---
 # A name is the type in the tag passed to operator new at the site that calls the
 # constructor. V: read in the disassembly or seen in a running game (the note says which).
@@ -278,8 +303,22 @@
 801544A4 0000003C ConstraintCollisionListener::ConstraintCollisionListener  # I vt constructor (stores the vtable; called on new)
 8015DE30 000000A4 GoalHeightModel::GoalHeightModel  # I vt constructor (stores the vtable; called on new)
 8015EC48 00000108 Block::Block  # I vt constructor (stores the vtable; called on new)
+801695A4 0000003C ObjectAllEnts::ObjectAllEnts  # I vt constructor (stores the vtable; called on new)
 801697A4 000000D4 Spawner::Spawner  # I vt constructor (stores the vtable; called on new)
 8016A2C4 00000064 SpawnerActorEntData::SpawnerActorEntData  # I vt constructor (stores the vtable; called on new)
+8016A3C4 0000003C SpawnerActorBlockProp::SpawnerActorBlockProp  # I vt constructor (stores the vtable; called on new)
+8016A5C0 00000074 SpawnerDriverTimed::SpawnerDriverTimed  # I vt constructor (stores the vtable; called on new)
+8016BAD4 00000044 SpawnerCycleTargeter::SpawnerCycleTargeter  # I vt constructor (stores the vtable; called on new)
+8016BC70 00000050 SpawnerFixedTargeter::SpawnerFixedTargeter  # I vt constructor (stores the vtable; called on new)
+8016C1A4 00000074 SpawnerActorCannonProp::SpawnerActorCannonProp  # I vt constructor (stores the vtable; called on new)
+8016C634 00000044 SpawnerMiiCreator::SpawnerMiiCreator  # I vt constructor (stores the vtable; called on new)
+8016C860 00000044 SpawnerPropCreator::SpawnerPropCreator  # I vt constructor (stores the vtable; called on new)
+8016CB7C 00000058 SpawnerBlockCreator::SpawnerBlockCreator  # I vt constructor (stores the vtable; called on new)
+8016D08C 0000004C SpawnerActorDropper::SpawnerActorDropper  # I vt constructor (stores the vtable; called on new)
+8016D304 0000004C SpawnerActorEntDecal::SpawnerActorEntDecal  # I vt constructor (stores the vtable; called on new)
+8016D81C 000000B8 SpawnerActorMonkey::SpawnerActorMonkey  # I vt constructor (stores the vtable; called on new)
+8016F210 000000F4 SpawnerFlexibleTargeter::SpawnerFlexibleTargeter  # I vt constructor (stores the vtable; called on new)
+80171CBC 00000060 SpawnerProjectileCreator::SpawnerProjectileCreator  # I vt constructor (stores the vtable; called on new)
 80172090 0000008C TriggerRegion::TriggerRegion  # I vt constructor (stores the vtable; called on new)
 80174248 00000074 TriggerFilter::TriggerFilter  # I vt constructor (stores the vtable; called on new)
 8019E66C 00000068 SpawnerObjectProjectileData::SpawnerObjectProjectileData  # I vt constructor (stores the vtable; called on new)
@@ -440,6 +479,11 @@
 80577F70 00000000 GoalVolumeData::vtable  # I vt 4 slots; object size 0x50
 80577FF8 00000000 EditorAgent::vtable  # I vt 18 slots; object size 0x18
 805826E0 00000000 TriggerFilter::vtable  # I vt 2 slots; object size 0x10
+80582720 00000000 SpawnerActorBlockProp::vtable  # I vt 26 slots; object size 0x30
+80582790 00000000 SpawnerActorDropper::vtable  # I vt 26 slots; object size 0x30
+80582800 00000000 SpawnerActorEntDecal::vtable  # I vt 26 slots; object size 0x40
+80582870 00000000 SpawnerProjectileCreator::vtable  # I vt 9 slots; object size 0x18
+805828AC 00000000 SpawnerFlexibleTargeter::vtable  # I vt 9 slots; object size 0xC0
 805828D8 00000000 TriggerRegion::vtable  # I vt 3 slots; object size 0x60
 80582AC0 00000000 ON_INITIALIZE_OFFSET::vtable  # I vt 9 slots; object size 0x38
 80582B70 00000000 DropperFSM::vtable  # I vt 9 slots; object size 0x38
@@ -527,15 +571,24 @@
 80584A50 00000000 WanderWithinRadius::vtable  # I vt 2 slots; object size 0x60
 80584AA0 00000000 AiSteer::vtable  # I vt 2 slots; object size 0x10
 80584AB0 00000000 ManualSteer::vtable  # I vt 2 slots; object size 0x8
+80584AD0 00000000 SpawnerActorMonkey::vtable  # I vt 26 slots; object size 0xA0
 80584B40 00000000 ObjectPosition::vtable  # I vt 2 slots; object size 0x20
 80584B60 00000000 ObjectMiiType::vtable  # I vt 2 slots; object size 0x10
 80584B70 00000000 ObjectBlockType::vtable  # I vt 2 slots; object size 0x10
+80584B90 00000000 ObjectAllEnts::vtable  # I vt 2 slots; object size 0xC
 80584BB0 00000000 RenderOffscreenCursor::Effect::vtable  # I vt 2 slots; object size 0x90; base VFX::Effect; named after its allocation scope, class name unknown
 80584BC0 00000000 VFX::Effect::vtable  # I vt 2 slots; object size 0x90; named after its allocation scope, class name unknown
 80584E18 00000000 HashPropertyListener::vtable  # I vt 2 slots; object size 0x8
 80584E28 00000000 SoundDataHashPropertyListener::vtable  # I vt 2 slots; object size 0x8
 80584E68 00000000 Tool::vtable  # V stored by Tool::Tool 0x8015AAAC; 43 slots
-80584FF8 00000000 Block::vtable  # V vt 57 slots; object size 0x110; live objects with this vptr: 3 in one saved state
+80584FF8 00000000 Block::vtable  # V vt 57 slots; object size 0x110; CreateBlock subtype 1; live: 3 in one state, 6 in another
+805851B0 00000000 SpawnerBlockCreator::vtable  # I vt 9 slots; object size 0x10
+805851DC 00000000 SpawnerMiiCreator::vtable  # I vt 9 slots; object size 0xC
+80585208 00000000 SpawnerPropCreator::vtable  # I vt 9 slots; object size 0xA0
+80585238 00000000 SpawnerActorCannonProp::vtable  # I vt 26 slots; object size 0x60
+80585318 00000000 SpawnerFixedTargeter::vtable  # I vt 9 slots; object size 0x10
+80585344 00000000 SpawnerCycleTargeter::vtable  # I vt 9 slots; object size 0x8
+80585370 00000000 SpawnerDriverTimed::vtable  # I vt 9 slots; object size 0x2C
 805853A0 00000000 Spawner::vtable  # I vt 4 slots; object size 0x90
 805854B0 00000000 Bomb::vtable  # I vt 50 slots; object size 0xC0; base Projectile
 80585580 00000000 Projectile::vtable  # I vt 50 slots; object size 0x6C

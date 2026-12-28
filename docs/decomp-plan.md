@@ -32,7 +32,7 @@ below needs them. Do not use or commit leaked source of any of these.
      (`PQRS::...::HeapMem`) passed to `new`.
 2. **Naming pass. Done:** see [`docs/classes.md`](classes.md) and `tools/re/classes.py`.
    - Pairing vtables with constructors and the tags passed to `operator new`
-     (0x802E8848) names 281 of the 1,239 vtables and about 290 constructors, with object
+     (0x802E8848) names 295 of the 1,239 vtables and about 290 constructors, with object
      sizes and some base classes.
    - Eleven classes were checked against live objects in a running game
      (`tools/re/livevt.py`).
@@ -51,10 +51,18 @@ below needs them. Do not use or commit leaked source of any of these.
    - The SDK header has named addresses, offsets, typed guest pointers and accessors.
      `tools/re/check_sdk.py` checks it against the symbols file.
    - The throw mod is rewritten on the header and passes the throw tests.
-4. **Blocks (1-2 weeks).** Block types and properties (mass, bomb, chemical, vanish,
-   score value), their class hierarchy and how the game creates them. Most gameplay mods
-   start here. Block properties are loaded through the generic property reader
-   (`BlockArchetype::Load`, 0x80104008), so step 5's reader may come first.
+4. **Blocks. Done:** see [`docs/blocks.md`](blocks.md) and the SDK header.
+   - `PQRS::Block::CreateBlock` (0x8015EA70) builds one of six classes from the
+     archetype's subtype: `Block`, `MobileBlock` and four `MobileBlock` subclasses
+     (`GoalBlock`, `VanishBlock`, `FloatBlock`, `FireworkBlock`). The table is read from the
+     disassembly and checked against live objects in the test states.
+   - `PQRS::BlockArchetype::Load` (0x801040BC) maps the archetype: mass, friction,
+     restitution, subtype, group, color, 19 named flag bits and 15 named numeric
+     properties (`bomb_strength`, `score`, `vanish_hits`, ...).
+   - The key objects behind every loaded field are built by `Key::Key` (0x80035C68);
+     733 key names are decoded, which also explains the ThrowParams keys.
+   - Left for later: the `Block` fields and vtable slots, the score path, and which
+     archetypes the levels use (needs step 5).
 5. **Levels (1-2 weeks).** How a level is loaded from `Levels.rpk` (and the other `.rpk`
    archives in `orig/extracted/files/`): archive format, level layout, block placement,
    goals. Leads to custom levels. The RPK container and its compression are already

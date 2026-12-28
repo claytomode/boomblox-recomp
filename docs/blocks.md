@@ -1,0 +1,134 @@
+# Blocks: classes, archetypes, flags and properties
+
+Step 4 of [the decomp plan](decomp-plan.md). It covers how the game builds a block, the
+block classes, and the shared definition of each kind of block (its archetype): mass,
+friction, flags such as `immobile` or `shatters`, and numeric properties such as
+`bomb_strength` and `score`. Addresses are for RBKE69 revision 0. **[V]** and **[I]** are
+used as in [binary-map.md](binary-map.md).
+
+Everything here is in [`symbols/RBKE69.txt`](../symbols/RBKE69.txt). The part a mod needs
+is also in the SDK header [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
+
+## How a block is made [V]
+
+1. A level holds a list of block records (`PQRS::Data::LevelData::BlockData`). The first
+   word of a record points to its archetype (`PQRS::Data::LevelData::BlockArchetype`).
+   The getter is 0x80014738. That the record is a `BlockData` is [I]; the getter only
+   reads word 0.
+2. `Block::Spawn` (0x8015EB78; the name is ours) takes the record and:
+   - calls `PQRS::Block::CreateBlock(archetype->subtype)`;
+   - initialises the block through vtable slot +0xB0, passing a key built from the record;
+   - adds the block to the world (0x800E81C4 then 0x800BB2F4) unless the archetype's
+     flags are exactly `immobile` (0x8);
+   - if its third argument is set, writes three constants to the block at +0x88, +0x8C
+     and +0x90.
+3. `PQRS::Block::CreateBlock` (0x8015EA70) switches on the subtype through the jump table
+   at 0x805809C8. Each case allocates with its own tag
+   (`PQRS::Block::CreateBlock::<Class>::HeapMem`), which is where the class names come
+   from:
+
+| Subtype | Class | Size | Constructor | vtable | Slots | Base |
+|---|---|---|---|---|---|---|
+| 0, 3, 6, 7, 8 | `MobileBlock` | 0x120 | 0x801629DC | 0x805843E0 | 58 | `Block` |
+| 1 | `Block` | 0x110 | 0x8015EC48 | 0x80584FF8 | 57 | entity base |
+| 2 | `GoalBlock` | 0x120 | 0x80162830 | 0x80582930 | 58 | `MobileBlock` |
+| 4 | `VanishBlock` | 0x130 | 0x80164AE0 | 0x805842EC | 59 | `MobileBlock` |
+| 9 | `FloatBlock` | 0x120 | 0x80162230 | 0x805841D8 | 58 | `MobileBlock` |
+| 11 | `FireworkBlock` | 0x130 | 0x801619C8 | 0x805840E8 | 58 | `MobileBlock` |
+| 5, 10 | none: returns null | | | | | |
+
+- The entity base is the class whose constructor is 0x800BAD18 and vtable 0x80586F98. It is
+  shared with props, entity markers and projectiles ([classes.md](classes.md)); its name,
+  `WorldEnt`, is ours.
+- The `MobileBlock` constructor adds bytes at +0x108 (set to 1), +0x109 and +0x10A, a word
+  at +0x10C, and floats at +0x110 and +0x114.
+- Why subtypes 3, 6, 7 and 8 share `MobileBlock` is not known. The difference must be in
+  data or in code that reads the subtype later.
+- Bombs and chemical blocks have no class of their own here. They are probably
+  `MobileBlock`s told apart by their properties (`bomb_strength`, `nuke_index`) and
+  flags [I]; step 5 will show which archetypes the levels use.
+
+### Live check [V]
+
+Counting the objects whose first word is each vtable, in the test suite's save states
+(`tools/re/livevt.py`):
+
+| State | Block objects |
+|---|---|
+| bomb level | 84 `MobileBlock`, 6 `Block` |
+| laser level | 5 `GoalBlock` |
+| Bomb Blox minigame | 3 `Block` |
+| Create mode | none (the editor uses `EditorBlock`, a separate class) |
+
+## Archetypes [V]
+
+`PQRS::BlockArchetype::Load` (0x801040BC; named by its allocation tags) reads one
+archetype from a level's property group. Each field is registered with the group reader
+under a key object. Key objects are named globals built at startup by `Key::Key`
+(0x80035C68; the name is ours). Decoding their static initializers names 733 keys, the
+block keys among them.
+
+| Offset | Key | Type | Notes |
+|---|---|---|---|
+| +0x08 | `mass` | f32 | |
+| +0x0C | `friction` | f32 | |
+| +0x10 | `restitution` | f32 | |
+| +0x14 | `subtype` | s32 | the `CreateBlock` switch value |
+| +0x18 | `group` | | its own reader, 0x80104488 |
+| +0x1C | `color` | | its own reader, 0x801043BC |
+| +0x20 | (flags) | u32 | set by the flag listeners below |
+| +0x28 | `impact_vfx_hash` | hash | |
+| +0x2C | (properties) | map | id → f32, set by the property listeners below |
+
+Other block keys exist next to these; where they are stored is not mapped yet:
+`lifetime`, `gravity_assist`, `type`, `create_effect_hash`, `impact_first_effect_hash`,
+`impact_rest_effect_hash`, `lock_subtype`, `health`, `position` and `orientation`.
+
+### Flags [V]
+
+`Load` walks a registry (map at 0x805F2670, filled by 0x80102A74) of flag keys and their
+bit masks. For each entry it creates a `BlockFlagPropertyListener` (factory 0x80103F54,
+0xC bytes: vtable, archetype, mask). A true value sets the bit in `flags` (0x80103228);
+a false value clears it (0x80103250).
+
+| Mask | Key | Mask | Key |
+|---|---|---|---|
+| 0x00001 | `transparent` | 0x00400 | `switch_rock_to_gold` |
+| 0x00002 | `no_collide` | 0x00800 | `use_alt_model` |
+| 0x00004 | `untouchable` | 0x01000 | `invisible` |
+| 0x00008 | `immobile` | 0x02000 | `grab_through` |
+| 0x00010 | `show_on_hit` | 0x04000 | `grab_by_mii` |
+| 0x00020 | `dont_show_score` | 0x08000 | `skinny` |
+| 0x00040 | `use_default_color` | 0x10000 | `constrain_x` |
+| 0x00080 | `use_letters` | 0x20000 | `constrain_y` |
+| 0x00100 | `use_havok_sphere` | 0x40000 | `constrain_z` |
+| 0x00200 | `shatters` | | |
+
+### Properties [V]
+
+The same is done for numeric properties: a registry (map at 0x805F2648, filled by
+0x80102500) of 15 keys and ids. Each gets a `BlockPropertyPropertyListener` (factory
+0x80104008) that stores the value under its id in the archetype's map at +0x2C
+(0x80103634).
+
+| Id | Key | Id | Key |
+|---|---|---|---|
+| 0x00 | `bomb_strength` | 0x08 | `goal_type` |
+| 0x01 | `respawn_time` | 0x09 | `touchable_index` |
+| 0x02 | `score` | 0x0D | `firework_launch_strength` |
+| 0x03 | `rand_score_low` | 0x0E | `owner_locked` |
+| 0x04 | `rand_score_high` | 0x0F | `domination_type` |
+| 0x05 | `vanish_index` | 0x10 | `fortification_type` |
+| 0x06 | `vanish_hits` | 0x12 | `goal_volume_multiplier_id` |
+| 0x07 | `nuke_index` | | |
+
+Ids 0x0A-0x0C and 0x11 are not in the registry; nothing loads them by name.
+
+## Not done yet
+
+- The fields of `Block` and `MobileBlock` beyond the constructors, and what their 57-59
+  vtable slots do.
+- How the code reads the property map (a lookup by id) and the score path
+  (`PQRS::Block::GetScore`, `PQRS::Block::OnImpact`; both names are in allocation tags).
+- Which archetypes the shipped levels define. That needs the level reader (step 5).
+- A live read of an archetype. The layout above is read from the disassembly only.

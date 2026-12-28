@@ -68,15 +68,16 @@ symbol's note says "named after its allocation scope". This happens for a templa
 | vtables (binary-map.md) | 1,239 |
 | allocation sites with a tag | 1,127 of 1,247 |
 | allocation sites with a constructor found | 1,186 |
-| vtables paired with an allocation | 375 |
-| vtables named (one clear type name) | 281 |
+| vtables paired with an allocation | 390 |
+| vtables named (one clear type name) | 295 |
 | constructors named | about 290 |
 | named classes whose base vtable is known | 223 vtables have a base; 24 bases are named |
 
-Most of the 864 unpaired vtables are library classes (Havok, Lion, EA audio and
+Most of the 849 unpaired vtables are library classes (Havok, Lion, EA audio and
 framework) or game classes that are never created with a tagged `new`. That includes
 base classes, objects built inside another object, and objects made by factories that
-call an untagged allocator.
+call an untagged allocator. The constant tracker also forgets registers at switch cases,
+so the block classes built by `CreateBlock` were named by hand ([blocks.md](blocks.md)).
 
 ### Checked in a running game [V]
 

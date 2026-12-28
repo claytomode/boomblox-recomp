@@ -50,6 +50,11 @@
 #define BB_FN_TOOL_CTOR             0x8015AAACu /* sym: Tool::Tool [V] */
 #define BB_FN_PROJECTILETOOL_CTOR   0x80156388u /* sym: PQRS::ProjectileTool::ProjectileTool [V] */
 
+/* Blocks (docs/blocks.md). */
+#define BB_FN_BLOCK_CREATE          0x8015EA70u /* sym: PQRS::Block::CreateBlock [V] r3 = subtype (BB_BLOCK_SUBTYPE_*) -> new block */
+#define BB_FN_BLOCK_SPAWN           0x8015EB78u /* sym: Block::Spawn [V] r3 = level BlockData; creates, inits and adds a block */
+#define BB_FN_ARCHETYPE_LOAD        0x801040BCu /* sym: PQRS::BlockArchetype::Load [V] */
+
 /* Memory and game loop. */
 #define BB_FN_OPERATOR_NEW          0x802E8848u /* sym: operator_new_tagged [V] r3 = size, r4 = "...::HeapMem" tag */
 #define BB_FN_OPERATOR_DELETE       0x802E86D8u /* sym: operator_delete [V] */
@@ -73,6 +78,13 @@
 #define BB_VT_BUILD_TOOL          0x80583314u /* sym: BuildTool::vtable [V] base Tool */
 #define BB_VT_CONSTRAINT_TOOL     0x80583958u /* sym: ConstraintTool::vtable [V] base Tool */
 #define BB_VT_COLOR_WHEEL_TOOL    0x80583260u /* sym: ColorWheelTool::vtable [V] base Tool */
+
+#define BB_VT_BLOCK               0x80584FF8u /* sym: Block::vtable [V] 57 slots, 0x110 bytes */
+#define BB_VT_MOBILE_BLOCK        0x805843E0u /* sym: MobileBlock::vtable [V] 0x120 bytes, base Block */
+#define BB_VT_GOAL_BLOCK          0x80582930u /* sym: GoalBlock::vtable [V] 0x120 bytes, base MobileBlock */
+#define BB_VT_VANISH_BLOCK        0x805842ECu /* sym: VanishBlock::vtable [V] 0x130 bytes, base MobileBlock */
+#define BB_VT_FLOAT_BLOCK         0x805841D8u /* sym: FloatBlock::vtable [V] 0x120 bytes, base MobileBlock */
+#define BB_VT_FIREWORK_BLOCK      0x805840E8u /* sym: FireworkBlock::vtable [V] 0x130 bytes, base MobileBlock */
 
 /* --- layouts (byte offsets) ----------------------------------------------- */
 
@@ -136,6 +148,56 @@
 /* Grades stored at BB_THROWTOOL_GRADE. */
 enum { BB_GRADE_NONE = -1, BB_GRADE_LIGHT = 0, BB_GRADE_MEDIUM = 1, BB_GRADE_HEAVY = 2, BB_GRADE_PERFECT = 3 };
 
+/* BlockArchetype (PQRS::BlockArchetype), the shared definition of a block kind [V]. */
+#define BB_ARCH_MASS            0x08  /* f32 */
+#define BB_ARCH_FRICTION        0x0C  /* f32 */
+#define BB_ARCH_RESTITUTION     0x10  /* f32 */
+#define BB_ARCH_SUBTYPE         0x14  /* s32, BB_BLOCK_SUBTYPE_*: the class CreateBlock builds */
+#define BB_ARCH_GROUP           0x18
+#define BB_ARCH_COLOR           0x1C
+#define BB_ARCH_FLAGS           0x20  /* u32, BB_BLOCK_FLAG_* */
+#define BB_ARCH_IMPACT_VFX_HASH 0x28
+#define BB_ARCH_PROPERTIES      0x2C  /* map: property id (BB_BLOCK_PROP_*) -> f32 */
+
+/* Subtypes, named by the class CreateBlock builds for them [V]; 5 and 10 build nothing. */
+enum {
+    BB_BLOCK_SUBTYPE_MOBILE = 0, BB_BLOCK_SUBTYPE_BLOCK = 1, BB_BLOCK_SUBTYPE_GOAL = 2,
+    BB_BLOCK_SUBTYPE_MOBILE_3 = 3, BB_BLOCK_SUBTYPE_VANISH = 4, BB_BLOCK_SUBTYPE_MOBILE_6 = 6,
+    BB_BLOCK_SUBTYPE_MOBILE_7 = 7, BB_BLOCK_SUBTYPE_MOBILE_8 = 8, BB_BLOCK_SUBTYPE_FLOAT = 9,
+    BB_BLOCK_SUBTYPE_FIREWORK = 11
+};
+
+/* Flag bits at BB_ARCH_FLAGS, named by the level-file keys that set them [V]. */
+#define BB_BLOCK_FLAG_TRANSPARENT        0x00001u
+#define BB_BLOCK_FLAG_NO_COLLIDE         0x00002u
+#define BB_BLOCK_FLAG_UNTOUCHABLE        0x00004u
+#define BB_BLOCK_FLAG_IMMOBILE           0x00008u
+#define BB_BLOCK_FLAG_SHOW_ON_HIT        0x00010u
+#define BB_BLOCK_FLAG_DONT_SHOW_SCORE    0x00020u
+#define BB_BLOCK_FLAG_USE_DEFAULT_COLOR  0x00040u
+#define BB_BLOCK_FLAG_USE_LETTERS        0x00080u
+#define BB_BLOCK_FLAG_USE_HAVOK_SPHERE   0x00100u
+#define BB_BLOCK_FLAG_SHATTERS           0x00200u
+#define BB_BLOCK_FLAG_SWITCH_ROCK_TO_GOLD 0x00400u
+#define BB_BLOCK_FLAG_USE_ALT_MODEL      0x00800u
+#define BB_BLOCK_FLAG_INVISIBLE          0x01000u
+#define BB_BLOCK_FLAG_GRAB_THROUGH       0x02000u
+#define BB_BLOCK_FLAG_GRAB_BY_MII        0x04000u
+#define BB_BLOCK_FLAG_SKINNY             0x08000u
+#define BB_BLOCK_FLAG_CONSTRAIN_X        0x10000u
+#define BB_BLOCK_FLAG_CONSTRAIN_Y        0x20000u
+#define BB_BLOCK_FLAG_CONSTRAIN_Z        0x40000u
+
+/* Property ids in the BB_ARCH_PROPERTIES map, named by their level-file keys [V]. */
+enum {
+    BB_BLOCK_PROP_BOMB_STRENGTH = 0x00, BB_BLOCK_PROP_RESPAWN_TIME = 0x01, BB_BLOCK_PROP_SCORE = 0x02,
+    BB_BLOCK_PROP_RAND_SCORE_LOW = 0x03, BB_BLOCK_PROP_RAND_SCORE_HIGH = 0x04, BB_BLOCK_PROP_VANISH_INDEX = 0x05,
+    BB_BLOCK_PROP_VANISH_HITS = 0x06, BB_BLOCK_PROP_NUKE_INDEX = 0x07, BB_BLOCK_PROP_GOAL_TYPE = 0x08,
+    BB_BLOCK_PROP_TOUCHABLE_INDEX = 0x09, BB_BLOCK_PROP_FIREWORK_LAUNCH_STRENGTH = 0x0D,
+    BB_BLOCK_PROP_OWNER_LOCKED = 0x0E, BB_BLOCK_PROP_DOMINATION_TYPE = 0x0F,
+    BB_BLOCK_PROP_FORTIFICATION_TYPE = 0x10, BB_BLOCK_PROP_GOAL_VOLUME_MULTIPLIER_ID = 0x12
+};
+
 /* --- typed guest pointers -------------------------------------------------- */
 
 typedef struct { uint32_t addr; } BBTool;
@@ -144,6 +206,8 @@ typedef struct { uint32_t addr; } BBTracker;
 typedef struct { uint32_t addr; } BBProcessor;
 typedef struct { uint32_t addr; } BBToolData;
 typedef struct { uint32_t addr; } BBThrowParams;
+typedef struct { uint32_t addr; } BBBlock;
+typedef struct { uint32_t addr; } BBArchetype;
 
 /* --- raw access ------------------------------------------------------------ */
 
@@ -260,5 +324,17 @@ static inline int bb_processor_is_valid(CPUState* s, BBProcessor p, BBThrowParam
         z = -z;
     return z >= bb_params_f32(s, params, BB_PARAMS_MIN_THROW_CENT_THRESHOLD);
 }
+
+/* Blocks: every block's vtable is one of the six BB_VT_*BLOCK. */
+static inline int bb_is_block(CPUState* s, uint32_t obj)
+{
+    uint32_t v = bb_vtable(s, obj);
+    return v == BB_VT_BLOCK || v == BB_VT_MOBILE_BLOCK || v == BB_VT_GOAL_BLOCK || v == BB_VT_VANISH_BLOCK ||
+           v == BB_VT_FLOAT_BLOCK || v == BB_VT_FIREWORK_BLOCK;
+}
+
+static inline uint32_t bb_archetype_flags(CPUState* s, BBArchetype a) { return bb_u32(s, a.addr + BB_ARCH_FLAGS); }
+static inline int32_t bb_archetype_subtype(CPUState* s, BBArchetype a) { return (int32_t)bb_u32(s, a.addr + BB_ARCH_SUBTYPE); }
+static inline float bb_archetype_mass(CPUState* s, BBArchetype a) { return bb_f32(s, a.addr + BB_ARCH_MASS); }
 
 #endif /* BOOMBLOX_H */

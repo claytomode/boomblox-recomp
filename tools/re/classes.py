@@ -63,6 +63,11 @@ def walk(words, start, end):
         op, rd, ra, imm = w >> 26, (w >> 21) & 31, (w >> 16) & 31, w & 0xFFFF
         if op == 15 and ra == 0:                                  # lis
             regs[rd] = (imm << 16) & 0xFFFFFFFF
+        elif op == 15:                                            # addis rd, ra, imm
+            if isinstance(regs.get(ra), int):
+                regs[rd] = (regs[ra] + (s16(imm) << 16)) & 0xFFFFFFFF
+            else:
+                regs.pop(rd, None)
         elif op == 14:                                            # addi / li
             if ra == 0:
                 regs[rd] = s16(imm) & 0xFFFFFFFF

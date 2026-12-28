@@ -158,8 +158,9 @@ r2-0x7CD8 and were not decoded.
 **Why the strings had no xrefs:** fields are registered by key objects in .bss at
 0x805F465C..0x805F473C (0x20-byte stride). The registration functions are
 0x8012534C (load, through 0x80034EE4 then 0x800359C8) and 0x80125430 (the
-0x8011BD80 variant) [V]. The key objects must be built from the name strings at
-startup in some indirect way that was not found. This does not affect the mod.
+0x8011BD80 variant) [V]. The key objects are built at startup by static initializers that call `Key::Key`
+(0x80035C68) with the name string, so the names are the ThrowParams field names in
+section 1 [V] ([blocks.md](blocks.md) uses the same decoding).
 
 ## 2. Hook points
 
