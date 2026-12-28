@@ -26,7 +26,7 @@
 8001C510 00000018 Alloc_tagged_3  # I takes a HeapMem tag in r4 (52 sites)
 800399E8 0000000C Alloc_tagged_IO  # I takes a HeapMem tag in r4 (112 sites, mostly PQRS::Data and Core::IO data loading)
 80066340 00000010 Alloc_tagged_Editor  # I takes a HeapMem tag in r4 (15 sites, all PQRS::Editor)
-8009A614 00000088 StringEquals  # I compares two strings for ToolData::CreateTool; nonzero when they match
+8009A614 00000088 StringEquals  # I compares two strings for ToolData::CreateTool; nonzero when they match; name is ours
 800B117C 000002A8 main  # V docs/framerate.md
 800E0ABC 00000094 PQRS::MetaGame::MetaGameManager::LoadFile  # I str
 800E0BA0 0000025C PQRS::MetaGame::MetaGameManager::SaveFile  # I str
@@ -59,14 +59,14 @@
 8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # I vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4; name is ours
 8015A524 000000F0 ThrowStrengthTracker::Update  # V docs/throw-mod-design.md (role V; class name is ours)
 8015A6A8 0000002C ThrowStrengthTracker::GetPercent  # V docs/throw-mod-design.md (class name is ours); patched by pullback-throw
-8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"
-8015AAAC 00000230 Tool::Tool  # V disassembly: stores Tool::vtable 0x80584E68; base constructor of every tool
-8015B9C8 00000018 PQRS::ProjectileTool::Cancel  # V docs/throw-mod-design.md: calls the Released slot with r4 = 1; vtable slot 14 (+0x40), shared with ProjectileTool
+8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"; name is ours
+8015AAAC 00000230 Tool::Tool  # V disassembly: stores Tool::vtable 0x80584E68; base constructor of every tool; class name is ours
+8015B9C8 00000018 Tool::Cancel  # V docs/throw-mod-design.md: calls the Released slot with r4 = 1; vtable slot 14 (+0x40), inherited from Tool; name is ours
 802A44A0 00000308 ResetButton_Poll  # I docs/framerate.md
 802A4F84 000000BC Scheduler_SetRates  # V docs/framerate.md
 802A5040 00000478 Scheduler_Update  # V docs/framerate.md
 802E86D8 000000B8 operator_delete  # V disassembly: the deleting step of the destructors (called when r4 > 0)
-802E8848 000000D0 operator_new_tagged  # V call sites pass size in r3 and a "...::HeapMem" tag in r4, e.g. 0x801268C0; 903 tagged sites
+802E8848 000000D0 operator_new_tagged  # V call sites pass size in r3 and a "...::HeapMem" tag in r4, e.g. 0x801268C0; 922 tagged sites
 802E89FC 000000D0 Alloc_tagged_2  # I takes a HeapMem tag in r4 (45 sites); maybe new[]
 802E90C0 000000D0 Game_Tick  # V docs/framerate.md
 802E9700 000000C4 Scheduler_RunPass  # V docs/framerate.md
@@ -289,6 +289,7 @@
 80123BE0 00000054 SpawnerTargeterGroupListener::SpawnerTargeterGroupListener  # I vt constructor (stores the vtable; called on new)
 80123C34 00000054 SpawnerDriverGroupListener::SpawnerDriverGroupListener  # I vt constructor (stores the vtable; called on new)
 80124018 0000004C SpawnMaxGroupListener::SpawnMaxGroupListener  # I vt constructor (stores the vtable; called on new)
+80126278 0000006C PQRS::Data::ToolData::ToolData  # V stores PQRS::Data::ToolData::vtable; tag PQRS::Data::ToolData::ToolData (0x144 bytes, read by ToolData::CreateTool)
 8012FBF4 000000D0 BabyCowFSM::Init::Init  # I vt constructor (stores the vtable; called on new)
 801307C0 0000004C AiSteer::AiSteer  # I vt constructor (stores the vtable; called on new)
 801330A8 000000A0 MoverFSM::MoverFSM  # I vt constructor (stores the vtable; called on new)
@@ -386,7 +387,7 @@
 801D75C8 00000050 StandardBlockData::StandardBlockData  # I vt constructor (stores the vtable; called on new)
 801D77A4 000000A4 StatData::StatData  # I vt constructor (stores the vtable; called on new)
 801D7A78 000000B8 TextData::TextData  # I vt constructor (stores the vtable; called on new)
-801D7DE8 00000078 ToolData::ToolData  # I vt constructor (stores the vtable; called on new)
+801D7DE8 00000078 ShellToolData::ShellToolData  # I vt constructor; tag PQRS::Shell::Data::ToolData (0x40 bytes, not the 0x144-byte PQRS::Data::ToolData); name is ours
 801E57F4 0000003C KeyboardButtonControl::KeyboardButtonControl  # I vt constructor (stores the vtable; called on new)
 801EB0B8 0000003C LevelBlockControl::LevelBlockControl  # I vt constructor (stores the vtable; called on new)
 801F9DDC 000000C8 SystemMessageScreen::SystemMessageScreen  # I vt constructor (stores the vtable; called on new)
@@ -423,7 +424,7 @@
 8022DF68 00000090 ShellCam::ShellCam  # I vt constructor (stores the vtable; called on new)
 8022F2AC 000000AC ShellWorld::ShellWorld  # I vt constructor (stores the vtable; called on new)
 8024D930 0000008C MemCardGameInterface::MemCardGameInterface  # I vt constructor (stores the vtable; called on new)
-80570164 00000000 BevelBlockModelStatic::vtable  # V vt 7 slots; object size 0x28; live objects with this vptr: 6 in an editor state, one per EditorBlock
+80570164 00000000 BevelBlockModelStatic::vtable  # V vt 7 slots; object size 0x28; live objects with this vptr: 6 in an editor state, 90 in a level with 90 blocks: one per block
 80570188 00000000 BevelBlockModelColorWheel::vtable  # I vt 8 slots; object size 0xD0
 805702C8 00000000 TextReader::vtable  # I vt 2 slots; object size 0x10
 805702D8 00000000 BinaryReader::vtable  # I vt 2 slots; object size 0x20
@@ -597,7 +598,7 @@
 80584BC0 00000000 VFX::Effect::vtable  # I vt 2 slots; object size 0x90; named after its allocation scope, class name unknown
 80584E18 00000000 HashPropertyListener::vtable  # I vt 2 slots; object size 0x8
 80584E28 00000000 SoundDataHashPropertyListener::vtable  # I vt 2 slots; object size 0x8
-80584E68 00000000 Tool::vtable  # V stored by Tool::Tool 0x8015AAAC; 43 slots
+80584E68 00000000 Tool::vtable  # V stored by Tool::Tool 0x8015AAAC; 43 slots; class name is ours
 80584FF8 00000000 Block::vtable  # V vt 57 slots; object size 0x110; CreateBlock subtype 1; live: 3 in one state, 6 in another
 805851B0 00000000 SpawnerBlockCreator::vtable  # I vt 9 slots; object size 0x10
 805851DC 00000000 SpawnerMiiCreator::vtable  # I vt 9 slots; object size 0xC
@@ -616,6 +617,7 @@
 805858B8 00000000 BuildZoneData::vtable  # I vt 4 slots; object size 0x24
 805858F4 00000000 Player::vtable  # I vt 19 slots; object size 0x160
 80585948 00000000 GameCam::vtable  # V vt 24 slots; object size 0x6C0; live objects with this vptr: 1 in the editor
+80585A10 00000000 PQRS::Data::ToolData::vtable  # V stored by 0x80126278; 4 slots; object size 0x144
 80585B38 00000000 BlockVisOverrideSetData::vtable  # I vt 5 slots; object size 0xB8
 80585B54 00000000 BlockVisOverrideData::vtable  # I vt 5 slots; object size 0x1A4
 80585BC8 00000000 RuleDataPlayerTurnCamera::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
@@ -714,7 +716,7 @@
 8059951C 00000000 PanelControl::vtable  # I vt 45 slots; object size 0x4C0
 805995D8 00000000 Editor::ButtonControl::vtable  # I vt 45 slots; object size 0x2B0; named after its allocation scope, class name unknown
 80599698 00000000 ToolControl::vtable  # I vt 46 slots; object size 0x530
-80599758 00000000 ToolData::vtable  # I vt 2 slots; object size 0x40
+80599758 00000000 ShellToolData::vtable  # I vt 2 slots; object size 0x40; PQRS::Shell::Data::ToolData; name is ours
 80599768 00000000 StatControl::vtable  # I vt 46 slots; object size 0x2A0
 80599858 00000000 HelpBarData::vtable  # I vt 2 slots; object size 0x94
 80599868 00000000 ShellCam::vtable  # V vt 24 slots; object size 0x6C0; base GameCam; live objects with this vptr: 1 in the shell

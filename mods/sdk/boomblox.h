@@ -35,7 +35,7 @@
 #define BB_FN_THROWTOOL_ON_RELEASED 0x80159920u /* sym: PQRS::ThrowProjectileTool::OnActivateReleased [V] vtable +0x54; r4 = cancel */
 #define BB_FN_THROWTOOL_DTOR        0x80158FFCu /* sym: PQRS::ThrowProjectileTool::~ThrowProjectileTool [V] vtable slot 0 */
 #define BB_FN_THROWTOOL_RENDER      0x8015A100u /* sym: PQRS::ThrowProjectileTool::Render [V] vtable +0x3C */
-#define BB_FN_PROJECTILETOOL_CANCEL 0x8015B9C8u /* sym: PQRS::ProjectileTool::Cancel [V] vtable +0x40: Released with cancel set */
+#define BB_FN_TOOL_CANCEL           0x8015B9C8u /* sym: Tool::Cancel [V] vtable +0x40 of every tool: Released with cancel set */
 #define BB_FN_THROWTOOL_FEED        0x80159090u /* sym: PQRS::ThrowProjectileTool::FeedSamples [V] */
 #define BB_FN_THROWTOOL_GET_GRADE   0x800F9A18u /* sym: PQRS::ThrowProjectileTool::GetGrade [V] */
 #define BB_FN_TRACKER_RESET         0x801595D0u /* sym: ThrowStrengthTracker::Reset [V] */
@@ -92,6 +92,7 @@
 #define BB_TOOL_VTABLE          0x000 /* [V] */
 #define BB_TOOL_CONTROLLER      0x044 /* [V] -> +0x8 -> +0xC -> controller state (BB_CTRL_*) */
 #define BB_TOOL_DATA            0x060 /* [V] ToolData* (BB_TOOLDATA_*) */
+#define BB_TOOL_TARGET_POS      0x250 /* [V] vector set by Tool::Tool, written by the throw tool on press (locked target position [I]) */
 #define BB_TOOL_ENABLED_FLAGS   0x274 /* [I] bytes at 0x274/0x275/0x27C/0x27D, read by most slots */
 
 /* Controller state reached from BB_TOOL_CONTROLLER. */
@@ -104,7 +105,6 @@
 #define BB_PTOOL_TARGET         0x2A8 /* [I] word read by most ProjectileTool slots */
 
 /* ThrowProjectileTool : ProjectileTool (0x340 bytes) [V]. */
-#define BB_THROWTOOL_LOCK_POS   0x250 /* [V] locked target position (copied on press) */
 #define BB_THROWTOOL_TRACKER    0x2B8 /* [V] embedded strength tracker (BB_TRACKER_*) */
 #define BB_THROWTOOL_LOCKED     0x2F8 /* [V] u8, 1 while a target is locked */
 #define BB_THROWTOOL_GRADE      0x2FC /* [V] s32, grade of the last throw: -1 none, 0 light .. 3 perfect */
@@ -123,8 +123,8 @@
 #define BB_PROCESSOR_LAST_Z     0x068 /* f32, z acceleration of the last sample */
 
 /* ToolData (PQRS::Data::ToolData, 0x144 bytes), one per tool definition. */
-#define BB_TOOLDATA_NAME        0x008 /* [V] char*: "Normal", "Bomb", "Laser", ... */
-#define BB_TOOLDATA_CLASS       0x01C /* [V] char*: "ThrowProjectileTool", "BeamTool", ... */
+#define BB_TOOLDATA_NAME        0x008 /* [V] string object, word 0 = text pointer: "Normal", "Bomb", "Laser", ... */
+#define BB_TOOLDATA_CLASS       0x01C /* [V] string object, word 0 = text pointer, word 4 = end: "ThrowProjectileTool", ... */
 #define BB_TOOLDATA_THROW_PARAMS 0x13C /* [V] ThrowParams* (BB_PARAMS_*) */
 
 /* ThrowParams (0x40 bytes, all f32) [V]. */

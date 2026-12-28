@@ -40,8 +40,10 @@ is also in the SDK header [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
 - The entity base is the class whose constructor is 0x800BAD18 and vtable 0x80586F98. It is
   shared with props, entity markers and projectiles ([classes.md](classes.md)); its name,
   `WorldEnt`, is ours.
-- The `MobileBlock` constructor adds bytes at +0x108 (set to 1), +0x109 and +0x10A, a word
-  at +0x10C, and floats at +0x110 and +0x114.
+- The `MobileBlock` constructor writes bytes at +0x108 (set to 1), +0x109 and +0x10A, a word
+  at +0x10C, and floats at +0x110 and +0x114. +0x108-+0x10F lie inside `Block`'s 0x110
+  bytes, but `Block::Block` stops at +0x104; whether they are `Block` members set here or
+  `MobileBlock`'s own is not known.
 - Subtypes 3, 6, 7 and 8 share `MobileBlock`. The levels show what they are: 6 is glass
   (fragile), 7 a bomb, 8 a nuke, and 3 is almost unused ([levels.md](levels.md)). Code
   that reads the subtype later must set them apart; that code is not found yet.
@@ -54,9 +56,12 @@ Counting the objects whose first word is each vtable, in the test suite's save s
 | State | Block objects |
 |---|---|
 | bomb level | 84 `MobileBlock`, 6 `Block` |
-| laser level | 5 `GoalBlock` |
-| Bomb Blox minigame | 3 `Block` |
-| Create mode | none (the editor uses `EditorBlock`, a separate class) |
+| Create mode, laser picked (the 5 test blocks) | 5 `GoalBlock` |
+| Bomb Blox level menu | 3 `Block` |
+| Create mode, editing | none: the editor shows `EditorBlock`s, a separate class |
+
+The two Create mode states hold the same five blocks: the editor keeps `EditorBlock`s and
+also builds real blocks once a toy is picked.
 
 ## Archetypes [V]
 
@@ -72,8 +77,9 @@ block keys among them.
 | +0x0C | `friction` | f32 | |
 | +0x10 | `restitution` | f32 | |
 | +0x14 | `subtype` | s32 | the `CreateBlock` switch value |
-| +0x18 | `group` | | its own reader, 0x80104488 |
-| +0x1C | `color` | | its own reader, 0x801043BC |
+| +0x18 | `group` | int | its own reader, 0x80104488 |
+| +0x1C | `color` | int | its own reader, 0x801043BC |
+| +0x24 | `spawner` | group | a `SpawnerDataFactoryGroupListener` on this field |
 | +0x20 | (flags) | u32 | set by the flag listeners below |
 | +0x28 | `impact_vfx_hash` | hash | |
 | +0x2C | (properties) | map | id → f32, set by the property listeners below |

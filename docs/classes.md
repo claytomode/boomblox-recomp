@@ -59,14 +59,15 @@ So the class is the last component, without arguments, not the full tag. The nam
 of the class itself is usually unknown, so the symbol names leave it out. When one type
 name is claimed by several vtables, the name is qualified with the tag's scope, and the
 symbol's note says "named after its allocation scope". This happens for a template's
-`new T`, the AI state machines' `Init` states, and each `RuleData…::CreateRule`.
+`new T`, objects allocated in the AI state machines' `Init` methods (for example a
+steering object, the base of `ManualSteering`), and each `RuleData…::CreateRule`.
 
 ## Results
 
 | | Count |
 |---|---|
 | vtables (binary-map.md) | 1,239 |
-| allocation sites with a tag | 1,127 of 1,247 |
+| allocation sites with a tag | 1,146 of 1,247 |
 | allocation sites with a constructor found | 1,186 |
 | vtables paired with an allocation | 390 |
 | vtables named (one clear type name) | 295 |
@@ -89,7 +90,7 @@ objects of that class:
 | Class (vtable) | Live objects | Note |
 |---|---|---|
 | `EditorBlock` (0x80577BF8) | 6 and 5 in two Create mode states | |
-| `BevelBlockModelStatic` (0x80570164) | 6 and 5 in the same states | One per editor block, as expected for a block's model |
+| `BevelBlockModelStatic` (0x80570164) | 6 and 5 in the same states; 90 in a level with 90 blocks | One per block of any kind: the block's model |
 | `EditorWorld` (0x805774B0), `GameCam` (0x80585948) | 1 each in Create mode | |
 | `ShellCam` (0x80599868) | 1 in a menu state | Base `GameCam`, same size 0x6C0 |
 | `Prop` (0x805844D0) | 52 in one Create mode state | |
