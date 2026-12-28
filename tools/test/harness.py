@@ -36,7 +36,9 @@ from automation import Automation, AutomationError  # noqa: E402
 from gamestate import GameState  # noqa: E402
 
 TEMPLATE = os.path.join(ROOT, "build", "testuser")
-GAME_DIR = os.path.join(ROOT, "orig", "extracted")
+# BOOMBLOX_TEST_GAME_DIR runs the tests on another copy of the disc files, for example
+# one with a rebuilt Levels.rpk (docs/levels.md).
+GAME_DIR = os.environ.get("BOOMBLOX_TEST_GAME_DIR") or os.path.join(ROOT, "orig", "extracted")
 RUNNER = os.path.join(ROOT, "third_party", "ModernGekko-Template", "lib", "ModernGekko",
                       "build", "moderngekko-run")
 MODULES = os.path.join(ROOT, "third_party", "ModernGekko-Template", "build", "modules",

@@ -1,0 +1,1767 @@
+# Boom Blox (USA, RBKE69, revision 0) symbols for main.dol.
+#
+# One line per function or global:   ADDRESS SIZE NAME  # TAG SOURCE
+#   TAG  V = verified (read in the disassembly or measured in a running game). V is
+#        about what the function does; a name not found in the binary says "ours".
+#        I = inferred (signature match, string evidence or a reasonable reading)
+#   SOURCE  doc file, "sig" (Dolphin signature database via tools/sigmatch),
+#           "str" (named by a debug or assert string in the function), or a note.
+# Names use one token (no spaces) so tools that split on whitespace keep working;
+# strip everything from "#" for a plain "addr size name" map. Sizes come from
+# heuristic function boundaries (tools/re/binmap.py) and are [I]; 0 means unknown.
+# Library address ranges are in docs/binary-map.md. A few names appear twice (overloaded
+# constructors, e.g. two Group::Group); the address tells them apart.
+
+# --- Globals ---
+80583890 00000000 PQRS::ThrowProjectileTool::vtable  # V docs/throw-mod-design.md
+805E40F4 00000004 g_level  # V tools/gamestate: the running level's session object, 0 outside gameplay; name is ours
+805E4120 00000001 g_menuPanel  # V tools/gamestate: u8, 1 while a level card or the pause menu is up; name is ours
+805E4780 00000004 g_tickCount  # V docs/framerate.md; name is ours
+805E4D64 00000004 g_refreshHz  # V docs/framerate.md; name is ours
+805E9100 00000000 _SDA_BASE_  # V r13, set in __start; standard CodeWarrior/SDK name, not in the binary
+805ED800 00000000 _SDA2_BASE_  # V r2, set in __start; standard CodeWarrior/SDK name, not in the binary
+8061A3A0 00000000 g_scheduler  # V docs/framerate.md (state block, r30); name is ours
+
+# --- Game and engine functions (hand-checked) ---
+8000412C 00000000 __start  # V DOL entry point; standard CodeWarrior/SDK name, not in the binary
+8001C510 00000018 Alloc_tagged_3  # I takes a HeapMem tag in r4 (52 sites); name is ours
+800399E8 0000000C Alloc_tagged_IO  # I takes a HeapMem tag in r4 (112 sites, mostly PQRS::Data and Core::IO data loading); name is ours
+80066340 00000010 Alloc_tagged_Editor  # I takes a HeapMem tag in r4 (15 sites, all PQRS::Editor); name is ours
+8009A614 00000088 StringEquals  # I compares two strings for ToolData::CreateTool; nonzero when they match; name is ours
+800B117C 000002A8 main  # V docs/framerate.md
+800E0ABC 00000094 PQRS::MetaGame::MetaGameManager::LoadFile  # I str
+800E0BA0 0000025C PQRS::MetaGame::MetaGameManager::SaveFile  # I str
+800F9A18 00000008 PQRS::ThrowProjectileTool::GetGrade  # V docs/throw-mod-design.md: lwz r3,0x2FC(r3) (name is ours)
+800FD47C 000001A0 Physics_Step  # V docs/framerate.md: steps Havok with 1/g_refreshHz; name is ours
+80126878 000003B4 ToolData::CreateTool  # V disassembly: compares ToolData+0x1C with nine class-name strings and constructs that class (docs/tools.md); name is ours
+800B9B50 00000008 GetRefreshHz  # V docs/framerate.md: returns g_refreshHz (lfs -0x439C(r13)); 12 callers; name is ours
+8013D7E0 00000028 GetTickSeconds  # V docs/framerate.md: returns 1/g_refreshHz; name is ours
+8013D808 00000028 GetTickMs  # V docs/framerate.md: GetTickSeconds * 1000.0; name is ours
+8014D818 0000009C BeamTool::BeamTool  # V disassembly: built for "BeamTool", size 0x3C0
+8014EB24 00000124 BuildTool::BuildTool  # V disassembly: built for "BuildTool", size 0x3B0
+80151504 0000003C ColorWheelTool::ColorWheelTool  # V disassembly: built for "ColorWheelTool", size 0x280
+80151884 000000B4 ConstraintTool::ConstraintTool  # V disassembly: built for "ConstraintTool", size 0x330
+80154E78 000000F8 HammerTool::HammerTool  # V disassembly: built for "HammerTool", size 0x330
+80156234 0000003C HoseTool::HoseTool  # V disassembly: built for "HoseTool" by ToolData::CreateTool, size 0x2C0
+80156388 00000074 PQRS::ProjectileTool::ProjectileTool  # V docs/throw-mod-design.md (base constructor)
+801563FC 00000080 PQRS::ProjectileTool::~ProjectileTool  # V disassembly: called by ~ThrowProjectileTool with this; ProjectileTool vtable slot 0
+8015647C 000000EC PQRS::ProjectileTool::Init  # I vtable slot 9 (+0x2C), called by ToolData::CreateTool right after construction; name is ours
+80158788 00000060 ThrowProcessor::ThrowProcessor  # V disassembly: ThrowProjectileTool::ThrowProjectileTool news 0x100 bytes tagged PQRS::Game::ProjectileTool::ThrowProcessor and calls it
+80158854 0000005C ThrowProcessor::~ThrowProcessor  # V disassembly: ~ThrowProjectileTool calls it on +0x304 with r4 = 1
+801588B0 000000A0 PQRS::Game::ProjectileTool::ThrowProcessor::Feed  # V docs/throw-mod-design.md (name is ours)
+80158ACC 00000048 PQRS::Game::ProjectileTool::ThrowProcessor::IsValidThrow  # V docs/throw-mod-design.md; patched by pullback-throw; method name is ours (the class is from its allocation tag)
+80158E2C 000000B4 PQRS::ThrowProjectileTool::ThrowProjectileTool  # V docs/throw-mod-design.md (constructor)
+80158FFC 00000094 PQRS::ThrowProjectileTool::~ThrowProjectileTool  # V disassembly: vtable slot 0; frees the processor at +0x304, calls ~ProjectileTool, then operator delete when r4 > 0
+80159090 000000B0 PQRS::ThrowProjectileTool::FeedSamples  # V docs/throw-mod-design.md (name is ours)
+80159370 00000260 PQRS::ThrowProjectileTool::OnActivatePressed  # V docs/throw-mod-design.md (vtable +0x4C)
+801595D0 0000004C ThrowStrengthTracker::Reset  # V docs/throw-mod-design.md (role V; class name is ours)
+8015969C 000000CC PQRS::ThrowProjectileTool::OnActivateHeld  # V docs/throw-mod-design.md (vtable +0x50; name is ours)
+80159920 000002A0 PQRS::ThrowProjectileTool::OnActivateReleased  # V docs/throw-mod-design.md (vtable +0x54; name is ours)
+8015A100 0000019C PQRS::ThrowProjectileTool::Render  # V docs/throw-mod-design.md; vtable slot 13 (+0x3C), reads the effect index at +0x308
+8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # V (what it does; name is ours) vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4
+8015A524 000000F0 ThrowStrengthTracker::Update  # V docs/throw-mod-design.md (role V; class name is ours)
+8015A6A8 0000002C ThrowStrengthTracker::GetPercent  # V docs/throw-mod-design.md (class name is ours); patched by pullback-throw
+8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"; name is ours
+8015AAAC 00000230 Tool::Tool  # V disassembly: stores Tool::vtable 0x80584E68; base constructor of every tool; class name is ours
+8015B9C8 00000018 Tool::Cancel  # V docs/throw-mod-design.md: calls the Released slot with r4 = 1; vtable slot 14 (+0x40), inherited from Tool; name is ours
+802A44A0 00000308 ResetButton_Poll  # I docs/framerate.md; name is ours
+802A4F84 000000BC Scheduler_SetRates  # V docs/framerate.md; name is ours
+802A5040 00000478 Scheduler_Update  # V docs/framerate.md; name is ours
+802E86D8 000000B8 operator_delete  # V disassembly: the deleting step of the destructors (called when r4 > 0); name is ours
+802E8848 000000D0 operator_new_tagged  # V call sites pass size in r3 and a "...::HeapMem" tag in r4, e.g. 0x801268C0; 922 tagged sites; name is ours
+802E89FC 000000D0 Alloc_tagged_2  # I takes a HeapMem tag in r4 (45 sites); maybe new[]; name is ours
+802E90C0 000000D0 Game_Tick  # V docs/framerate.md; name is ours
+802E9700 000000C4 Scheduler_RunPass  # V docs/framerate.md; name is ours
+802E9830 00000290 Game_DrawFrame  # V docs/framerate.md; name is ours
+803577F0 0000000C Gfx_SetSwapInterval  # V docs/framerate.md; name is ours
+8036330C 00000368 Gfx_BeginFrame  # V docs/framerate.md; name is ours
+8036CA30 0000006C Gfx_WaitFifo  # V docs/framerate.md: BeginFrame FIFO busy-wait; name is ours
+8036CC84 0000039C Video_Init  # V docs/framerate.md: sets g_refreshHz; name is ours
+
+# Blocks (docs/blocks.md)
+80014738 00000008 Ref::Get  # V returns word 0 of its argument: dereferences a reference (Block::Spawn uses it on a BlockData reference); name is ours
+80035C68 00000058 Key::Key  # V builds a named key object (static initializers); name is ours
+80102500 00000204 BlockArchetype::BuildPropertyRegistry  # V fills the property-name map 0x805F2648 with 15 ids; name is ours
+80102A74 00000260 BlockArchetype::BuildFlagRegistry  # V fills the flag-name map 0x805F2670 with 19 bit masks; name is ours
+80103228 00000010 BlockArchetype::SetFlag  # V flags(+0x20) |= mask; name is ours
+80103250 00000010 BlockArchetype::ClearFlag  # V flags(+0x20) &= ~mask; name is ours
+80103F54 00000058 BlockFlagPropertyListener::Create  # V new(0xC) + ctor(archetype, mask); name is ours
+80104008 00000058 BlockPropertyPropertyListener::Create  # V new(0xC) + ctor(archetype, id); name is ours
+801040BC 00000244 PQRS::BlockArchetype::Load  # V registers the archetype fields and one listener per flag and property (name from its allocation tags)
+8015EA70 00000108 PQRS::Block::CreateBlock  # V switch on subtype (jump table 0x805809C8) -> new block of one of six classes
+8015EB78 000000D0 Block::Spawn  # V takes a BlockData reference; CreateBlock(record->subtype), virtual init +0xB0, adds to the world unless flags == immobile; name is ours
+801619C8 00000054 FireworkBlock::FireworkBlock  # V constructor; tag PQRS::Block::CreateBlock::FireworkBlock
+80162230 00000044 FloatBlock::FloatBlock  # V constructor; tag PQRS::Block::CreateBlock::FloatBlock
+80162830 00000044 GoalBlock::GoalBlock  # V constructor; tag PQRS::Block::CreateBlock::GoalBlock
+801629DC 00000064 MobileBlock::MobileBlock  # V constructor; tag PQRS::Block::CreateBlock::MobileBlock
+80164AE0 0000005C VanishBlock::VanishBlock  # V constructor; tag PQRS::Block::CreateBlock::VanishBlock
+80582930 00000000 GoalBlock::vtable  # V 58 slots; object size 0x120; base MobileBlock; live: 5 in the laser state
+805840E8 00000000 FireworkBlock::vtable  # V 58 slots; object size 0x130; base MobileBlock
+805841D8 00000000 FloatBlock::vtable  # V 58 slots; object size 0x120; base MobileBlock
+805842EC 00000000 VanishBlock::vtable  # V 59 slots; object size 0x130; base MobileBlock
+805843E0 00000000 MobileBlock::vtable  # V 58 slots; object size 0x120; base Block; live: 84 in the bomb state
+805F2648 00000000 g_blockPropertyRegistry  # V map: property key -> id; name is ours
+805F2670 00000000 g_blockFlagRegistry  # V map: flag key -> bit mask; name is ours
+
+# Levels and data files (docs/levels.md)
+8001E7F0 00000294 LevelBuffer::LoadLevel  # I builds a reader over a PQRS::LevelBuffer and calls LevelData::LoadFile; which files use it is unchecked; name is ours
+800382FC 0000018C IO::Inflate  # I zlib-inflates a .compressed asset, doubling the buffer until it fits; name is ours
+80038D84 00000130 IO::OpenReader  # V inflates, then BinaryReader if the data starts "HD" (0x4844), else TextReader; name is ours
+80039334 00000068 IO::IsBinary  # V first u16 == 0x4844 ("HD"); name is ours
+80110B40 000009B8 LevelStack::Load  # V reads a .stack file into a PQRS::Data::LevelData::LevelStack (0x128 bytes); name is ours
+801115C4 000000A8 LevelData::LoadMii  # V level/mii_data -> MiiData; name is ours
+80111680 000000B4 LevelData::LoadBuildZone  # V level/build_zone -> BuildZoneData; name is ours
+801117F8 000000B4 LevelData::LoadGoalVolume  # V level/goal_volume -> GoalVolumeData; name is ours
+80111A28 000000A8 LevelData::LoadAi  # V level/ai_data -> AiData; name is ours
+80111C4C 00000264 LevelData::LoadRuleChild  # V one child of level or game_level: phase -> PhaseData, level_setup_rule, award_medal_rule, victory_movie; skips the first three under level when a game_level exists (victory_movie is always read); name is ours
+80111EB0 00000300 LevelData::LoadGlobal  # V level/global_level fields (float_height, start_tool_id, world_offset, ...); name is ours
+801121B0 00000508 LevelData::Load  # V dispatches the sections of a level group (layout, ent, prop, light, mii_data, ...); name is ours
+801128AC 00000144 LevelData::LoadGameLevel  # V picks the Nth game_level group (N = LevelHeader+0xD0, via 0x801129F0) and reads its children with LoadRuleChild; out of range falls back to a nested level group; name is ours
+80112AC8 000001D4 LevelData::LoadFile  # V only caller LevelBuffer::LoadLevel (binary path); top of a .lvl: each def -> BlockArchetype (0x3C bytes, BlockArchetype::Load), level -> LevelData (0x170 bytes); name is ours
+80112DF8 000001C0 LevelData::OpenAndLoad  # V inflates, HD check, Binary/TextReader, byte checksum (0x80112FB8), then LoadFileInto; only caller 0x801D0EFC (LevelAssetHandler; WiiConnect24/NAND levels [I]); name is ours
+80113084 000001C4 LevelData::LoadFileInto  # V like LoadFile but loads the first level into a caller-supplied LevelData; name is ours
+801133D0 000008C8 LevelData::LoadLayout  # V level/layout: legend, layer grids, merges cells into BlockData boxes; checked against a live level; name is ours
+80113DC0 00000040 LayoutGrid::Cell  # V byte for (x, layer, row) in a fixed 101 x 31 x 201 grid (0x80113E00 allocates it); out of range -> one scratch byte; name is ours
+802F4D54 00000B9C RefPack::Decode  # V docs/levels.md: streaming RefPack decoder, headers 10FB/11FB/15FB/16FB, 16 KiB window (0x4000 staging buffer); name is ours
+
+# --- Classes: vtables and constructors paired by allocation tag (tools/re/classes.py) ---
+# A name is the type in the tag passed to operator new at the site that calls the
+# constructor. V: read in the disassembly or seen in a running game (the note says which).
+8000C5AC 0000007C CoreInputMapper::CoreInputMapper  # I vt constructor (stores the vtable; called on new)
+8000DC80 00000140 BallModel::BallModel  # I vt constructor (stores the vtable; called on new)
+80011790 0000005C BevelBlockModelColorWheel::BevelBlockModelColorWheel  # I vt constructor (stores the vtable; called on new)
+80013190 00000074 BevelBlockModelStatic::BevelBlockModelStatic  # I vt constructor (stores the vtable; called on new)
+8001C30C 00000054 Group::Group  # I vt constructor (stores the vtable; called on new)
+8001C7C8 00000054 Group::Group  # I vt constructor (stores the vtable; called on new)
+8002A2F8 00000128 CoreInput::CoreInput  # I vt constructor (stores the vtable; called on new)
+80031D94 00000060 DynamicModelAssetHandler::DynamicModelAssetHandler  # I vt constructor (stores the vtable; called on new)
+80033230 00000054 Property::Property  # I vt constructor (stores the vtable; called on new)
+80033B54 00000044 Property::Property  # I vt constructor (stores the vtable; called on new)
+80038FE4 00000058 BinaryReader::BinaryReader  # I vt constructor (stores the vtable; called on new)
+8003F2DC 0000004C TextReader::TextReader  # I vt constructor (stores the vtable; called on new)
+80053F58 00000044 EditorAgent::EditorAgent  # I vt constructor (stores the vtable; called on new)
+80057AD8 0000003C DismantleLevelTypeFactory::DismantleLevelTypeFactory  # I vt constructor (stores the vtable; called on new)
+80057B24 0000003C CastleAttackLevelTypeFactory::CastleAttackLevelTypeFactory  # I vt constructor (stores the vtable; called on new)
+80057B60 0000003C BlastinSiteLevelTypeFactory::BlastinSiteLevelTypeFactory  # I vt constructor (stores the vtable; called on new)
+80057B9C 0000003C EmptyLevelTypeFactory::EmptyLevelTypeFactory  # I vt constructor (stores the vtable; called on new)
+80057BD8 0000004C EditorScreenFactory<NotificationScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057C74 0000004C EditorScreenFactory<EditorKeyboardScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057CC0 0000004C EditorScreenFactory<RulesWarningScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057D0C 0000004C EditorScreenFactory<ConfirmationScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057D58 0000004C EditorScreenFactory<SkillTypeScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057DA4 0000004C EditorScreenFactory<EditorMovieScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057DF0 0000004C EditorScreenFactory<NunchuckScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057E3C 0000004C EditorScreenFactory<RulesScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057E88 0000004C EditorScreenFactory<PrefabChooserScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057ED4 0000004C EditorScreenFactory<ToolChooserScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057F20 0000004C EditorScreenFactory<PropertyChooserScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057F6C 0000004C EditorScreenFactory<PropChooserScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80057FB8 0000004C EditorScreenFactory<MiiChooserScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80058004 0000004C EditorScreenFactory<BlockChooserScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+80058050 0000004C EditorScreenFactory<SaveLevelScreen>::EditorScreenFactory  # I vt constructor (stores the vtable; called on new)
+8005A428 00000054 RotateTool::RotateTool  # I vt constructor (stores the vtable; called on new)
+80063464 0000009C PhaseData::PhaseData  # I vt constructor (stores the vtable; called on new)
+800664BC 00000064 EditorWorld::EditorWorld  # I vt constructor (stores the vtable; called on new)
+8006954C 0000005C EditorGoalVolumeData::EditorGoalVolumeData  # I vt constructor (stores the vtable; called on new)
+8006A1B0 0000008C GoalVolumeData::GoalVolumeData  # I vt constructor (stores the vtable; called on new)
+8006AB98 00000140 AddTool::AddTool  # I vt constructor (stores the vtable; called on new)
+8006C73C 00000168 BoxSelectTool::BoxSelectTool  # I vt constructor (stores the vtable; called on new)
+8006DB98 00000084 EyeDropperTool::EyeDropperTool  # I vt constructor (stores the vtable; called on new)
+8006E0BC 00000144 MoveTool::MoveTool  # I vt constructor (stores the vtable; called on new)
+8006F0A0 000000A0 PropertyTool::PropertyTool  # I vt constructor (stores the vtable; called on new)
+8006F940 0000008C RemoveTool::RemoveTool  # I vt constructor (stores the vtable; called on new)
+80070664 000000F0 ScaleTool::ScaleTool  # I vt constructor (stores the vtable; called on new)
+80071E8C 0000009C UsePlaneTool::UsePlaneTool  # I vt constructor (stores the vtable; called on new)
+800725D4 00000074 AddEntCommand::AddEntCommand  # I vt constructor (stores the vtable; called on new)
+80072880 00000098 RotateEntCommand::RotateEntCommand  # I vt constructor (stores the vtable; called on new)
+80072A10 000000A8 MoveEntCommand::MoveEntCommand  # I vt constructor (stores the vtable; called on new)
+80072BB0 00000074 RemoveEntCommand::RemoveEntCommand  # I vt constructor (stores the vtable; called on new)
+80072D84 000000D0 SetPropertyCommand::SetPropertyCommand  # I vt constructor (stores the vtable; called on new)
+8007305C 000000EC ScaleBlockCommand::ScaleBlockCommand  # I vt constructor (stores the vtable; called on new)
+80073288 000000EC ScaleGoalVolumeCommand::ScaleGoalVolumeCommand  # I vt constructor (stores the vtable; called on new)
+800735E8 00000044 GroupCommand::GroupCommand  # I vt constructor (stores the vtable; called on new)
+8008AE58 00000064 BlockGenericApplier::BlockGenericApplier  # I vt constructor (stores the vtable; called on new)
+8008B124 000000C4 EditorBlock::EditorBlock  # I vt constructor (stores the vtable; called on new)
+8008C99C 00000074 EditorBuildZone::EditorBuildZone  # I vt constructor (stores the vtable; called on new)
+8008DB4C 0000009C EditorEntPos::EditorEntPos  # I vt constructor (stores the vtable; called on new)
+8008EC70 000000CC EditorGoalVolume::EditorGoalVolume  # I vt constructor (stores the vtable; called on new)
+80090248 0000008C EditorMii::EditorMii  # I vt constructor (stores the vtable; called on new)
+80091E8C 00000088 EditorProp::EditorProp  # I vt constructor (stores the vtable; called on new)
+80093070 00000090 SetEnt::SetEnt  # I vt constructor (stores the vtable; called on new)
+80097B2C 0000003C TimeDisabledListenerType::TimeDisabledListenerType  # I vt constructor (stores the vtable; called on new)
+80097C5C 0000003C TimeListenerType::TimeListenerType  # I vt constructor (stores the vtable; called on new)
+80098158 00000098 DefaultLoadedLevelType::DefaultLoadedLevelType  # I vt constructor (stores the vtable; called on new)
+80098968 0000003C MedalMetricListenerType::MedalMetricListenerType  # I vt constructor (stores the vtable; called on new)
+80098A48 0000003C MedalTargetListenerType::MedalTargetListenerType  # I vt constructor (stores the vtable; called on new)
+80098B54 00000054 ThrowRuleCountListenerType::ThrowRuleCountListenerType  # I vt constructor (stores the vtable; called on new)
+80098BA8 0000003C ThrowsListenerType::ThrowsListenerType  # I vt constructor (stores the vtable; called on new)
+80098C88 00000054 TimeRuleCountListenerType::TimeRuleCountListenerType  # I vt constructor (stores the vtable; called on new)
+80098CDC 00000054 MultiplayerRuleCountListenerType::MultiplayerRuleCountListenerType  # I vt constructor (stores the vtable; called on new)
+80098D30 0000003C TurnBasedMultiplayerListenerType::TurnBasedMultiplayerListenerType  # I vt constructor (stores the vtable; called on new)
+80098E10 0000003C CoopMultiplayerListenerType::CoopMultiplayerListenerType  # I vt constructor (stores the vtable; called on new)
+80099470 00000070 RuleDataCompareCount::RuleDataCompareCount  # I vt constructor (stores the vtable; called on new)
+8009A10C 0000003C TurnBasedListenerType::TurnBasedListenerType  # I vt constructor (stores the vtable; called on new)
+8009A148 0000003C PlayersListenerType::PlayersListenerType  # I vt constructor (stores the vtable; called on new)
+8009CFE0 00000088 PrefabPreviewControl::PrefabPreviewControl  # I vt constructor (stores the vtable; called on new)
+800B8EFC 00000060 RenderOffscreenCursor::Effect::Effect  # I vt constructor (stores the vtable; called on new)
+800B90AC 00000058 VFX::Effect::Effect  # I vt constructor (stores the vtable; called on new)
+800BFDD4 0000003C LevelAbruptEndScreen::LevelAbruptEndScreen  # I vt constructor (stores the vtable; called on new)
+800BFE10 0000003C KeyboardScreen::KeyboardScreen  # I vt constructor (stores the vtable; called on new)
+800BFE4C 0000003C StackCompleteScreen::StackCompleteScreen  # I vt constructor (stores the vtable; called on new)
+800BFE88 0000003C ThrowTutorialScreen::ThrowTutorialScreen  # I vt constructor (stores the vtable; called on new)
+800BFEC4 0000003C GestureTutorialCongratsScreen::GestureTutorialCongratsScreen  # I vt constructor (stores the vtable; called on new)
+800BFF00 0000003C GestureTutorialActionScreen::GestureTutorialActionScreen  # I vt constructor (stores the vtable; called on new)
+800BFF3C 0000003C GestureTutorialBeginScreen::GestureTutorialBeginScreen  # I vt constructor (stores the vtable; called on new)
+800BFF78 0000003C LeaderboardScreen::LeaderboardScreen  # I vt constructor (stores the vtable; called on new)
+800BFFB4 0000003C RewardScreen::RewardScreen  # I vt constructor (stores the vtable; called on new)
+800BFFF0 0000003C GameResultsCompetitiveScreen::GameResultsCompetitiveScreen  # I vt constructor (stores the vtable; called on new)
+800C002C 0000003C GameResultsScreen::GameResultsScreen  # I vt constructor (stores the vtable; called on new)
+800C0068 0000003C PauseScreen::PauseScreen  # I vt constructor (stores the vtable; called on new)
+800C00A4 0000003C GameCountdownScreen::GameCountdownScreen  # I vt constructor (stores the vtable; called on new)
+800C00E0 0000003C GameBeginScreen::GameBeginScreen  # I vt constructor (stores the vtable; called on new)
+800C011C 0000003C GameOverScreen::GameOverScreen  # I vt constructor (stores the vtable; called on new)
+800C0158 0000003C FortificationAmmoScreen::FortificationAmmoScreen  # I vt constructor (stores the vtable; called on new)
+800C0194 0000003C PlayerCountScreen::PlayerCountScreen  # I vt constructor (stores the vtable; called on new)
+800C01D0 0000003C PlayerSetupScreen::PlayerSetupScreen  # I vt constructor (stores the vtable; called on new)
+800C020C 0000003C CharacterIntroScreen::CharacterIntroScreen  # I vt constructor (stores the vtable; called on new)
+800C6D1C 000001A0 GameCam::GameCam  # I vt constructor (stores the vtable; called on new)
+800CFA30 000000B8 ImpactManager::ImpactManager  # I vt constructor (stores the vtable; called on new)
+800E286C 00000098 Mii::Mii  # I vt constructor (stores the vtable; called on new)
+800E2F0C 0000003C MiiCharacterListener::MiiCharacterListener  # I vt constructor (stores the vtable; called on new)
+800E5010 00000044 PathHelperModule::PathHelperModule  # I vt constructor (stores the vtable; called on new)
+800E5944 00000238 Player::Player  # I vt constructor (stores the vtable; called on new)
+800E8548 00000088 Projectile::Projectile  # I vt constructor (stores the vtable; called on new)
+800E89A4 000000D8 Projectile::Projectile  # I vt constructor (stores the vtable; called on new)
+800E93AC 00000044 Bomb::Bomb  # I vt constructor (stores the vtable; called on new)
+800E9474 00000054 Bomb::Bomb  # I vt constructor (stores the vtable; called on new)
+800E969C 000000AC Prop::Prop  # I vt constructor (stores the vtable; called on new)
+800F331C 0000008C RuleDataHeight::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F3AA8 0000008C RuleDataScoreHeight::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F40C8 00000048 RuleDataCountBelowHeight::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F436C 0000003C RuleDataActivate::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F43A8 0000003C RuleDataPhaseSetupAi::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F46EC 00000044 RuleDataPhaseSetup::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F4AE0 0000003C RuleDataImpact::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F5698 0000009C RuleDataTimerCountDown::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F6860 00000064 RuleDataTargetEntCount::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F6FD8 0000003C RuleDataPositiveScoreableTargetEntCount::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F7014 0000003C RuleDataSpawnerTargetEntCount::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F70C4 00000054 RuleDataTargetEntStats::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F81F8 000000E4 RuleDataMultiplayerSetup::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F85E8 000000D4 RuleDataAwardMedal::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F8B28 0000003C RuleDataUnlockLevel::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F8B64 0000003C RuleDataUnlockCookie::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F8BA0 00000080 RuleDataProgressCookie::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F8C20 0000004C RuleDataPlayerReadyPhaseControls::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F8E68 00000044 RuleDataWhoWonByScore::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F8F54 00000058 RuleDataIncomingMessage::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F9010 0000003C RuleDependent::RuleDependent  # I vt constructor (stores the vtable; called on new)
+800F92E0 000000C8 RuleDataTutorial::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800F9F74 000000C4 RuleDataTutorialSetup::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800FA0E4 000000B8 RuleDataFortification::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800FB2E8 0000003C RuleDataBanditActivateBomb::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800FB37C 0000003C RuleDataHighlander::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800FB468 0000003C RuleDataShuffleboardImpact::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800FB804 0000003C RuleDataPlayerTurnCamera::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+800FC54C 000000A4 World::World  # I vt constructor (stores the vtable; called on new)
+800FD0AC 0000003C ProjectileCollisionListener::ProjectileCollisionListener  # I vt constructor (stores the vtable; called on new)
+800FF920 00000054 EntPos::EntPos  # I vt constructor (stores the vtable; called on new)
+801008A4 000000D8 SafetyNet::SafetyNet  # I vt constructor (stores the vtable; called on new)
+80101964 0000006C AiAmmoObjectGroupListener2::AiAmmoObjectGroupListener2  # I vt constructor (stores the vtable; called on new)
+80103FAC 0000005C BlockFlagPropertyListener::BlockFlagPropertyListener  # I vt constructor (stores the vtable; called on new)
+80104060 0000005C BlockPropertyPropertyListener::BlockPropertyPropertyListener  # I vt constructor (stores the vtable; called on new)
+80104300 0000005C SpawnerDataFactoryGroupListener::SpawnerDataFactoryGroupListener  # I vt constructor (stores the vtable; called on new)
+80106D84 00000098 BlockVisOverrideData::BlockVisOverrideData  # I vt constructor (stores the vtable; called on new)
+801087C4 0000004C BlockVisOverrideSetData::BlockVisOverrideSetData  # I vt constructor (stores the vtable; called on new)
+80109010 00000070 BuildZoneData::BuildZoneData  # I vt constructor (stores the vtable; called on new)
+801093A0 000000A0 CameraData::CameraData  # I vt constructor (stores the vtable; called on new)
+8010D000 0000004C SoundDataHashPropertyListener::SoundDataHashPropertyListener  # I vt constructor (stores the vtable; called on new)
+8010E188 0000009C GoalVolumeData::GoalVolumeData  # I vt constructor (stores the vtable; called on new)
+80118B44 00000054 WiiConnectGroupListener::WiiConnectGroupListener  # I vt constructor (stores the vtable; called on new)
+80118B98 00000054 PersistentStatGroupListener::PersistentStatGroupListener  # I vt constructor (stores the vtable; called on new)
+801199BC 0000004C HashPropertyListener::HashPropertyListener  # I vt constructor (stores the vtable; called on new)
+8011B254 0000005C PropSpawnerGroupListener::PropSpawnerGroupListener  # I vt constructor (stores the vtable; called on new)
+8011D6A8 0000005C RuleDataTimerCountDown::RuleDataTimerCountDown  # I vt constructor (stores the vtable; called on new)
+8011E160 00000058 RuleDataCompareCount::RuleDataCompareCount  # I vt constructor (stores the vtable; called on new); built for the TargetScore and TargetToolUsedCount rules (factory 0x801BCCB8 news 0x60 bytes and calls it; registered at 0x801BB4C4 / 0x801BB4D4)
+801201AC 00000068 RuleDataGoalVolume::RuleDataGoalVolume  # I vt constructor (stores the vtable; called on new)
+80121B40 0000003C RulePhaseRound::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+80121BD4 0000003C RuleLevelRound::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
+80122B0C 0000005C FlexiTargetEntTypeListener::FlexiTargetEntTypeListener  # I vt constructor (stores the vtable; called on new)
+80122B68 0000004C FlexiTargetPositionListener::FlexiTargetPositionListener  # I vt constructor (stores the vtable; called on new)
+80122D64 0000005C SpawnerDataGroupListener<Mii>::SpawnerDataGroupListener  # I vt constructor (stores the vtable; called on new)
+80123090 0000005C SpawnerDataGroupListener<Block>::SpawnerDataGroupListener  # I vt constructor (stores the vtable; called on new)
+80123B28 00000054 SpawnerActorGroupListener::SpawnerActorGroupListener  # I vt constructor (stores the vtable; called on new)
+80123B7C 00000064 SpawnerObjectGroupListener::SpawnerObjectGroupListener  # I vt constructor (stores the vtable; called on new)
+80123BE0 00000054 SpawnerTargeterGroupListener::SpawnerTargeterGroupListener  # I vt constructor (stores the vtable; called on new)
+80123C34 00000054 SpawnerDriverGroupListener::SpawnerDriverGroupListener  # I vt constructor (stores the vtable; called on new)
+80124018 0000004C SpawnMaxGroupListener::SpawnMaxGroupListener  # I vt constructor (stores the vtable; called on new)
+80126278 0000006C PQRS::Data::ToolData::ToolData  # V stores PQRS::Data::ToolData::vtable; tag PQRS::Data::ToolData::ToolData (0x144 bytes, read by ToolData::CreateTool)
+8012FBF4 000000D0 BabyCowFSM::Init::Init  # I vt constructor (stores the vtable; called on new); named after its allocation scope, class name unknown (base of ManualSteering)
+801307C0 0000004C AiSteer::AiSteer  # I vt constructor (stores the vtable; called on new)
+801330A8 000000A0 MoverFSM::MoverFSM  # I vt constructor (stores the vtable; called on new)
+8013323C 00000078 PatrollerFSM::PatrollerFSM  # I vt constructor (stores the vtable; called on new)
+801333F4 00000058 FixedFSM::FixedFSM  # I vt constructor (stores the vtable; called on new)
+80133504 0000003C ManualSteer::ManualSteer  # I vt constructor (stores the vtable; called on new)
+80133540 00000050 GorildaFSM::GorildaFSM  # I vt constructor (stores the vtable; called on new)
+801335F0 00000070 ZombieFSM::ZombieFSM  # I vt constructor (stores the vtable; called on new)
+801336C0 00000054 BanditFSM::BanditFSM  # I vt constructor (stores the vtable; called on new)
+80133774 00000074 BabyCowFSM::BabyCowFSM  # I vt constructor (stores the vtable; called on new)
+801338A8 00000054 MamaCowFSM::MamaCowFSM  # I vt constructor (stores the vtable; called on new)
+80134E20 000000E8 WanderWithinRadius::WanderWithinRadius  # I vt constructor (stores the vtable; called on new)
+80136E54 000000B0 SteeringPipe::SteeringPipe  # I vt constructor (stores the vtable; called on new)
+8013B6B0 00000050 START_DOCILE::START_DOCILE  # I vt constructor (stores the vtable; called on new)
+8013BEBC 0000004C AvoidObstacleFSM::AvoidObstacleFSM  # I vt constructor (stores the vtable; called on new)
+8013D150 000000A4 BanditFSM::Init::Init  # I vt constructor (stores the vtable; called on new)
+8013DD54 0000004C DropperFSM::DropperFSM  # I vt constructor (stores the vtable; called on new)
+8013DE00 0000004C PanicFSM::PanicFSM  # I vt constructor (stores the vtable; called on new)
+8013DEAC 00000044 StuckFSM::StuckFSM  # I vt constructor (stores the vtable; called on new)
+8013DF50 0000004C FallingFSM::FallingFSM  # I vt constructor (stores the vtable; called on new)
+8013E2C0 00000044 ON_GRAB::ON_GRAB  # I vt constructor (stores the vtable; called on new)
+8013E3BC 0000004C DocileFSM::DocileFSM  # I vt constructor (stores the vtable; called on new)
+8013FF88 0000003C ManualSteering::ManualSteering  # I vt constructor (stores the vtable; called on new)
+80142444 00000084 MonkeyFSM::MonkeyFSM  # I vt constructor (stores the vtable; called on new)
+801429D8 0000004C ON_INITIALIZE_OFFSET::ON_INITIALIZE_OFFSET  # I vt constructor (stores the vtable; called on new)
+80146398 00000044 CapturedGoalPrizeFSM::CapturedGoalPrizeFSM  # I vt constructor (stores the vtable; called on new)
+801466C4 0000006C AttackBlockFSM::AttackBlockFSM  # I vt constructor (stores the vtable; called on new)
+80149E98 0000005C Ragdoll::Ragdoll  # I vt constructor (stores the vtable; called on new)
+801544A4 0000003C ConstraintCollisionListener::ConstraintCollisionListener  # I vt constructor (stores the vtable; called on new)
+8015DE30 000000A4 GoalHeightModel::GoalHeightModel  # I vt constructor (stores the vtable; called on new)
+8015EC48 00000108 Block::Block  # V docs/blocks.md: calls 0x800BAD18, stores vtable 0x80584FF8; writes type 2 at +8 (0x8015ED30; docs/level-format.md type bits)
+801695A4 0000003C ObjectAllEnts::ObjectAllEnts  # I vt constructor (stores the vtable; called on new)
+801697A4 000000D4 Spawner::Spawner  # I vt constructor (stores the vtable; called on new)
+8016A2C4 00000064 SpawnerActorEntData::SpawnerActorEntData  # I vt constructor (stores the vtable; called on new)
+8016A3C4 0000003C SpawnerActorBlockProp::SpawnerActorBlockProp  # I vt constructor (stores the vtable; called on new)
+8016A5C0 00000074 SpawnerDriverTimed::SpawnerDriverTimed  # I vt constructor (stores the vtable; called on new)
+8016BAD4 00000044 SpawnerCycleTargeter::SpawnerCycleTargeter  # I vt constructor (stores the vtable; called on new)
+8016BC70 00000050 SpawnerFixedTargeter::SpawnerFixedTargeter  # I vt constructor (stores the vtable; called on new)
+8016C1A4 00000074 SpawnerActorCannonProp::SpawnerActorCannonProp  # I vt constructor (stores the vtable; called on new)
+8016C634 00000044 SpawnerMiiCreator::SpawnerMiiCreator  # I vt constructor (stores the vtable; called on new)
+8016C860 00000044 SpawnerPropCreator::SpawnerPropCreator  # I vt constructor (stores the vtable; called on new)
+8016CB7C 00000058 SpawnerBlockCreator::SpawnerBlockCreator  # I vt constructor (stores the vtable; called on new)
+8016D08C 0000004C SpawnerActorDropper::SpawnerActorDropper  # I vt constructor (stores the vtable; called on new)
+8016D304 0000004C SpawnerActorEntDecal::SpawnerActorEntDecal  # I vt constructor (stores the vtable; called on new)
+8016D81C 000000B8 SpawnerActorMonkey::SpawnerActorMonkey  # I vt constructor (stores the vtable; called on new)
+8016F210 000000F4 SpawnerFlexibleTargeter::SpawnerFlexibleTargeter  # I vt constructor (stores the vtable; called on new)
+80171CBC 00000060 SpawnerProjectileCreator::SpawnerProjectileCreator  # I vt constructor (stores the vtable; called on new)
+80172090 0000008C TriggerRegion::TriggerRegion  # I vt constructor (stores the vtable; called on new)
+80174248 00000074 TriggerFilter::TriggerFilter  # I vt constructor (stores the vtable; called on new)
+8019E66C 00000068 SpawnerObjectProjectileData::SpawnerObjectProjectileData  # I vt constructor (stores the vtable; called on new)
+8019EB54 0000005C ObjectPosition::ObjectPosition  # I vt constructor (stores the vtable; called on new)
+8019ECA4 00000054 ObjectMiiType::ObjectMiiType  # I vt constructor (stores the vtable; called on new)
+8019ECF8 00000054 ObjectBlockType::ObjectBlockType  # I vt constructor (stores the vtable; called on new)
+8019EF1C 00000074 SpawnerDriverTimedData::SpawnerDriverTimedData  # I vt constructor (stores the vtable; called on new)
+8019F1B0 00000060 SpawnerTargeterFlexibleData::SpawnerTargeterFlexibleData  # I vt constructor (stores the vtable; called on new)
+8019F24C 00000054 SpawnerTargeterFixedData::SpawnerTargeterFixedData  # I vt constructor (stores the vtable; called on new)
+8019F340 0000003C SpawnerTargeterCyclerData::SpawnerTargeterCyclerData  # I vt constructor (stores the vtable; called on new)
+8019F600 00000044 SpawnerObjectMiiData::SpawnerObjectMiiData  # I vt constructor (stores the vtable; called on new)
+8019F8E0 0000003C SpawnerActorDropperData::SpawnerActorDropperData  # I vt constructor (stores the vtable; called on new)
+8019F91C 0000004C SpawnerActorEntDecalData::SpawnerActorEntDecalData  # I vt constructor (stores the vtable; called on new)
+8019F968 0000003C SpawnerActorMonkeyData::SpawnerActorMonkeyData  # I vt constructor (stores the vtable; called on new)
+8019F9A4 0000003C SpawnerActorCannonPropData::SpawnerActorCannonPropData  # I vt constructor (stores the vtable; called on new)
+801BEE8C 00000054 FrontendThemeManager::FrontendThemeManager  # I vt constructor (stores the vtable; called on new)
+801BFDBC 00000080 FadeTransitionEffect::FadeTransitionEffect  # I vt constructor (stores the vtable; called on new)
+801C0DB8 00000044 HelpBar::HelpBar  # I vt constructor (stores the vtable; called on new)
+801C3944 00000294 ScreenInterface::ScreenInterface  # I vt constructor (stores the vtable; called on new)
+801C9CF4 0000003C DemoLegalScreen::DemoLegalScreen  # I vt constructor (stores the vtable; called on new)
+801C9D30 0000003C MemCheckScreen::MemCheckScreen  # I vt constructor (stores the vtable; called on new)
+801C9D6C 0000003C UserProfileCreateScreen::UserProfileCreateScreen  # I vt constructor (stores the vtable; called on new)
+801C9DA8 0000003C UserProfileChooserScreen::UserProfileChooserScreen  # I vt constructor (stores the vtable; called on new)
+801C9DE4 0000003C LoadingScreen::LoadingScreen  # I vt constructor (stores the vtable; called on new)
+801C9E20 0000003C SellScreen::SellScreen  # I vt constructor (stores the vtable; called on new)
+801C9E5C 0000003C AwardsScreen::AwardsScreen  # I vt constructor (stores the vtable; called on new)
+801C9E98 0000003C OptionsScreen::OptionsScreen  # I vt constructor (stores the vtable; called on new)
+801C9ED4 0000003C CreditsScreen::CreditsScreen  # I vt constructor (stores the vtable; called on new)
+801C9F10 0000003C EditorSetupScreen::EditorSetupScreen  # I vt constructor (stores the vtable; called on new)
+801C9F4C 0000003C MovieScreen::MovieScreen  # I vt constructor (stores the vtable; called on new)
+801C9F88 0000003C UnlockablesScreen::UnlockablesScreen  # I vt constructor (stores the vtable; called on new)
+801C9FC4 0000003C TitleScreen::TitleScreen  # I vt constructor (stores the vtable; called on new)
+801CA000 0000003C WiiStrapReminderScreen::WiiStrapReminderScreen  # I vt constructor (stores the vtable; called on new)
+801CA03C 0000003C LevelStackScreen::LevelStackScreen  # I vt constructor (stores the vtable; called on new)
+801CA078 0000003C DemoStackScreen::DemoStackScreen  # I vt constructor (stores the vtable; called on new)
+801CA0B4 0000003C StackScreen::StackScreen  # I vt constructor (stores the vtable; called on new)
+801CA0F0 0000003C MenuScreen::MenuScreen  # I vt constructor (stores the vtable; called on new)
+801D1F98 00000078 AreaData::AreaData  # I vt constructor (stores the vtable; called on new)
+801D2160 00000128 ButtonData::ButtonData  # I vt constructor (stores the vtable; called on new)
+801D2590 000000B0 ChannelData::ChannelData  # I vt constructor (stores the vtable; called on new)
+801D29C8 00000080 HelpBarData::HelpBarData  # I vt constructor (stores the vtable; called on new)
+801D2CB4 00000058 ImageData::ImageData  # I vt constructor (stores the vtable; called on new)
+801D2E6C 00000040 MenuData::MenuData  # I vt constructor (stores the vtable; called on new)
+801D3064 00000048 MovieData::MovieData  # I vt constructor (stores the vtable; called on new)
+801D3154 00000080 PanelData::PanelData  # I vt constructor (stores the vtable; called on new)
+801D3354 00000068 PhysicsBlockData::PhysicsBlockData  # I vt constructor (stores the vtable; called on new)
+801D3670 00000088 PopupButtonData::PopupButtonData  # I vt constructor (stores the vtable; called on new)
+801D75C8 00000050 StandardBlockData::StandardBlockData  # I vt constructor (stores the vtable; called on new)
+801D77A4 000000A4 StatData::StatData  # I vt constructor (stores the vtable; called on new)
+801D7A78 000000B8 TextData::TextData  # I vt constructor (stores the vtable; called on new)
+801D7DE8 00000078 ShellToolData::ShellToolData  # I vt constructor; tag PQRS::Shell::Data::ToolData (0x40 bytes, not the 0x144-byte PQRS::Data::ToolData); name is ours
+801E57F4 0000003C KeyboardButtonControl::KeyboardButtonControl  # I vt constructor (stores the vtable; called on new)
+801EB0B8 0000003C LevelBlockControl::LevelBlockControl  # I vt constructor (stores the vtable; called on new)
+801F9DDC 000000C8 SystemMessageScreen::SystemMessageScreen  # I vt constructor (stores the vtable; called on new)
+801F9EA4 000000D4 SystemMessageScreen::SystemMessageScreen  # I vt constructor (stores the vtable; called on new)
+80202420 00000044 EmptyProfileButtonControl::EmptyProfileButtonControl  # I vt constructor (stores the vtable; called on new)
+8020250C 0000004C UserProfileButtonControl::UserProfileButtonControl  # I vt constructor (stores the vtable; called on new)
+80204D90 000000EC BlockControl::BlockControl  # I vt constructor (stores the vtable; called on new)
+8020583C 000000B0 BlockInformationControl::BlockInformationControl  # I vt constructor (stores the vtable; called on new)
+80206E40 000000D8 Editor::ButtonControl::ButtonControl  # I vt constructor (stores the vtable; called on new)
+80207BA8 0000018C CheckButtonControl::CheckButtonControl  # I vt constructor (stores the vtable; called on new)
+8020A44C 0000004C InnerFreeTextControl::InnerFreeTextControl  # I vt constructor (stores the vtable; called on new)
+8020B1F8 000000A0 FreeTextControl::FreeTextControl  # I vt constructor (stores the vtable; called on new)
+8020C78C 00000080 GameProgressControl::GameProgressControl  # I vt constructor (stores the vtable; called on new)
+8020CF64 00000098 GridLayoutControl::GridLayoutControl  # I vt constructor (stores the vtable; called on new)
+8020E6B0 00000044 RolloutControl::ImageControl::ImageControl  # I vt constructor (stores the vtable; called on new)
+80212444 000000E0 ListControl::ListControl  # I vt constructor (stores the vtable; called on new)
+80214834 00000184 MeterControl::MeterControl  # I vt constructor (stores the vtable; called on new)
+80216604 0000005C StackScreen::ImageControl::ImageControl  # I vt constructor (stores the vtable; called on new)
+802169CC 0000007C PageGridLayoutControl::PageGridLayoutControl  # I vt constructor (stores the vtable; called on new)
+80217614 00000278 PanelControl::PanelControl  # I vt constructor (stores the vtable; called on new)
+802180A8 00000084 PhysicsBlockControl::PhysicsBlockControl  # I vt constructor (stores the vtable; called on new)
+80218870 0000004C GroupInterface::ButtonControl::ButtonControl  # I vt constructor (stores the vtable; called on new)
+80218A14 00000070 PopupButtonControl::PopupButtonControl  # I vt constructor (stores the vtable; called on new)
+8021A1F4 000001B8 RolloutControl::RolloutControl  # I vt constructor (stores the vtable; called on new)
+8021D4F8 0000008C StatControl::StatControl  # I vt constructor (stores the vtable; called on new)
+8021F610 00000044 TextControl::TextControl  # I vt constructor (stores the vtable; called on new)
+8021FA68 00000064 TextPopupControl::TextPopupControl  # I vt constructor (stores the vtable; called on new)
+8021FACC 0000005C TextPopupControl::TextPopupControl  # I vt constructor (stores the vtable; called on new)
+80220488 0000004C ToolControl::ToolControl  # I vt constructor (stores the vtable; called on new)
+80220984 00000078 TrophyControl::TrophyControl  # I vt constructor (stores the vtable; called on new)
+80222540 00000070 UserProfileCharacterControl::UserProfileCharacterControl  # I vt constructor (stores the vtable; called on new)
+8022A348 000000D8 ShellBlock::ShellBlock  # I vt constructor (stores the vtable; called on new)
+8022A908 0000003C ZoomMotionControl::ZoomMotionControl  # I vt constructor (stores the vtable; called on new)
+8022DF68 00000090 ShellCam::ShellCam  # I vt constructor (stores the vtable; called on new)
+8022F2AC 000000AC ShellWorld::ShellWorld  # I vt constructor (stores the vtable; called on new)
+8024D930 0000008C MemCardGameInterface::MemCardGameInterface  # I vt constructor (stores the vtable; called on new)
+80570164 00000000 BevelBlockModelStatic::vtable  # V vt 7 slots; object size 0x28; live objects with this vptr: 6 while editing, 90 in a level with 90 blocks, 14 in a menu: about one per visible block [I]
+80570188 00000000 BevelBlockModelColorWheel::vtable  # I vt 8 slots; object size 0xD0
+805702C8 00000000 TextReader::vtable  # I vt 2 slots; object size 0x10
+805702D8 00000000 BinaryReader::vtable  # I vt 2 slots; object size 0x20
+805703A8 00000000 DynamicModelAssetHandler::vtable  # I vt 6 slots; object size 0x20
+805703C8 00000000 BallModel::vtable  # I vt 5 slots; object size 0x40
+80570518 00000000 Group::vtable  # I vt 12 slots; object size 0x30
+80570580 00000000 Property::vtable  # I vt 14 slots; object size 0x30
+805705F8 00000000 CoreInput::vtable  # I vt 4 slots; object size 0x30
+80570660 00000000 CoreInputMapper::vtable  # I vt 13 slots; object size 0x90
+80575B40 00000000 TurnBasedListenerType::vtable  # I vt 2 slots; object size 0xC
+80575B50 00000000 PlayersListenerType::vtable  # I vt 2 slots; object size 0xC
+80575B70 00000000 MedalMetricListenerType::vtable  # I vt 2 slots; object size 0xC
+80575B90 00000000 MedalTargetListenerType::vtable  # I vt 2 slots; object size 0xC
+80575BB0 00000000 ThrowRuleCountListenerType::vtable  # I vt 2 slots; object size 0x8
+80575BC0 00000000 ThrowsListenerType::vtable  # I vt 2 slots; object size 0xC
+80575BE0 00000000 TimeRuleCountListenerType::vtable  # I vt 2 slots; object size 0x8
+80575BF0 00000000 MultiplayerRuleCountListenerType::vtable  # I vt 2 slots; object size 0x8
+80575C00 00000000 TurnBasedMultiplayerListenerType::vtable  # I vt 2 slots; object size 0xC
+80575C20 00000000 CoopMultiplayerListenerType::vtable  # I vt 2 slots; object size 0xC
+80575C40 00000000 TimeDisabledListenerType::vtable  # I vt 2 slots; object size 0xC
+80575C60 00000000 TimeListenerType::vtable  # I vt 2 slots; object size 0xC
+80575E70 00000000 EditorBuildZone::vtable  # I vt 54 slots; object size 0x6C
+80575F8C 00000000 DismantleLevelTypeFactory::vtable  # I vt 5 slots; object size 0x4
+80575FA8 00000000 CastleAttackLevelTypeFactory::vtable  # I vt 5 slots; object size 0x4
+80575FC4 00000000 BlastinSiteLevelTypeFactory::vtable  # I vt 5 slots; object size 0x4
+80575FE0 00000000 EmptyLevelTypeFactory::vtable  # I vt 5 slots; object size 0x4
+80576000 00000000 EditorScreenFactory<NotificationScreen>::vtable  # I vt 2 slots; object size 0x8
+80576010 00000000 EditorScreenFactory<EditorKeyboardScreen>::vtable  # I vt 2 slots; object size 0x8
+80576020 00000000 EditorScreenFactory<RulesWarningScreen>::vtable  # I vt 2 slots; object size 0x8
+80576030 00000000 EditorScreenFactory<ConfirmationScreen>::vtable  # I vt 2 slots; object size 0x8
+80576040 00000000 EditorScreenFactory<SkillTypeScreen>::vtable  # I vt 2 slots; object size 0x8
+80576050 00000000 EditorScreenFactory<EditorMovieScreen>::vtable  # I vt 2 slots; object size 0x8
+80576060 00000000 EditorScreenFactory<NunchuckScreen>::vtable  # I vt 2 slots; object size 0x8
+80576070 00000000 EditorScreenFactory<RulesScreen>::vtable  # I vt 2 slots; object size 0x8
+80576080 00000000 EditorScreenFactory<PrefabChooserScreen>::vtable  # I vt 2 slots; object size 0x8
+80576090 00000000 EditorScreenFactory<ToolChooserScreen>::vtable  # I vt 2 slots; object size 0x8
+805760A0 00000000 EditorScreenFactory<PropertyChooserScreen>::vtable  # I vt 2 slots; object size 0x8
+805760B0 00000000 EditorScreenFactory<PropChooserScreen>::vtable  # I vt 2 slots; object size 0x8
+805760C0 00000000 EditorScreenFactory<MiiChooserScreen>::vtable  # I vt 2 slots; object size 0x8
+805760D0 00000000 EditorScreenFactory<BlockChooserScreen>::vtable  # I vt 2 slots; object size 0x8
+805760E0 00000000 EditorScreenFactory<SaveLevelScreen>::vtable  # I vt 2 slots; object size 0x8
+80576CF8 00000000 PrefabPreviewControl::vtable  # I vt 59 slots; object size 0x280
+80577070 00000000 DefaultLoadedLevelType::vtable  # I vt 38 slots; object size 0x58
+80577110 00000000 UsePlaneTool::vtable  # I vt 9 slots; object size 0x70
+80577184 00000000 ScaleTool::vtable  # I vt 9 slots; object size 0xE0
+805771F8 00000000 RemoveTool::vtable  # I vt 9 slots; object size 0x30
+8057726C 00000000 PropertyTool::vtable  # I vt 9 slots; object size 0x30
+805772E0 00000000 MoveTool::vtable  # I vt 9 slots; object size 0x120
+80577354 00000000 EyeDropperTool::vtable  # I vt 9 slots; object size 0x2C
+805773C8 00000000 BoxSelectTool::vtable  # I vt 9 slots; object size 0x1A0
+8057743C 00000000 AddTool::vtable  # I vt 9 slots; object size 0xF0
+805774B0 00000000 EditorWorld::vtable  # V vt 11 slots; object size 0xF0; base World; live objects with this vptr: 1 in the editor
+805774E8 00000000 EditorEntPos::vtable  # I vt 54 slots; object size 0x100
+805775C8 00000000 EditorMii::vtable  # I vt 54 slots; object size 0x160
+805776A8 00000000 EditorProp::vtable  # I vt 54 slots; object size 0x140
+80577788 00000000 GroupCommand::vtable  # I vt 5 slots; object size 0x10
+805777A4 00000000 ScaleGoalVolumeCommand::vtable  # I vt 5 slots; object size 0x50
+805777C0 00000000 ScaleBlockCommand::vtable  # I vt 5 slots; object size 0x50
+805777DC 00000000 SetPropertyCommand::vtable  # I vt 5 slots; object size 0x120
+805777F8 00000000 RemoveEntCommand::vtable  # I vt 5 slots; object size 0x10
+80577814 00000000 MoveEntCommand::vtable  # I vt 5 slots; object size 0x30
+80577830 00000000 RotateEntCommand::vtable  # I vt 5 slots; object size 0x28
+8057784C 00000000 AddEntCommand::vtable  # I vt 5 slots; object size 0x10
+80577888 00000000 EditorGoalVolume::vtable  # I vt 54 slots; object size 0x170
+80577A38 00000000 RotateTool::vtable  # I vt 9 slots; object size 0x1C
+80577B18 00000000 SetEnt::vtable  # I vt 54 slots; object size 0x160
+80577BF8 00000000 EditorBlock::vtable  # V vt 54 slots; object size 0x190; live objects with this vptr: 6 while editing, 5 while the created level is played
+80577EA0 00000000 EditorGoalVolumeData::vtable  # I vt 4 slots; object size 0x50; base GoalVolumeData
+80577F30 00000000 BlockGenericApplier::vtable  # I vt 2 slots; object size 0x30
+80577F70 00000000 GoalVolumeData::vtable  # I vt 4 slots; object size 0x50
+80577FF8 00000000 EditorAgent::vtable  # I vt 18 slots; object size 0x18
+805826E0 00000000 TriggerFilter::vtable  # I vt 2 slots; object size 0x10
+80582720 00000000 SpawnerActorBlockProp::vtable  # I vt 26 slots; object size 0x30
+80582790 00000000 SpawnerActorDropper::vtable  # I vt 26 slots; object size 0x30
+80582800 00000000 SpawnerActorEntDecal::vtable  # I vt 26 slots; object size 0x40
+80582870 00000000 SpawnerProjectileCreator::vtable  # I vt 9 slots; object size 0x18
+805828AC 00000000 SpawnerFlexibleTargeter::vtable  # I vt 9 slots; object size 0xC0
+805828D8 00000000 TriggerRegion::vtable  # I vt 3 slots; object size 0x60
+80582AC0 00000000 ON_INITIALIZE_OFFSET::vtable  # I vt 9 slots; object size 0x38
+80582B70 00000000 DropperFSM::vtable  # I vt 9 slots; object size 0x38
+80582BA8 00000000 MoverFSM::vtable  # I vt 11 slots; object size 0x98; base ZombieFSM
+80582BE8 00000000 PatrollerFSM::vtable  # I vt 9 slots; object size 0x70
+80582C20 00000000 FixedFSM::vtable  # I vt 9 slots; object size 0x44
+80582C58 00000000 MonkeyFSM::vtable  # I vt 9 slots; object size 0x5C
+80582C90 00000000 MamaCowFSM::vtable  # I vt 9 slots; object size 0x40
+80582CC8 00000000 BabyCowFSM::vtable  # I vt 9 slots; object size 0x70
+80582D38 00000000 BanditFSM::vtable  # I vt 9 slots; object size 0x40
+80582D70 00000000 BanditFSM::Init::vtable  # I vt 9 slots; object size 0x190; named after its allocation scope, class name unknown
+80582D9C 00000000 GorildaFSM::vtable  # I vt 11 slots; object size 0x68; base ZombieFSM
+80582DDC 00000000 CapturedGoalPrizeFSM::vtable  # I vt 9 slots; object size 0x34
+80582E14 00000000 AttackBlockFSM::vtable  # I vt 9 slots; object size 0x50
+80582E4C 00000000 ZombieFSM::vtable  # I vt 11 slots; object size 0x4C
+80582E8C 00000000 DocileFSM::vtable  # I vt 9 slots; object size 0x38
+80582EC4 00000000 PanicFSM::vtable  # I vt 9 slots; object size 0x38
+80582EFC 00000000 StuckFSM::vtable  # I vt 9 slots; object size 0x34
+80582F34 00000000 START_DOCILE::vtable  # I vt 9 slots; object size 0x3C
+80582F6C 00000000 ON_GRAB::vtable  # I vt 9 slots; object size 0x34
+80582FA4 00000000 AvoidObstacleFSM::vtable  # I vt 9 slots; object size 0x38
+80582FDC 00000000 FallingFSM::vtable  # I vt 9 slots; object size 0x38
+805830E8 00000000 HoseTool::vtable  # V stored by HoseTool::HoseTool; 45 slots; base ProjectileTool
+805831A4 00000000 HammerTool::vtable  # V stored by HammerTool::HammerTool; 45 slots; base ProjectileTool
+80583260 00000000 ColorWheelTool::vtable  # V stored by ColorWheelTool::ColorWheelTool; 43 slots; base Tool
+80583314 00000000 BuildTool::vtable  # V stored by BuildTool::BuildTool; 43 slots; base Tool
+805833D8 00000000 SpawnMaxGroupListener::vtable  # I vt 2 slots; object size 0x8
+805833E8 00000000 SpawnerActorGroupListener::vtable  # I vt 2 slots; object size 0x8
+805833F8 00000000 SpawnerObjectGroupListener::vtable  # I vt 2 slots; object size 0xC
+80583408 00000000 SpawnerTargeterGroupListener::vtable  # I vt 2 slots; object size 0x8
+80583418 00000000 SpawnerDriverGroupListener::vtable  # I vt 2 slots; object size 0x8
+80583438 00000000 SpawnerDataGroupListener<Block>::vtable  # I vt 2 slots; object size 0xC
+80583458 00000000 SpawnerDataGroupListener<Mii>::vtable  # I vt 2 slots; object size 0xC
+80583468 00000000 FlexiTargetEntTypeListener::vtable  # I vt 2 slots; object size 0xC
+80583478 00000000 FlexiTargetPositionListener::vtable  # I vt 2 slots; object size 0x8
+805834D8 00000000 PropSpawnerGroupListener::vtable  # I vt 2 slots; object size 0xC
+805834F8 00000000 WiiConnectGroupListener::vtable  # I vt 2 slots; object size 0xC
+80583508 00000000 PersistentStatGroupListener::vtable  # I vt 2 slots; object size 0xC
+805836D8 00000000 BlockPropertyPropertyListener::vtable  # I vt 2 slots; object size 0xC
+805836E8 00000000 BlockFlagPropertyListener::vtable  # I vt 2 slots; object size 0xC
+805836F8 00000000 SpawnerDataFactoryGroupListener::vtable  # I vt 2 slots; object size 0xC
+80583748 00000000 AiAmmoObjectGroupListener2::vtable  # I vt 2 slots; object size 0x10
+80583780 00000000 SpawnerActorEntDecalData::vtable  # I vt 3 slots; object size 0x40; base SpawnerActorEntData
+80583794 00000000 SpawnerActorEntData::vtable  # I vt 3 slots; object size 0x30
+805837A8 00000000 SpawnerObjectProjectileData::vtable  # I vt 3 slots; object size 0x8C
+805837BC 00000000 SpawnerObjectMiiData::vtable  # I vt 3 slots; object size 0xC0
+805837D0 00000000 SpawnerTargeterFlexibleData::vtable  # I vt 3 slots; object size 0x20
+805837E4 00000000 SpawnerTargeterFixedData::vtable  # I vt 3 slots; object size 0x1C
+805837F8 00000000 SpawnerTargeterCyclerData::vtable  # I vt 3 slots; object size 0xC
+8058380C 00000000 SpawnerDriverTimedData::vtable  # I vt 3 slots; object size 0x30
+80583874 00000000 GoalHeightModel::vtable  # I vt 5 slots; object size 0x10
+80583958 00000000 ConstraintTool::vtable  # V stored by ConstraintTool::ConstraintTool; 43 slots; base Tool
+80583A0C 00000000 ConstraintCollisionListener::vtable  # I vt 5 slots; object size 0x8
+80583A38 00000000 MiiCharacterListener::vtable  # I vt 6 slots; object size 0x4
+80583B48 00000000 LevelAbruptEndScreen::vtable  # I vt 2 slots; object size 0x4
+80583B58 00000000 KeyboardScreen::vtable  # I vt 2 slots; object size 0x4
+80583B68 00000000 StackCompleteScreen::vtable  # I vt 2 slots; object size 0x4
+80583B78 00000000 ThrowTutorialScreen::vtable  # I vt 2 slots; object size 0x4
+80583B88 00000000 GestureTutorialCongratsScreen::vtable  # I vt 2 slots; object size 0x4
+80583B98 00000000 GestureTutorialActionScreen::vtable  # I vt 2 slots; object size 0x4
+80583BA8 00000000 GestureTutorialBeginScreen::vtable  # I vt 2 slots; object size 0x4
+80583BB8 00000000 LeaderboardScreen::vtable  # I vt 2 slots; object size 0x4
+80583BC8 00000000 RewardScreen::vtable  # I vt 2 slots; object size 0x4
+80583BD8 00000000 GameResultsCompetitiveScreen::vtable  # I vt 2 slots; object size 0x4
+80583BE8 00000000 GameResultsScreen::vtable  # I vt 2 slots; object size 0x4
+80583BF8 00000000 PauseScreen::vtable  # I vt 2 slots; object size 0x4
+80583C08 00000000 GameCountdownScreen::vtable  # I vt 2 slots; object size 0x4
+80583C18 00000000 GameBeginScreen::vtable  # I vt 2 slots; object size 0x4
+80583C28 00000000 GameOverScreen::vtable  # I vt 2 slots; object size 0x4
+80583C38 00000000 FortificationAmmoScreen::vtable  # I vt 2 slots; object size 0x4
+80583C48 00000000 PlayerCountScreen::vtable  # I vt 2 slots; object size 0x4
+80583C58 00000000 PlayerSetupScreen::vtable  # I vt 2 slots; object size 0x4
+80583C68 00000000 CharacterIntroScreen::vtable  # I vt 2 slots; object size 0x4
+80583CC8 00000000 Ragdoll::vtable  # I vt 42 slots; object size 0x3C
+80583D78 00000000 PathHelperModule::vtable  # I vt 13 slots; object size 0x568
+80583DE8 00000000 ProjectileTool::vtable  # V stored by ProjectileTool::ProjectileTool 0x80156388; 45 slots; base Tool
+80583EA4 00000000 ImpactManager::vtable  # I vt 5 slots; object size 0x210
+80583EC0 00000000 EntPos::vtable  # V vt 42 slots; object size 0x50; live objects with this vptr: 1 in each of three states
+80583F70 00000000 BeamTool::vtable  # V stored by BeamTool::BeamTool; tool objects seen in levels (tools/gamestate); 43 slots; base Tool
+805844D0 00000000 Prop::vtable  # V vt 44 slots; object size 0x90; live objects with this vptr: 52 in levels being played
+80584588 00000000 Mii::vtable  # I vt 43 slots; object size 0x1C0
+8058471C 00000000 ManualSteering::vtable  # I vt 9 slots; object size 0xF0; base BabyCowFSM::Init
+80584748 00000000 BabyCowFSM::Init::vtable  # I vt 9 slots; object size 0xF0; named after its allocation scope, class name unknown
+805849C8 00000000 SteeringPipe::vtable  # I vt 2 slots; object size 0x3C
+80584A50 00000000 WanderWithinRadius::vtable  # I vt 2 slots; object size 0x60
+80584AA0 00000000 AiSteer::vtable  # I vt 2 slots; object size 0x10
+80584AB0 00000000 ManualSteer::vtable  # I vt 2 slots; object size 0x8
+80584AD0 00000000 SpawnerActorMonkey::vtable  # I vt 26 slots; object size 0xA0
+80584B40 00000000 ObjectPosition::vtable  # I vt 2 slots; object size 0x20
+80584B60 00000000 ObjectMiiType::vtable  # I vt 2 slots; object size 0x10
+80584B70 00000000 ObjectBlockType::vtable  # I vt 2 slots; object size 0x10
+80584B90 00000000 ObjectAllEnts::vtable  # I vt 2 slots; object size 0xC
+80584BB0 00000000 RenderOffscreenCursor::Effect::vtable  # I vt 2 slots; object size 0x90; base VFX::Effect; named after its allocation scope, class name unknown
+80584BC0 00000000 VFX::Effect::vtable  # I vt 2 slots; object size 0x90; named after its allocation scope, class name unknown
+80584E18 00000000 HashPropertyListener::vtable  # I vt 2 slots; object size 0x8
+80584E28 00000000 SoundDataHashPropertyListener::vtable  # I vt 2 slots; object size 0x8
+80584E68 00000000 Tool::vtable  # V stored by Tool::Tool 0x8015AAAC; 43 slots; class name is ours
+80584FF8 00000000 Block::vtable  # V vt 57 slots; object size 0x110; CreateBlock subtype 1; live: 3 in one state, 6 in another
+805851B0 00000000 SpawnerBlockCreator::vtable  # I vt 9 slots; object size 0x10
+805851DC 00000000 SpawnerMiiCreator::vtable  # I vt 9 slots; object size 0xC
+80585208 00000000 SpawnerPropCreator::vtable  # I vt 9 slots; object size 0xA0
+80585238 00000000 SpawnerActorCannonProp::vtable  # I vt 26 slots; object size 0x60
+80585318 00000000 SpawnerFixedTargeter::vtable  # I vt 9 slots; object size 0x10
+80585344 00000000 SpawnerCycleTargeter::vtable  # I vt 9 slots; object size 0x8
+80585370 00000000 SpawnerDriverTimed::vtable  # I vt 9 slots; object size 0x2C
+805853A0 00000000 Spawner::vtable  # I vt 4 slots; object size 0x90
+805854B0 00000000 Bomb::vtable  # I vt 50 slots; object size 0xC0; base Projectile
+80585580 00000000 Projectile::vtable  # I vt 50 slots; object size 0x6C
+80585740 00000000 World::vtable  # I vt 11 slots; object size 0xC0; live objects with this vptr: 1 in one state of the first live run (which state was not recorded); absent while editing [I]
+80585774 00000000 SafetyNet::vtable  # I vt 42 slots; object size 0x38
+80585840 00000000 ProjectileCollisionListener::vtable  # I vt 5 slots; object size 0x4
+80585890 00000000 PhaseData::vtable  # I vt 4 slots; object size 0x8C
+805858B8 00000000 BuildZoneData::vtable  # I vt 4 slots; object size 0x24
+805858F4 00000000 Player::vtable  # I vt 19 slots; object size 0x160
+80585948 00000000 GameCam::vtable  # V vt 24 slots; object size 0x6C0; live objects with this vptr: 1 in the editor
+80585A10 00000000 PQRS::Data::ToolData::vtable  # V stored by 0x80126278; 4 slots; object size 0x144; live: 28 in levels and the editor, 29 in a menu; probably one per toy in !default.tools (28) [I]
+80585B38 00000000 BlockVisOverrideSetData::vtable  # I vt 5 slots; object size 0xB8
+80585B54 00000000 BlockVisOverrideData::vtable  # I vt 5 slots; object size 0x1A4
+80585BC8 00000000 RuleDataPlayerTurnCamera::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80585C28 00000000 RuleDataShuffleboardImpact::CreateRule::vtable  # I vt 23 slots; object size 0x10; base RuleDataImpact::CreateRule; named after its allocation scope, class name unknown
+80585C90 00000000 RuleDataHighlander::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80585CF0 00000000 RuleDataBanditActivateBomb::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80585D50 00000000 RuleDataFortification::CreateRule::vtable  # I vt 22 slots; object size 0x64; named after its allocation scope, class name unknown
+80585DB0 00000000 RuleDataTutorialSetup::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80585E10 00000000 RuleDataTutorial::CreateRule::vtable  # I vt 22 slots; object size 0x50; named after its allocation scope, class name unknown
+80585E70 00000000 RuleDependent::vtable  # I vt 22 slots; object size 0xC
+80585ED0 00000000 RuleDataIncomingMessage::CreateRule::vtable  # I vt 22 slots; object size 0x14; named after its allocation scope, class name unknown
+80585F30 00000000 RuleDataWhoWonByScore::CreateRule::vtable  # I vt 22 slots; object size 0x10; named after its allocation scope, class name unknown
+80585F90 00000000 RuleDataPlayerReadyPhaseControls::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80585FF0 00000000 RuleDataProgressCookie::CreateRule::vtable  # I vt 22 slots; object size 0x3C; named after its allocation scope, class name unknown
+80586050 00000000 RuleDataUnlockCookie::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+805860B0 00000000 RuleDataUnlockLevel::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80586110 00000000 RuleDataAwardMedal::CreateRule::vtable  # I vt 22 slots; object size 0x10; named after its allocation scope, class name unknown
+80586170 00000000 RuleDataMultiplayerSetup::CreateRule::vtable  # I vt 23 slots; object size 0x1C; named after its allocation scope, class name unknown
+80586238 00000000 RulePhaseRound::CreateRule::vtable  # I vt 24 slots; object size 0xC; named after its allocation scope, class name unknown
+805862A0 00000000 RuleLevelRound::CreateRule::vtable  # I vt 24 slots; object size 0xC; named after its allocation scope, class name unknown
+805863D0 00000000 RuleDataSpawnerTargetEntCount::CreateRule::vtable  # I vt 23 slots; object size 0x20; base RuleDataTargetEntCount::CreateRule; named after its allocation scope, class name unknown
+80586434 00000000 RuleDataPositiveScoreableTargetEntCount::CreateRule::vtable  # I vt 23 slots; object size 0x20; base RuleDataTargetEntCount::CreateRule; named after its allocation scope, class name unknown
+80586560 00000000 RuleDataTargetEntStats::CreateRule::vtable  # I vt 24 slots; object size 0x30; base RuleDataTargetEntCount::CreateRule; named after its allocation scope, class name unknown
+805865C8 00000000 RuleDataTargetEntCount::CreateRule::vtable  # I vt 23 slots; object size 0x20; named after its allocation scope, class name unknown
+805866F0 00000000 RuleDataTimerCountDown::CreateRule::vtable  # I vt 23 slots; object size 0x30; named after its allocation scope, class name unknown
+80586780 00000000 RuleDataCountBelowHeight::CreateRule::vtable  # I vt 22 slots; object size 0x14; named after its allocation scope, class name unknown
+805867E0 00000000 RuleDataImpact::CreateRule::vtable  # I vt 23 slots; object size 0xC; named after its allocation scope, class name unknown
+80586848 00000000 RuleDataActivate::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+805868A8 00000000 RuleDataPhaseSetup::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80586908 00000000 RuleDataPhaseSetupAi::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown
+80586968 00000000 RuleDataScoreHeight::CreateRule::vtable  # I vt 22 slots; object size 0x18; named after its allocation scope, class name unknown
+805869C8 00000000 RuleDataHeight::CreateRule::vtable  # I vt 22 slots; object size 0x18; named after its allocation scope, class name unknown
+80586BA8 00000000 RuleDataGoalVolume::vtable  # I vt 6 slots; object size 0x70
+80586D68 00000000 RuleDataCompareCount::vtable  # I vt 6 slots; object size 0x60
+80586DC8 00000000 RuleDataTimerCountDown::vtable  # I vt 6 slots; object size 0x6C
+80586E98 00000000 CameraData::vtable  # I vt 2 slots; object size 0x70
+80586F98 00000000 WorldEnt::vtable  # I vt common base of Block, Prop, EntPos and Projectile (base vtable their constructors store first); name is ours
+80587070 00000000 SpawnerActorDropperData::vtable  # I vt 3 slots; object size 0x30; base SpawnerActorEntData
+80587084 00000000 SpawnerActorMonkeyData::vtable  # I vt 3 slots; object size 0x30; base SpawnerActorEntData
+80587098 00000000 SpawnerActorCannonPropData::vtable  # I vt 3 slots; object size 0x30; base SpawnerActorEntData
+80595278 00000000 InnerFreeTextControl::vtable  # I vt 62 slots; object size 0x230; base TextControl
+80595434 00000000 EmptyProfileButtonControl::vtable  # I vt 45 slots; object size 0x930; base PopupButtonControl
+805954F0 00000000 UserProfileButtonControl::vtable  # I vt 45 slots; object size 0x940; base PopupButtonControl
+80595B70 00000000 PageGridLayoutControl::vtable  # I vt 45 slots; object size 0x1B0
+80595C2C 00000000 GridLayoutControl::vtable  # I vt 45 slots; object size 0x190
+80596538 00000000 StandardBlockData::vtable  # I vt 2 slots; object size 0x40
+80596548 00000000 StatData::vtable  # I vt 2 slots; object size 0x70
+80596558 00000000 TextData::vtable  # I vt 2 slots; object size 0x60
+80596568 00000000 PopupButtonData::vtable  # I vt 2 slots; object size 0x50
+80596578 00000000 PhysicsBlockData::vtable  # I vt 2 slots; object size 0x60
+80596588 00000000 PanelData::vtable  # I vt 2 slots; object size 0x50
+80596598 00000000 MovieData::vtable  # I vt 2 slots; object size 0x18
+805965A8 00000000 ImageData::vtable  # I vt 2 slots; object size 0x50
+805965C8 00000000 ButtonData::vtable  # I vt 2 slots; object size 0x90
+80596650 00000000 DemoLegalScreen::vtable  # I vt 2 slots; object size 0x4
+80596660 00000000 MemCheckScreen::vtable  # I vt 2 slots; object size 0x4
+80596670 00000000 UserProfileCreateScreen::vtable  # I vt 2 slots; object size 0x4
+80596680 00000000 UserProfileChooserScreen::vtable  # I vt 2 slots; object size 0x4
+805966A0 00000000 LoadingScreen::vtable  # I vt 2 slots; object size 0x4
+805966B0 00000000 SellScreen::vtable  # I vt 2 slots; object size 0x4
+805966C0 00000000 AwardsScreen::vtable  # I vt 2 slots; object size 0x4
+805966D0 00000000 OptionsScreen::vtable  # I vt 2 slots; object size 0x4
+805966E0 00000000 CreditsScreen::vtable  # I vt 2 slots; object size 0x4
+805966F0 00000000 EditorSetupScreen::vtable  # I vt 2 slots; object size 0x4
+80596700 00000000 MovieScreen::vtable  # I vt 2 slots; object size 0x4
+80596710 00000000 UnlockablesScreen::vtable  # I vt 2 slots; object size 0x4
+80596720 00000000 TitleScreen::vtable  # I vt 2 slots; object size 0x4
+80596730 00000000 WiiStrapReminderScreen::vtable  # I vt 2 slots; object size 0x4
+80596740 00000000 LevelStackScreen::vtable  # I vt 2 slots; object size 0x4
+80596750 00000000 DemoStackScreen::vtable  # I vt 2 slots; object size 0x4
+80596760 00000000 StackScreen::vtable  # I vt 2 slots; object size 0x4
+80596770 00000000 MenuScreen::vtable  # I vt 2 slots; object size 0x4
+805973D0 00000000 UserProfileCharacterControl::vtable  # I vt 49 slots; object size 0x1C0
+8059759C 00000000 KeyboardButtonControl::vtable  # I vt 45 slots; object size 0x2B0; base Editor::ButtonControl
+80597A78 00000000 LevelBlockControl::vtable  # I vt 47 slots; object size 0x1F0
+80597D10 00000000 MeterControl::vtable  # I vt 45 slots; object size 0x2E0
+80597DCC 00000000 ListControl::vtable  # I vt 45 slots; object size 0x1C0
+80597E88 00000000 PhysicsBlockControl::vtable  # I vt 47 slots; object size 0x1E0
+80597F4C 00000000 StackScreen::ImageControl::vtable  # I vt 45 slots; object size 0x180; named after its allocation scope, class name unknown
+805980E0 00000000 GameProgressControl::vtable  # I vt 45 slots; object size 0xA40
+805981A0 00000000 ShellBlock::vtable  # I vt 42 slots; object size 0x130
+80598250 00000000 ZoomMotionControl::vtable  # I vt 45 slots; object size 0x160
+80598310 00000000 MenuData::vtable  # I vt 2 slots; object size 0x30
+80598490 00000000 TrophyControl::vtable  # I vt 50 slots; object size 0x220
+80598B34 00000000 BlockInformationControl::vtable  # I vt 45 slots; object size 0x1CA0
+80598CE0 00000000 ChannelData::vtable  # I vt 2 slots; object size 0x44
+80598CF0 00000000 SystemMessageScreen::vtable  # I vt 4 slots; object size 0xB20
+80598EA0 00000000 FreeTextControl::vtable  # I vt 63 slots; object size 0x280; base TextControl
+80598FC0 00000000 GroupInterface::ButtonControl::vtable  # I vt 45 slots; object size 0x2C0; base Editor::ButtonControl; named after its allocation scope, class name unknown
+80599080 00000000 ScreenInterface::vtable  # I vt 4 slots; object size 0x1420
+80599148 00000000 RolloutControl::vtable  # I vt 45 slots; object size 0x240
+80599204 00000000 CheckButtonControl::vtable  # I vt 45 slots; object size 0x220
+805992D8 00000000 AreaData::vtable  # I vt 2 slots; object size 0x40
+805992E8 00000000 PopupButtonControl::vtable  # I vt 45 slots; object size 0x930; base Editor::ButtonControl
+805993A4 00000000 TextPopupControl::vtable  # I vt 45 slots; object size 0x650
+8059951C 00000000 PanelControl::vtable  # I vt 45 slots; object size 0x4C0
+805995D8 00000000 Editor::ButtonControl::vtable  # I vt 45 slots; object size 0x2B0; named after its allocation scope, class name unknown
+80599698 00000000 ToolControl::vtable  # I vt 46 slots; object size 0x530
+80599758 00000000 ShellToolData::vtable  # I vt 2 slots; object size 0x40; PQRS::Shell::Data::ToolData; name is ours
+80599768 00000000 StatControl::vtable  # I vt 46 slots; object size 0x2A0
+80599858 00000000 HelpBarData::vtable  # I vt 2 slots; object size 0x94
+80599868 00000000 ShellCam::vtable  # V vt 24 slots; object size 0x6C0; base GameCam; live objects with this vptr: 1 in the shell
+805998D0 00000000 BlockControl::vtable  # I vt 48 slots; object size 0x1B0
+80599B4C 00000000 RolloutControl::ImageControl::vtable  # I vt 45 slots; object size 0x1C0; named after its allocation scope, class name unknown
+80599CE0 00000000 HelpBar::vtable  # I vt 45 slots; object size 0x170
+80599E60 00000000 ShellWorld::vtable  # I vt 11 slots; object size 0x210; base World
+80599EA0 00000000 FrontendThemeManager::vtable  # I vt 4 slots; object size 0x3C
+80599FE8 00000000 FadeTransitionEffect::vtable  # I vt 10 slots; object size 0x40
+8059A058 00000000 TextControl::vtable  # I vt 62 slots; object size 0x210
+8059AF18 00000000 MemCardGameInterface::vtable  # I vt 6 slots; object size 0x40
+
+# --- Named by debug/assert strings (tools/re/binmap.py) ---
+8000BEB0 00000170 ChannelManager::AcquireAndStartPlaying  # I str audio
+80290618 0000002C EA::Thread::AssertionFailure  # I str eacore
+802D8784 000000DC cLionGeomPlugin::BehaviourCreate  # I str lion
+802DBEA0 00000104 cLionPostProPlugin::BehaviourCreate  # I str lion
+80303A84 000003B0 cRealFont::Load  # I str lion
+803093A4 000001D0 cSlotAllocator::Init  # I str render
+80332544 000002A8 ModelInstanceManager::Create  # I str render
+80332B28 00000228 ModelInstanceManager::FadeEnable  # I str render
+80335B88 0000024C ModelSkinManager::Create  # I str render
+80354F70 00000258 FONT::Load  # I str -
+80356150 00000188 EngineMaterialManager::Init  # I str render
+8035656C 00000058 EngineMaterialManager::Close  # I str render
+80357134 0000047C RenderRegionManager::AllocateRegionHandle  # I str render
+803576F8 00000080 RenderRegionManager::SetActiveRenderRegion  # I str render
+80359A58 00000228 cSHAPE::Load  # I str render
+8035A23C 000002E4 cTARGA_FILE::Load  # I str render
+8035A584 000000D4 EngineTextureManager::AllocateTextureID  # I str render
+8035A7B0 000000FC EngineTextureManager::Init  # I str render
+8035A8AC 00000260 EngineTextureManager::Clean  # I str render
+8035B084 00000068 EngineTextureManager::Close  # I str render
+8035B324 000000F8 EngineTextureManager::On_Register_Texture_UnLoad  # I str render
+8035B41C 00000500 EngineTextureManager::On_Register_Texture_Load  # I str render
+8035C404 00000380 ShaderCore::EngineTextureManager::GenerateMipMapChain  # I str render
+8035C810 000000D8 EngineTextureManager::FreeTextureID  # I str render
+8035E044 000000A0 PRIMITIVE_BUILDER::Begin  # I str render
+803602A0 000001CC PRIMITIVE_BUILDER::END  # I str render
+80360CBC 00000124 ShaderCore::PRIMITIVE_DESCRIPTION_BUILDER::Build  # I str render
+80362E7C 000000EC ShaderCore::Scene::Init  # I str render
+8036DCD0 00000400 EngineTextureMipMap::SetClut  # I str render
+8036E0D0 00000228 ShaderCore::EngineTextureMipMap::Convert_32_32  # I str render
+8036E2F8 00000338 ShaderCore::EngineTextureMipMap::Convert_16_16  # I str render
+8036E630 00000334 ShaderCore::EngineTextureMipMap::Convert_8_8  # I str render
+8036E964 00000344 ShaderCore::EngineTextureMipMap::Convert_4_4  # I str render
+8036ECA8 00000848 EngineTextureMipMap::Set  # I str render
+8039A734 000000A0 VP6_CODEC_INTERNAL::GetFrameFromList  # I str eacore
+803A463C 000002A4 CASyncBank::ProcessLoad  # I str audio
+803A4A84 000001AC CBankData::RegisterData  # I str audio
+803A4EFC 000001DC CSRMBank::RegisterHeaderData  # I str audio
+803A50D8 000000CC CSRMBank::ProcessLoad  # I str audio
+803A9794 000002B4 TbAudioBody::Release  # I str audio
+803AAE10 00000158 CSampleData::GetSampleIndex  # I str audio
+803AB474 000001F8 TbMapStreamer::RegisterExistingBank  # I str audio
+803AB66C 00000120 TbMapStreamer::RegisterStreamingBankHeader  # I str audio
+803AB78C 0000012C TbMapStreamer::RegisterMemoryBankData  # I str audio
+803AC144 000001DC TbMapStreamer::RemoveCategory  # I str audio
+803BA05C 0000017C MP3Monitor::RemoveFromPlaying  # I str audio
+
+# --- Library functions matched by signature (tools/sigmatch, filtered; comment = library) ---
+80004298 00000090 __init_registers  # I sig
+80004328 000000A8 __init_data  # I sig
+80004818 000000B4 __fill_mem  # I sig
+80250688 00000038 tolower  # I sig MSL_C.PPCEABI.bare.H.a
+803BB840 00000020 PPCMffpscr  # I sig base.a
+803BB860 00000028 PPCMtfpscr  # I sig base.a
+803BB8A0 00000028 PPCDisableSpeculation  # I sig base.a
+803BB8D0 00000050 PPCMthid4  # I sig base.a
+803BB920 00000128 __OSFPRInit  # I sig
+803BBD38 000001DC ClearArena  # I sig os.a
+803BBF14 000001E4 ClearMEM2Arena  # I sig os.a
+803BC858 00000280 OSExceptionInit  # I sig os.a
+803BCC18 00000054 __OSPSInit  # I sig os.a
+803BCD10 00000020 OSGetAppType  # I sig os.a
+803BCD30 00000058 __OSInitAlarm  # I sig os.a
+803BCD98 00000250 InsertAlarm  # I sig os.a
+803BCFE8 00000070 OSSetAlarm  # I sig os.a
+803BD058 00000084 OSSetPeriodicAlarm  # I sig os.a
+803BD0DC 00000118 OSCancelAlarm  # I sig os.a
+803BD514 000000AC DLInsert  # I sig os.a
+803BD5C0 000000F8 OSAllocFromHeap  # I sig os.a
+803BD6B8 00000078 OSFreeToHeap  # I sig os.a
+803BD740 00000070 OSInitAlloc  # I sig os.a
+803BD7B0 0000006C OSCreateHeap  # I sig os.a
+803BD8E4 00000220 __AIClockInit  # I sig os.a
+803BDB04 000001C8 __OSInitAudioSystem  # I sig os.a
+803BDCCC 000000CC __OSStopAudioSystem  # I sig os.a
+803BE058 00000138 __OSCacheInit  # I sig os.a
+803BE190 00000124 __OSLoadFPUContext  # I sig
+803BE2B4 00000128 __OSSaveFPUContext  # I sig
+803BE44C 00000080 OSSaveContext  # I sig
+803BE5AC 00000030 OSSwitchFiber  # I sig os.a
+803BE5DC 00000030 OSSwitchFiberEx  # I sig os.a
+803BE60C 00000024 OSClearContext  # I sig os.a
+803BE6EC 00000260 OSDumpContext  # I sig os.a
+803BE9D0 00000048 __OSContextInit  # I sig os.a
+803BEAA4 0000012C OSPanic  # I sig
+803BEBD0 00000288 OSSetErrorHandler  # I sig os.a
+803BF5EC 0000003C Run  # I sig os.a
+803BF634 00000024 __OSGetExecParams  # I sig os.a
+803C05D8 000001E0 __OSBootDol  # I sig
+803C07B8 00000324 ScreenReport  # I sig os.a
+803C0ADC 000000FC ConfigureVideo  # I sig os.a
+803C13F0 00000134 GetFontCode  # I sig os.a
+803C1524 000001A4 Decode  # I sig os.a
+803C16C8 00000054 OSGetFontEncode  # I sig os.a
+803C171C 00000080 OSSetFontEncode  # I sig os.a
+803C179C 00000300 ReadFont  # I sig os.a
+803C1A9C 00000128 OSLoadFont  # I sig os.a
+803C1E7C 00000290 OSGetFontTexel  # I sig os.a
+803C2234 000000C4 __OSInterruptInit  # I sig os.a
+803C2554 00000080 __OSMaskInterrupts  # I sig os.a
+803C25D4 00000080 __OSUnmaskInterrupts  # I sig os.a
+803C2960 00000060 OSInitMessageQueue  # I sig os.a
+803C29C0 000000C8 OSSendMessage  # I sig os.a
+803C2A88 000000DC OSReceiveMessage  # I sig os.a
+803C2B64 000000D0 OSJamMessage  # I sig os.a
+803C3248 00000150 BATConfig  # I sig os.a
+803C3398 000000B0 __OSInitMemoryProtection  # I sig os.a
+803C3448 00000038 OSInitMutex  # I sig os.a
+803C3480 000000DC OSLockMutex  # I sig os.a
+803C355C 000000C8 OSUnlockMutex  # I sig os.a
+803C3624 0000006C __OSUnlockAllMutex  # I sig os.a
+803C3690 000000BC OSTryLockMutex  # I sig os.a
+803C37CC 00000088 OSRegisterShutdownFunction  # I sig os.a
+803C3854 000000B0 __OSCallShutdownFunctions  # I sig os.a
+803C3904 00000190 __OSShutdownDevices  # I sig os.a
+803C4168 00000200 __OSInitSram  # I sig os.a
+803C4368 00000050 __OSLockSramEx  # I sig os.a
+803C43B8 000002E0 UnlockSram  # I sig os.a
+803C46B0 00000124 __OSReadROM  # I sig os.a
+803C47D4 00000078 OSGetWirelessID  # I sig os.a
+803C484C 0000009C OSSetWirelessID  # I sig os.a
+803C48E8 0000011C __OSGetRTCFlags  # I sig os.a
+803C4A04 00000110 __OSClearRTCFlags  # I sig os.a
+803C4B34 00000060 __OSInitSystemCall  # I sig os.a
+803C4B98 00000284 __OSThreadInit  # I sig os.a
+803C4E38 0000002C OSIsThreadTerminated  # I sig os.a
+803C4EDC 00000068 UnsetRun  # I sig os.a
+803C4F44 0000003C __OSGetEffectivePriority  # I sig os.a
+803C4F80 000001B4 SetEffectivePriority  # I sig os.a
+803C5134 00000050 __OSPromoteThread  # I sig os.a
+803C5184 00000228 SelectThread  # I sig os.a
+803C53C4 0000003C OSYieldThread  # I sig os.a
+803C5400 0000026C OSCreateThread  # I sig os.a
+803C5750 000001D8 OSCancelThread  # I sig os.a
+803C5A68 00000298 OSResumeThread  # I sig os.a
+803C5D00 00000194 OSSuspendThread  # I sig os.a
+803C5E94 000000EC OSSleepThread  # I sig os.a
+803C5F80 000000F4 OSWakeupThread  # I sig os.a
+803C6074 000000EC OSSetThreadPriority  # I sig os.a
+803C6258 00000064 __OSGetSystemTime  # I sig os.a
+803C62BC 00000058 __OSTimeToSystemTime  # I sig os.a
+803C6314 00000170 GetDates  # I sig os.a
+803C6484 000001C8 OSTicksToCalendarTime  # I sig os.a
+803C67CC 00000078 OSUTF32toANSI  # I sig os.a
+803C6844 00000040 OSUTF32toSJIS  # I sig os.a
+803C6998 000000B0 OSGetResetSwitchState  # I sig os.a
+803C6A48 00000118 __OSInitSTM  # I sig os.a
+803C6C48 000000F8 __OSSetVIForceDimming  # I sig os.a
+803C6D80 00000078 __OSUnRegisterStateEvent  # I sig os.a
+803C6F70 000004B0 PlayRecordCallback  # I sig os.a
+803C7420 00000054 __OSStartPlayRecord  # I sig os.a
+803C7740 00000128 __OSReadStateFlags  # I sig os.a
+803C9190 00000048 __init_cpp  # I sig os.a
+803C91D8 0000004C exit  # I sig os.a
+803C9224 000000F0 SetExiInterruptMask  # I sig exi.a
+803C9314 0000027C EXIImm  # I sig exi.a
+803C9590 000000A4 EXIImmEx  # I sig exi.a
+803C9634 000000F8 EXIDma  # I sig exi.a
+803C972C 0000027C EXISync  # I sig exi.a
+803C99A8 00000084 EXISetExiCallback  # I sig exi.a
+803C9A2C 00000180 __EXIProbe  # I sig exi.a
+803C9BAC 00000074 EXIProbe  # I sig exi.a
+803C9C20 000000A0 EXIProbeEx  # I sig exi.a
+803C9CC0 00000118 EXIAttach  # I sig exi.a
+803C9DD8 000000B8 EXIDetach  # I sig exi.a
+803C9E90 00000130 EXISelect  # I sig exi.a
+803C9FC0 00000100 EXIDeselect  # I sig exi.a
+803CA460 000001C4 EXIInit  # I sig exi.a
+803CA624 000000FC EXILock  # I sig exi.a
+803CA720 000000D8 EXIUnlock  # I sig exi.a
+803CA838 000003AC EXIGetID  # I sig exi.a
+803CABE4 00000178 ProbeBarnacle  # I sig exi.a
+803CAD5C 000001BC __OSEnableBarnacle  # I sig exi.a
+803CAF18 0000018C EXIWriteReg  # I sig exi.a
+803CB0C0 00000038 SIIsChanBusy  # I sig si.a
+803CB0F8 000002F4 CompleteTransfer  # I sig si.a
+803CB7D8 00000078 SIEnablePollingInterrupt  # I sig si.a
+803CB850 000000E8 SIUnregisterPollingHandler  # I sig si.a
+803CB938 000000C0 SIInit  # I sig si.a
+803CB9F8 000001B0 __SITransfer  # I sig si.a
+803CBBA8 00000078 SIGetStatus  # I sig si.a
+803CBC34 0000005C SISetXY  # I sig si.a
+803CBC90 00000088 SIEnablePolling  # I sig si.a
+803CBD18 0000006C SIDisablePolling  # I sig si.a
+803CBD84 00000124 SIGetResponse  # I sig si.a
+803CBF34 0000016C SITransfer  # I sig si.a
+803CC350 000001B4 SIGetType  # I sig si.a
+803CC504 00000110 SIGetTypeAsync  # I sig si.a
+803CC614 000000D8 SISetSamplingRate  # I sig si.a
+803CC6F4 00000028 DBInit  # I sig db.a
+803CD320 00000210 __VIInit  # I sig vi.a
+803CDA78 00000054 VIWaitForRetrace  # I sig vi.a
+803CE6DC 00000354 VIConfigurePan  # I sig vi.a
+803CEA30 00000114 VIFlush  # I sig vi.a
+803CEB44 0000006C VISetNextFrameBuffer  # I sig vi.a
+803CEBB0 00000078 VISetBlack  # I sig vi.a
+803CEC30 00000090 VIGetCurrentLine  # I sig vi.a
+803CECC0 00000060 VIGetTvFormat  # I sig vi.a
+803CED80 0000003C VIGetDTVStatus  # I sig vi.a
+803CEDBC 00000234 __VIDisplayPositionToXY  # I sig vi.a
+803CF128 00000098 WaitMicroTime  # I sig vi.a
+803CF1C0 000003B4 sendSlaveAddr  # I sig vi.a
+803CF574 000005D0 __VISendI2CData  # I sig vi.a
+803CFB44 000000A4 __VISetYUVSEL  # I sig vi.a
+803CFBE8 00000040 __VISetFilter4EURGB60  # I sig vi.a
+803CFC28 00000058 __VISetCGMS  # I sig vi.a
+803CFC80 00000064 __VISetWSS  # I sig vi.a
+803CFCE4 0000006C __VISetClosedCaption  # I sig vi.a
+803CFD50 00000D88 __VISetMacrovision  # I sig vi.a
+803D0AD8 00000194 __VISetGammaImm  # I sig vi.a
+803D0C84 0000005C __VISetTrapFilter  # I sig vi.a
+803D0CE0 00000084 __VISetRGBOverDrive  # I sig vi.a
+803D0D74 00000048 __VISetRGBModeImm  # I sig vi.a
+803D0DBC 0000042C __VISetRevolutionModeSimple  # I sig vi.a
+803D11E8 0000002C PSMTXIdentity  # I sig mtx.a
+803D1214 00000034 PSMTXCopy  # I sig mtx.a
+803D1248 000000CC PSMTXConcat  # I sig
+803D1314 000000F8 PSMTXInverse  # I sig mtx.a
+803D140C 0000007C PSMTXRotRad  # I sig mtx.a
+803D1488 000000B0 PSMTXRotTrig  # I sig mtx.a
+803D156C 0000004C PSMTXTransApply  # I sig mtx.a
+803D15E0 00000054 PSMTXMultVec  # I sig mtx.a
+803D1634 00000098 C_MTXOrtho  # I sig mtx.a
+803D1950 00000130 __GXInitRevisionBits  # I sig gx.a
+803D1A80 00000504 GXInit  # I sig gx.a
+803D29F8 0000008C GXInitFifoBase  # I sig gx.a
+803D2A90 000000F8 CPGPLinkCheck  # I sig gx.a
+803D2B88 000001E0 GXSetCPUFifo  # I sig gx.a
+803D2D68 00000290 GXSetGPFifo  # I sig gx.a
+803D2FF8 00000100 __GXSaveFifo  # I sig gx.a
+803D32C0 0000007C __GXFifoInit  # I sig gx.a
+803D333C 000001A0 __GXCleanGPFifo  # I sig gx.a
+803D34EC 00000264 GXSetVtxDesc  # I sig gx.a
+803D3750 0000020C GXSetVtxDescv  # I sig gx.a
+803D395C 000000B0 __GXSetVCD  # I sig gx.a
+803D3A0C 0000012C __GXCalculateVLim  # I sig gx.a
+803D3B38 00000034 GXClearVtxDesc  # I sig gx.a
+803D3B6C 000001A0 GXSetVtxAttrFmt  # I sig gx.a
+803D3D0C 000001C4 GXSetVtxAttrFmtv  # I sig gx.a
+803D3ED0 00000080 __GXSetVAT  # I sig gx.a
+803D3F50 00000040 GXSetArray  # I sig gx.a
+803D3FA0 00000228 GXSetTexCoordGen2  # I sig gx.a
+803D4278 0000005C GXFlush  # I sig gx.a
+803D42D4 00000164 __GXAbort  # I sig gx.a
+803D4438 000001B4 GXAbortFrame  # I sig gx.a
+803D46AC 00000098 GXSetDrawDone  # I sig gx.a
+803D4744 000000C0 GXDrawDone  # I sig gx.a
+803D4864 0000005C GXPokeBlendMode  # I sig gx.a
+803D4AA8 00000064 __GXPEInit  # I sig gx.a
+803D4B0C 00000278 __GXSetDirtyState  # I sig gx.a
+803D4D84 0000014C GXBegin  # I sig gx.a
+803D4ED0 000000D8 __GXSendFlushPrim  # I sig gx.a
+803D504C 00000028 GXSetCullMode  # I sig gx.a
+803D5074 00000034 GXSetCoPlanar  # I sig gx.a
+803D514C 00000024 GXSetDispCopyDst  # I sig gx.a
+803D5170 0000011C GXSetTexCopyDst  # I sig gx.a
+803D528C 00000020 GXSetDispCopyFrame2Field  # I sig gx.a
+803D52AC 00000028 GXSetCopyClamp  # I sig gx.a
+803D52D4 000000CC GXSetDispCopyYScale  # I sig gx.a
+803D53A0 00000078 GXSetCopyClear  # I sig gx.a
+803D5418 000001E4 GXSetCopyFilter  # I sig gx.a
+803D5610 0000013C GXCopyDisp  # I sig gx.a
+803D574C 00000158 GXCopyTex  # I sig gx.a
+803D58A4 00000038 GXClearBoundingBox  # I sig gx.a
+803D5B48 000000A4 GXSetChanCtrl  # I sig gx.a
+803D5BEC 00000124 GXGetTexBufferSize  # I sig gx.a
+803D5D10 000000C0 __GetImageTileCount  # I sig gx.a
+803D5DD0 0000020C GXInitTexObj  # I sig gx.a
+803D5FDC 00000048 GXInitTexObjCI  # I sig gx.a
+803D6024 00000104 GXInitTexObjLOD  # I sig gx.a
+803D61A8 00000164 GXLoadTexObjPreLoaded  # I sig gx.a
+803D630C 00000054 GXLoadTexObj  # I sig gx.a
+803D6360 00000028 GXInitTlutObj  # I sig gx.a
+803D6388 00000094 GXLoadTlut  # I sig gx.a
+803D641C 000000B4 GXInitTexCacheRegion  # I sig gx.a
+803D64D0 00000020 GXInitTlutRegion  # I sig gx.a
+803D64F0 00000048 GXInvalidateTexAll  # I sig gx.a
+803D6560 00000090 __SetSURegs  # I sig gx.a
+803D65F0 00000168 __GXSetSUTexRegs  # I sig gx.a
+803D6758 00000354 __GXSetTmemConfig  # I sig gx.a
+803D6AAC 00000068 GXSetTevIndirect  # I sig gx.a
+803D6B14 00000154 GXSetIndTexMtx  # I sig gx.a
+803D6C68 00000104 GXSetIndTexCoordScale  # I sig gx.a
+803D6D6C 000000CC GXSetIndTexOrder  # I sig gx.a
+803D6E38 00000020 GXSetNumIndStages  # I sig gx.a
+803D6E58 00000048 GXSetTevDirect  # I sig gx.a
+803D6EF8 00000094 GXSetTevOp  # I sig gx.a
+803D70BC 00000060 GXSetTevColor  # I sig gx.a
+803D711C 00000064 GXSetTevColorS10  # I sig gx.a
+803D7180 0000005C GXSetTevKColor  # I sig gx.a
+803D72B8 0000007C GXSetTevSwapModeTable  # I sig gx.a
+803D7334 00000038 GXSetAlphaCompare  # I sig gx.a
+803D736C 0000008C GXSetZTexture  # I sig gx.a
+803D73F8 0000015C GXSetTevOrder  # I sig gx.a
+803D7554 00000024 GXSetNumTevStages  # I sig gx.a
+803D77A4 00000124 GXSetFogRangeAdj  # I sig gx.a
+803D78C8 00000050 GXSetBlendMode  # I sig gx.a
+803D7970 00000034 GXSetZMode  # I sig gx.a
+803D79D4 000000A8 GXSetPixelFmt  # I sig gx.a
+803D7AA8 00000030 GXSetDstAlpha  # I sig gx.a
+803D7AD8 00000034 GXSetFieldMask  # I sig gx.a
+803D7B0C 00000070 GXSetFieldMode  # I sig gx.a
+803D7B7C 00000074 GXCallDisplayList  # I sig gx.a
+803D7BF0 00000044 __GXSetProjection  # I sig gx.a
+803D7C34 00000064 GXSetProjection  # I sig gx.a
+803D7C98 0000004C GXSetProjectionv  # I sig gx.a
+803D7D60 00000058 GXLoadNrmMtxImm  # I sig gx.a
+803D7DEC 00000020 GXSetCurrentMtx  # I sig gx.a
+803D7E0C 000000B4 GXLoadTexMtxImm  # I sig gx.a
+803D7F10 00000090 __GXSetViewport  # I sig gx.a
+803D7FA0 0000002C GXSetViewport  # I sig gx.a
+803D7FCC 00000068 GXSetScissor  # I sig gx.a
+803D8034 0000003C GXSetScissorBoxOffset  # I sig gx.a
+803D8070 00000028 GXSetClipMode  # I sig gx.a
+803D8098 00000088 __GXSetMatrixIndex  # I sig gx.a
+803D8120 0000082C GXSetGPMetric  # I sig gx.a
+803D895C 00000030 __DVDFSInit  # I sig dvd.a
+803D898C 00000308 DVDConvertPathToEntrynum  # I sig dvd.a
+803D8C94 00000068 DVDFastOpen  # I sig dvd.a
+803D8CFC 000002AC DVDOpen  # I sig dvd.a
+803D8FCC 000001C0 entryToPath  # I sig dvd.a
+803D918C 000000D0 DVDReadAsyncPrio  # I sig dvd.a
+803D9274 00000128 DVDReadPrio  # I sig dvd.a
+803D945C 000000B4 StampCommand  # I sig dvd.a
+803D9AC8 000000F4 CategorizeError  # I sig dvd.a
+803DA678 00000338 stateCheckID  # I sig dvd.a
+803DB610 000000C4 stateCoverClosed  # I sig dvd.a
+803DC10C 00000328 stateReady  # I sig dvd.a
+803DD3C4 000000E4 DVDReadAbsAsyncPrio  # I sig dvd.a
+803DD57C 000000D8 DVDInquiryAsync  # I sig dvd.a
+803DD654 000000C8 DVDGetCommandBlockStatus  # I sig dvd.a
+803DD71C 0000009C DVDGetDriveStatus  # I sig dvd.a
+803DD7C8 00000050 DVDResume  # I sig dvd.a
+803DDC70 000000C8 __DVDGetCoverStatus  # I sig dvd.a
+803DDD7C 0000011C __DVDPrepareResetAsync  # I sig dvd.a
+803DDEA4 00000134 __DVDPrepareReset  # I sig dvd.a
+803DDFD8 00000020 __DVDTestAlarm  # I sig dvd.a
+803DE004 00000038 __DVDClearWaitingQueue  # I sig dvd.a
+803DE03C 00000068 __DVDPushWaitingQueue  # I sig dvd.a
+803DE0A4 000000A0 __DVDPopWaitingQueue  # I sig dvd.a
+803DE144 00000058 __DVDCheckWaitingQueue  # I sig dvd.a
+803DE19C 00000060 __DVDGetNextWaitingQueue  # I sig dvd.a
+803DE1FC 00000060 __DVDDequeueWaitingQueue  # I sig dvd.a
+803DEB60 000000F0 DVDCompareDiskID  # I sig dvd.a
+803DED20 0000005C DVDSetAutoFatalMessaging  # I sig dvd.a
+803DF204 00000264 DVDLowInit  # I sig dvd.a
+803DF468 00000188 DVDLowReadDiskID  # I sig dvd.a
+803DF5F0 00000268 DVDLowOpenPartition  # I sig dvd.a
+803E00C4 00000194 DVDLowUnencryptedRead  # I sig dvd.a
+803E03EC 00000168 DVDLowInquiry  # I sig dvd.a
+803E0554 00000168 DVDLowRequestError  # I sig dvd.a
+803E06C8 0000017C DVDLowReset  # I sig dvd.a
+803E0B6C 00000180 DVDLowSetMaximumRotation  # I sig dvd.a
+803E0CEC 000001B0 DVDLowRead  # I sig dvd.a
+803E0E9C 0000017C DVDLowSeek  # I sig dvd.a
+803E14D0 0000007C AIInitDMA  # I sig ai.a
+803E15B4 00000180 AIInit  # I sig ai.a
+803E17E8 00000064 __AICallbackStackSwitch  # I sig ai.a
+803E184C 000001C4 __AI_SRC_INIT  # I sig ai.a
+803E53D0 000000A0 ARCInitHandle  # I sig arc.a
+803E5714 00000050 ARCFastOpen  # I sig arc.a
+803E5764 00000264 ARCConvertPathToEntrynum  # I sig arc.a
+803E5BB4 00000058 ARCChangeDir  # I sig arc.a
+803E5C0C 0000007C ARCOpenDir  # I sig arc.a
+803E5C88 000000B8 ARCReadDir  # I sig arc.a
+803E5D48 00000114 TPLBind  # I sig tpl.a
+803E5E5C 00000020 TPLGet  # I sig tpl.a
+803E60A4 00000054 AXFXReverbHiExpShutdown  # I sig axfx.a
+803E6614 00000174 __AllocDelayLine  # I sig axfx.a
+803E6788 00000124 __BzeroDelayLines  # I sig axfx.a
+803E68AC 00000114 __FreeDelayLine  # I sig axfx.a
+803E69C0 00000324 __InitParams  # I sig axfx.a
+803E6D1C 00000140 FindContainHeap_  # I sig mem.a
+803E6E5C 000001C0 MEMiInitHeapHead  # I sig mem.a
+803E7188 00000204 AllocUsedBlockFromFreeBlock_  # I sig mem.a
+803E738C 000000DC AllocFromHead_  # I sig mem.a
+803E7468 000000C8 AllocFromTail_  # I sig mem.a
+803E7530 00000168 RecycleRegion_  # I sig mem.a
+803E7698 000000B0 MEMCreateExpHeapEx  # I sig mem.a
+803E7778 000000B0 MEMAllocFromExpHeapEx  # I sig mem.a
+803E7828 000000CC MEMFreeToExpHeap  # I sig mem.a
+803E97CC 000000C0 DSPInit  # I sig dsp.a
+803E9E84 000001A4 __DSP_exec_task  # I sig dsp.a
+803EA028 0000018C __DSP_boot_task  # I sig dsp.a
+803EA1B4 0000009C __DSP_insert_task  # I sig dsp.a
+803EA250 00000094 __DSP_remove_task  # I sig dsp.a
+803EA82C 00000200 __CARDStart  # I sig card.a
+803EAA2C 0000013C __CARDWritePage  # I sig card.a
+803EAB68 00000108 __CARDEraseSector  # I sig card.a
+803EAC70 000000BC CARDInit  # I sig card.a
+803EAD34 000000B4 __CARDGetControlBlock  # I sig card.a
+803EADE8 00000064 __CARDPutControlBlock  # I sig card.a
+803EAE4C 00000150 CARDFreeBlocks  # I sig card.a
+803EB020 00000094 __CARDSync  # I sig card.a
+803EB1EC 00000048 __CARDWrite  # I sig card.a
+803EB3D4 00000178 __CARDAllocBlock  # I sig card.a
+803EB54C 000000AC __CARDUpdateFatBlock  # I sig card.a
+803EB794 000000C0 __CARDUpdateDir  # I sig card.a
+803EB854 000001F4 __CARDCheckSum  # I sig card.a
+803EBA48 0000036C VerifyID  # I sig card.a
+803EC86C 00000054 CARDCheck  # I sig card.a
+803EC8C0 000000CC IsCard  # I sig card.a
+803EC98C 00000184 CARDProbeEx  # I sig card.a
+803ECB10 000000AC CARDUnmount  # I sig card.a
+803ECBBC 00000060 __CARDCompareFileName  # I sig card.a
+803ECC1C 00000138 __CARDIsWritable  # I sig card.a
+803ECD54 00000150 __CARDIsReadable  # I sig card.a
+803ED074 00000054 CARDClose  # I sig card.a
+803ED1F8 00000214 CARDCreateAsync  # I sig card.a
+803ED40C 00000048 CARDCreate  # I sig card.a
+803ED454 00000154 UpdateIconOffsets  # I sig card.a
+803ED5A8 0000011C CARDGetStatus  # I sig card.a
+803EDB08 00000048 CARDSetStatus  # I sig card.a
+803EDDD8 000000B0 NANDDelete  # I sig nand.a
+803EDF20 000000C0 NANDPrivateDeleteAsync  # I sig nand.a
+803EE1A0 000000A0 NANDSeek  # I sig nand.a
+803EE240 000000B0 NANDSeekAsync  # I sig nand.a
+803EE660 00000054 nandComposePerm  # I sig nand.a
+803EE6B4 0000008C nandSplitPerm  # I sig nand.a
+803EE740 00000154 nandGetStatus  # I sig nand.a
+803EE9D0 00000084 NANDPrivateGetStatusAsync  # I sig nand.a
+803EEC00 00000114 nandOpen  # I sig nand.a
+803EF674 000000D4 nandRemoveTailToken  # I sig nand.a
+803EF748 000000D4 nandGetHeadToken  # I sig nand.a
+803EF81C 00000098 nandGetRelativeName  # I sig nand.a
+803EF8B4 0000013C nandConvertPath  # I sig nand.a
+803EF9F0 00000034 nandIsPrivatePath  # I sig nand.a
+803EFA24 00000058 nandIsUnderPrivatePath  # I sig nand.a
+803EFBF4 000000C8 nandGenerateAbsPath  # I sig nand.a
+803EFCBC 000000A4 nandGetParentDirectory  # I sig nand.a
+803F0348 000002D4 nandGetType  # I sig nand.a
+803F087C 000000BC nandCalcUsage  # I sig nand.a
+803F0938 00000108 NANDCheck  # I sig nand.a
+803F1124 000000A0 SCInit  # I sig sc.a
+803F12E0 00000114 SCReloadConfFileAsync  # I sig sc.a
+803F1778 0000024C ParseConfBuf  # I sig sc.a
+803F19C4 00000198 UnpackItem  # I sig sc.a
+803F1B5C 00000190 DeleteItemByID  # I sig sc.a
+803F1CEC 00000278 CreateItemByID  # I sig sc.a
+803F2168 00000118 SCReplaceIntegerItem  # I sig sc.a
+803F2634 0000021C SCFlushAsync  # I sig sc.a
+803F2BDC 00000074 SCGetDisplayOffsetH  # I sig sc.a
+803F2CB0 0000006C SCGetLanguage  # I sig sc.a
+803F2DD0 00000064 SCGetSoundMode  # I sig sc.a
+803F2EA4 00000068 SCGetBtDpdSensibility  # I sig sc.a
+803F30CC 0000016C __SCF1  # I sig sc.a
+803F3340 0000004C IPCInit  # I sig ipc.a
+803F340C 0000002C strnlen  # I sig ipc.a
+803F3438 00000258 IpcReplyHandler  # I sig ipc.a
+803F383C 000000B4 IPCCltInit  # I sig ipc.a
+803F3BA4 00000118 IOS_OpenAsync  # I sig ipc.a
+803F3CBC 00000120 IOS_Open  # I sig ipc.a
+803F3DDC 000000C0 IOS_CloseAsync  # I sig ipc.a
+803F3E9C 000000A8 IOS_Close  # I sig ipc.a
+803F3F44 00000100 IOS_ReadAsync  # I sig ipc.a
+803F414C 00000100 IOS_WriteAsync  # I sig ipc.a
+803F4354 000000E0 IOS_SeekAsync  # I sig ipc.a
+803F451C 00000138 IOS_IoctlAsync  # I sig ipc.a
+803F4654 00000130 IOS_Ioctl  # I sig ipc.a
+803F4784 0000013C __ios_Ioctlv  # I sig ipc.a
+803F48C0 000000E4 IOS_IoctlvAsync  # I sig ipc.a
+803F49A4 000000DC IOS_Ioctlv  # I sig ipc.a
+803F4D7C 00000130 iosCreateHeap  # I sig ipc.a
+803F50B4 000001EC iosFree  # I sig ipc.a
+803F52A0 000000B8 IPCiProfInit  # I sig ipc.a
+803F5358 00000080 IPCiProfQueueReq  # I sig ipc.a
+803F53E8 0000007C IPCiProfReply  # I sig ipc.a
+803F58F4 00000154 ISFS_ReadDir  # I sig fs.a
+803F5A48 00000148 ISFS_ReadDirAsync  # I sig fs.a
+803F5D98 00000158 ISFS_GetAttr  # I sig fs.a
+803F5EF0 00000134 ISFS_GetAttrAsync  # I sig fs.a
+803F6024 000000D8 ISFS_Delete  # I sig fs.a
+803F60FC 000000D0 ISFS_DeleteAsync  # I sig fs.a
+803F61CC 00000104 ISFS_Rename  # I sig fs.a
+803F62D0 00000138 ISFS_GetUsage  # I sig fs.a
+803F65F0 000000C8 ISFS_Open  # I sig fs.a
+803F66B8 000000B8 ISFS_OpenAsync  # I sig fs.a
+803F6844 0000008C ISFS_SeekAsync  # I sig fs.a
+803F6A5C 00000084 ISFS_CloseAsync  # I sig fs.a
+803F6B70 00000130 ClampStick  # I sig pad.a
+803F6CA0 000000F0 PADClamp  # I sig pad.a
+803F6D90 000001A4 UpdateOrigin  # I sig pad.a
+803F75EC 00000108 PADReset  # I sig pad.a
+803F76F4 0000010C PADRecalibrate  # I sig pad.a
+803F857C 0000005C __PADDisableRecalibration  # I sig pad.a
+803F8B60 00000104 WPADiRadioSensitivity  # I sig wpad.a
+803F8C64 00000BAC IsControllerDataChanged  # I sig wpad.a
+803FA758 00000044 WPADGetRadioSensitivity  # I sig wpad.a
+803FB2F0 00000100 WPADiRetrieveChannel  # I sig wpad.a
+803FB9EC 0000008C WPADProbe  # I sig wpad.a
+803FBF20 000000CC WPADControlMotor  # I sig wpad.a
+803FBFEC 00000034 WPADEnableMotor  # I sig wpad.a
+803FC020 00000034 WPADIsMotorEnabled  # I sig wpad.a
+803FC23C 000000AC WPADSaveConfig  # I sig wpad.a
+803FC488 0000017C WPADSetAutoSamplingBuf  # I sig wpad.a
+803FC604 00000058 WPADGetLatestIndexInBuf  # I sig wpad.a
+803FC65C 000000C4 WPADiExcludeButton  # I sig wpad.a
+803FC8A0 00000044 WPADIsDpdEnabled  # I sig wpad.a
+803FDF84 00000138 IsBusyStream  # I sig wpad.a
+803FE0BC 00000084 WPADCanSendStreamData  # I sig wpad.a
+803FE350 00000034 WPADSetSpeakerVolume  # I sig wpad.a
+803FFDA4 00000060 WPADiClearQueue  # I sig wpad.a
+80401218 00000190 getGameInfo  # I sig wpad.a
+804013A8 000000B0 WPADiHIDParser  # I sig wpad.a
+8040608C 000002C0 WPADiDecode  # I sig wpad.a
+804067DC 000000FC EUARTInit  # I sig euart.a
+804068D8 00000048 InitializeUART  # I sig euart.a
+80406920 0000022C WriteUARTN  # I sig euart.a
+80406B4C 000000A8 USB_LOG  # I sig usb.a
+80406BF4 000000AC USB_ERR  # I sig usb.a
+80406CA0 000000F8 IUSB_OpenLib  # I sig usb.a
+80407BEC 0000008C IUSB_WriteCtrlMsgAsync  # I sig usb.a
+80407C78 00000050 App_MEMfree  # I sig wud.a
+80408BBC 00000098 WUDiTerminateDevice  # I sig wud.a
+80408C54 000000B4 WUDiDeleteDevice  # I sig wud.a
+80408E84 00000114 WUDiClearUnregisteredDevice  # I sig wud.a
+80409BB4 0000004C WUDRegisterAllocator  # I sig wud.a
+80409E20 0000003C WUDGetStatus  # I sig wud.a
+80409E5C 00000048 WUDGetBufferStatus  # I sig wud.a
+80409EA4 0000006C WUDSetSniffMode  # I sig wud.a
+8040A484 000000EC WUDSetDisableChannel  # I sig wud.a
+8040A628 00000058 WUDSetVisibility  # I sig wud.a
+8040AF1C 000000D8 WUDiGetDevInfo  # I sig wud.a
+8040AFF4 000000C0 WUDiGetNewDevInfo  # I sig wud.a
+8040C738 00000054 _WUDGetDevAddr  # I sig wud.a
+8040C844 0000003C _WUDGetLinkNumber  # I sig wud.a
+8040CE18 0000003C bta_hh_co_data  # I sig wud.a
+8040CECC 00000220 gki_init_free_queue  # I sig bte.a
+8040D0EC 000002AC gki_buffer_init  # I sig bte.a
+8040D3AC 000001A0 GKI_getbuf  # I sig bte.a
+8040D54C 000000E8 GKI_getpoolbuf  # I sig bte.a
+8040D634 00000170 GKI_freebuf  # I sig bte.a
+8040D7A4 00000044 GKI_get_buf_size  # I sig bte.a
+8040D7E8 000001BC GKI_send_msg  # I sig bte.a
+8040D9A4 000000B0 GKI_read_mbox  # I sig bte.a
+8040DA54 0000013C GKI_enqueue  # I sig bte.a
+8040DB90 00000140 GKI_enqueue_head  # I sig bte.a
+8040DCD0 000000A0 GKI_dequeue  # I sig bte.a
+8040DD70 000000C4 GKI_remove_from_queue  # I sig bte.a
+8040DE68 00000348 GKI_create_pool  # I sig bte.a
+8040E1B0 00000160 GKI_delete_pool  # I sig bte.a
+8040E310 000000BC gki_timers_init  # I sig bte.a
+8040E3E0 00000150 GKI_start_timer  # I sig bte.a
+8040E530 00000088 GKI_stop_timer  # I sig bte.a
+8040E5CC 0000008C GKI_update_timer_list  # I sig bte.a
+8040E658 000000EC GKI_add_to_timer_list  # I sig bte.a
+8040E744 00000124 GKI_remove_from_timer_list  # I sig bte.a
+8040E868 00000090 GKI_init  # I sig bte.a
+8040E8F8 000000A8 GKI_shutdown  # I sig bte.a
+8040E9B0 000000A4 GKI_send_event  # I sig bte.a
+8040EA80 00000044 GKI_disable  # I sig bte.a
+8040EAC8 0000002C GKI_os_malloc  # I sig bte.a
+8040EB1C 00000398 hcisu_h2_receive_msg  # I sig bte.a
+8040EEB4 000001AC hcisu_h2_send_msg_now  # I sig bte.a
+8040FC9C 000000AC UUSB_Close  # I sig bte.a
+8040FD48 00000044 UUSB_Unregister  # I sig bte.a
+8040FDAC 00000064 bte_hcisu_task  # I sig bte.a
+8040FE10 00000024 bte_hcisu_close  # I sig bte.a
+804100C8 00000034 BTA_CleanUp  # I sig bte.a
+8041012C 00000040 btu_task_init  # I sig bte.a
+804104F8 00000070 btu_start_timer  # I sig bte.a
+8041057C 00000034 bdcpy  # I sig bte.a
+804105B0 000000A0 bdcmp  # I sig bte.a
+804108A4 00000064 bta_sys_init  # I sig bte.a
+80410908 000000EC bta_sys_event  # I sig bte.a
+804109F4 00000020 bta_sys_timer_update  # I sig bte.a
+80410A78 00000068 bta_sys_disable  # I sig bte.a
+80410AE8 0000004C ptim_init  # I sig bte.a
+80411D18 000001A0 bta_dm_find_services  # I sig bte.a
+80411EB8 000000E0 bta_dm_discover_next_device  # I sig bte.a
+80413048 00000088 BTA_EnableBluetooth  # I sig bte.a
+80413108 00000038 BTA_DmIsDeviceUp  # I sig bte.a
+80413140 00000064 BTA_DmSetDeviceName  # I sig bte.a
+804131A4 00000058 BTA_DmSetVisibility  # I sig bte.a
+804131FC 00000084 BTA_DmSearch  # I sig bte.a
+804132B8 0000008C BTA_DmPinReply  # I sig bte.a
+80413344 000000F0 BTA_DmAddDevice  # I sig bte.a
+80413434 00000048 BTA_DmRemoveDevice  # I sig bte.a
+80413614 00000068 bta_dm_init_pm  # I sig bte.a
+80413A14 00000380 bta_dm_pm_set_mode  # I sig bte.a
+80414030 00000174 bta_hh_api_enable  # I sig bte.a
+804141A4 00000104 bta_hh_api_disable  # I sig bte.a
+804142A8 000000A4 bta_hh_disc_cmpl  # I sig bte.a
+80414480 00000194 bta_hh_start_sdp  # I sig bte.a
+804151FC 0000011C bta_hh_get_acl_q_info  # I sig bte.a
+80415778 00000088 BTA_HhEnable  # I sig bte.a
+8041589C 000000B4 BTA_HhOpen  # I sig bte.a
+80415950 00000090 BTA_HhSendData  # I sig bte.a
+804159E0 000000A8 BTA_HhAddDev  # I sig bte.a
+80415A88 0000006C BTA_HhRemoveDev  # I sig bte.a
+80415AF4 00000054 BTA_HhGetAclQueueInfo  # I sig bte.a
+80415B48 00000354 bta_hh_sm_execute  # I sig bte.a
+80415FE8 000000B4 bta_hh_evt_code  # I sig bte.a
+8041609C 0000013C bta_hh_find_cb  # I sig bte.a
+804161D8 00000080 bta_hh_clean_up_kdev  # I sig bte.a
+80416258 000000BC bta_hh_add_device_to_list  # I sig bte.a
+80416314 00000054 bta_hh_tod_spt  # I sig bte.a
+80416368 000000E0 bta_hh_trace_dev_db  # I sig bte.a
+80416464 00000084 btm_handle_to_acl_index  # I sig bte.a
+804167FC 000000C4 btm_acl_removed  # I sig bte.a
+804168C0 00000064 btm_acl_device_down  # I sig bte.a
+80416B40 00000170 btm_acl_encrypt_change  # I sig bte.a
+80416CB0 000001F0 BTM_SetLinkPolicy  # I sig bte.a
+80416FB4 0000008C btm_read_remote_version_complete  # I sig bte.a
+80417040 0000022C btm_read_remote_features_complete  # I sig bte.a
+8041727C 000000D8 BTM_IsAclConnectionUp  # I sig bte.a
+80417354 0000005C BTM_GetNumAclLinks  # I sig bte.a
+804173C0 0000009C BTM_GetHCIConnHandle  # I sig bte.a
+8041745C 0000009C btm_process_clk_off_comp_evt  # I sig bte.a
+804174F8 000001F4 btm_acl_role_changed  # I sig bte.a
+804176EC 0000005C btm_acl_timeout  # I sig bte.a
+80417748 000001A0 btm_get_max_packet_size  # I sig bte.a
+804178E8 00000044 BTM_AclRegisterForChanges  # I sig bte.a
+8041792C 000000D8 btm_qos_setup_complete  # I sig bte.a
+80417A04 0000013C BTM_ReadRSSI  # I sig bte.a
+80417B40 0000013C BTM_ReadLinkQuality  # I sig bte.a
+80417EB0 000000BC btm_remove_acl  # I sig bte.a
+80417F6C 00000220 btm_chg_all_acl_pkt_types  # I sig bte.a
+8041818C 00000188 BTM_SecAddDevice  # I sig bte.a
+80418314 000000AC BTM_SecDeleteDevice  # I sig bte.a
+804183C0 000000A0 BTM_SecReadDevName  # I sig bte.a
+80418460 00000120 btm_sec_alloc_dev  # I sig bte.a
+80418580 000000B8 btm_find_dev_by_handle  # I sig bte.a
+80418638 00000088 btm_find_dev  # I sig bte.a
+804186C0 00000198 btm_find_oldest_dev  # I sig bte.a
+80418858 000000A0 btm_dev_init  # I sig bte.a
+804188F8 000000B0 btm_db_reset  # I sig bte.a
+804189A8 0000009C BTM_DeviceReset  # I sig bte.a
+80418A44 000000A8 BTM_SendHciReset  # I sig bte.a
+80418B08 000000F0 BTM_SetAfhChannels  # I sig bte.a
+80418BF8 00000298 btm_dev_timeout  # I sig bte.a
+80419818 00000040 BTM_ReadLocalDeviceAddr  # I sig bte.a
+804198A0 0000004C BTM_ReadLocalVersion  # I sig bte.a
+804198EC 00000080 BTM_SetDeviceClass  # I sig bte.a
+804199A4 000000FC BTM_VendorSpecificCommand  # I sig bte.a
+80419AA0 0000006C btm_vsc_complete  # I sig bte.a
+80419B0C 00000038 BTM_RegisterForVSEvents  # I sig bte.a
+80419B44 00000098 btm_vendor_specific_evt  # I sig bte.a
+80419BDC 000000A0 BTM_WritePageTimeout  # I sig bte.a
+80419C7C 000000D8 BTM_ReadStoredLinkKey  # I sig bte.a
+80419D54 000000D0 BTM_WriteStoredLinkKey  # I sig bte.a
+80419E24 000000D0 BTM_DeleteStoredLinkKey  # I sig bte.a
+8041A034 0000018C btm_return_link_keys_evt  # I sig bte.a
+8041A1C0 00000020 btm_report_device_status  # I sig bte.a
+8041A1E0 00000078 btm_discovery_db_init  # I sig bte.a
+8041A258 000000B8 btm_discovery_db_reset  # I sig bte.a
+8041A314 00000284 BTM_SetDiscoverability  # I sig bte.a
+8041A6F8 00000098 BTM_SetInquiryMode  # I sig bte.a
+8041A790 00000188 BTM_SetConnectability  # I sig bte.a
+8041A928 00000108 BTM_CancelInquiry  # I sig bte.a
+8041AA30 000001B4 BTM_StartInquiry  # I sig bte.a
+8041ABE4 000000E8 BTM_ReadRemoteDeviceName  # I sig bte.a
+8041ACCC 00000078 BTM_CancelRemoteDeviceName  # I sig bte.a
+8041AD44 000000C0 BTM_InqDbRead  # I sig bte.a
+8041AE04 000000B8 BTM_InqDbFirst  # I sig bte.a
+8041AEBC 0000013C BTM_InqDbNext  # I sig bte.a
+8041AFF8 000000D0 BTM_ClearInqDb  # I sig bte.a
+8041B0C8 00000198 btm_inq_db_reset  # I sig bte.a
+8041B264 000000DC btm_inq_find_bdaddr  # I sig bte.a
+8041B340 00000104 btm_inq_db_new  # I sig bte.a
+8041B444 000000E4 btm_set_inq_event_filter  # I sig bte.a
+8041B748 00000278 btm_process_inq_results  # I sig bte.a
+8041B9C0 00000104 btm_process_inq_complete  # I sig bte.a
+8041BAC4 00000150 btm_initiate_rem_name  # I sig bte.a
+8041BC14 00000158 btm_process_remote_name  # I sig bte.a
+8041BD6C 00000040 btm_inq_rmt_name_failed  # I sig bte.a
+8041BDAC 0000005C btm_init  # I sig bte.a
+8041BE08 000000BC BTM_PmRegister  # I sig bte.a
+8041BEC4 000001D0 BTM_SetPowerMode  # I sig bte.a
+8041C094 000000B8 BTM_ReadPowerMode  # I sig bte.a
+8041C14C 00000078 btm_pm_reset  # I sig bte.a
+8041C1C4 00000050 btm_pm_sm_alloc  # I sig bte.a
+8041C214 0000021C btm_pm_compare_modes  # I sig bte.a
+8041C430 00000160 btm_pm_get_set_mode  # I sig bte.a
+8041C590 00000234 btm_pm_snd_md_req  # I sig bte.a
+8041C7C4 000000B0 btm_pm_proc_cmd_status  # I sig bte.a
+8041C874 00000228 btm_pm_proc_mode_change  # I sig bte.a
+8041CA9C 00000044 btm_sco_init  # I sig bte.a
+8041CAE0 000001DC btm_esco_conn_rsp  # I sig bte.a
+8041CCBC 0000018C btm_sco_chk_pend_unpark  # I sig bte.a
+8041CE48 000001E0 btm_sco_conn_req  # I sig bte.a
+8041D028 000001A0 btm_sco_connected  # I sig bte.a
+8041D1C8 000000B8 BTM_RemoveSco  # I sig bte.a
+8041D280 00000084 btm_remove_sco_links  # I sig bte.a
+8041D304 00000114 btm_sco_removed  # I sig bte.a
+8041D418 000000B4 btm_sco_acl_removed  # I sig bte.a
+8041D4D0 000001A8 BTM_ChangeEScoLinkParms  # I sig bte.a
+8041D678 00000104 btm_esco_proc_conn_chg  # I sig bte.a
+8041D77C 00000070 btm_is_sco_active  # I sig bte.a
+8041D7EC 00000060 btm_num_sco_links_active  # I sig bte.a
+8041D84C 00000088 btm_is_sco_active_by_bdaddr  # I sig bte.a
+8041D8D4 00000078 BTM_SecRegister  # I sig bte.a
+8041D94C 00000050 BTM_SecAddRmtNameNotifyCallback  # I sig bte.a
+8041D99C 00000054 BTM_SecDeleteRmtNameNotifyCallback  # I sig bte.a
+8041D9F0 000000B0 BTM_SetPinType  # I sig bte.a
+8041DAA0 00000228 BTM_SetSecurityLevel  # I sig bte.a
+8041DCC8 000000C4 BTM_PINCodeReply  # I sig bte.a
+8041DD8C 000001DC BTM_DeviceAuthorized  # I sig bte.a
+8041DF68 000003CC BTM_SecBond  # I sig bte.a
+8041E334 00000464 btm_sec_l2cap_access_req  # I sig bte.a
+8041E798 0000029C btm_sec_mx_access_request  # I sig bte.a
+8041EA34 0000012C btm_sec_conn_req  # I sig bte.a
+8041EB7C 00000040 btm_sec_dev_reset  # I sig bte.a
+8041EBBC 000000B4 btm_sec_abort_access_req  # I sig bte.a
+8041EC70 000002E8 btm_sec_rmt_name_request_complete  # I sig bte.a
+8041EF58 00000344 btm_sec_auth_complete  # I sig bte.a
+8041F29C 000000FC btm_sec_mkey_comp_event  # I sig bte.a
+8041F398 0000013C btm_sec_encrypt_change  # I sig bte.a
+8041F4D4 00000040 btm_sec_is_bonding  # I sig bte.a
+8041F514 00000480 btm_sec_connected  # I sig bte.a
+8041F994 000000BC btm_sec_disconnect  # I sig bte.a
+8041FA50 0000013C btm_sec_disconnected  # I sig bte.a
+8041FB8C 000001AC btm_sec_link_key_notification  # I sig bte.a
+8041FD38 00000130 btm_sec_link_key_request  # I sig bte.a
+8041FEDC 0000035C btm_sec_pin_code_request  # I sig bte.a
+80420238 00000050 btm_sec_update_clock_offset  # I sig bte.a
+80420288 000003E0 btm_sec_execute_procedure  # I sig bte.a
+80420668 0000011C btm_sec_start_authorization  # I sig bte.a
+80420864 00000034 btm_read_trusted_mask  # I sig bte.a
+80420898 000005B8 btu_hcif_process_event  # I sig bte.a
+80420E50 0000018C btu_hcif_send_cmd  # I sig bte.a
+80420FDC 000000DC btu_hcif_connection_comp_evt  # I sig bte.a
+804210B8 0000008C btu_hcif_connection_request_evt  # I sig bte.a
+80421144 00000100 btu_hcif_qos_setup_comp_evt  # I sig bte.a
+80421244 000000E0 btu_hcif_esco_connection_comp_evt  # I sig bte.a
+80421324 00000158 btu_hcif_hdl_command_complete  # I sig bte.a
+8042147C 00000118 btu_hcif_command_complete_evt  # I sig bte.a
+80421594 00000200 btu_hcif_hdl_command_status  # I sig bte.a
+80421794 00000128 btu_hcif_command_status_evt  # I sig bte.a
+804218BC 00000158 btu_hcif_cmd_timeout  # I sig bte.a
+80421A14 000000E0 btu_hcif_link_key_notification_evt  # I sig bte.a
+80421B20 0000004C BTE_Init  # I sig bte.a
+80421B6C 000000E0 WBT_ExtCreateRecord  # I sig bte.a
+80421C4C 00000060 GAP_Init  # I sig bte.a
+80421CAC 00000070 gap_conn_init  # I sig bte.a
+80422E04 000000A8 btsnd_hcic_inquiry  # I sig bte.a
+80422F0C 000000C0 btsnd_hcic_per_inq_mode  # I sig bte.a
+80422FCC 000000E0 btsnd_hcic_create_conn  # I sig bte.a
+804230AC 00000088 btsnd_hcic_disconnect  # I sig bte.a
+80423134 0000008C btsnd_hcic_add_SCO_conn  # I sig bte.a
+8042327C 000001A0 btsnd_hcic_link_key_req_reply  # I sig bte.a
+804234BC 000001E4 btsnd_hcic_pin_code_req_reply  # I sig bte.a
+80423740 00000090 btsnd_hcic_change_conn_type  # I sig bte.a
+8042384C 0000008C btsnd_hcic_set_conn_encrypt  # I sig bte.a
+804238D8 000000D8 btsnd_hcic_rmt_name_req  # I sig bte.a
+80423BC4 000000FC btsnd_hcic_setup_esco_conn  # I sig bte.a
+80423CC0 000000E8 btsnd_hcic_accept_esco_conn  # I sig bte.a
+80423EBC 000000CC btsnd_hcic_sniff_mode  # I sig bte.a
+80424574 000001C0 btsnd_hcic_write_stored_key  # I sig bte.a
+804247E4 00000140 btsnd_hcic_change_name  # I sig bte.a
+80424B84 000000BC btsnd_hcic_set_host_buf_size  # I sig bte.a
+80424F04 00000078 btsnd_hcic_read_rssi  # I sig bte.a
+80424F7C 00000420 btsnd_hcic_set_afh_channels  # I sig bte.a
+80425520 00000068 HID_DevInit  # I sig bte.a
+80425588 000000C0 hidd_conn_initiate  # I sig bte.a
+80425710 000001D8 hidd_pm_set_now  # I sig bte.a
+804258E8 00000158 hidd_pm_proc_mode_change  # I sig bte.a
+80425A8C 000000C8 HID_HostGetSDPRecord  # I sig bte.a
+80425FA4 00000044 HID_HostInit  # I sig bte.a
+80425FE8 0000007C HID_HostRegister  # I sig bte.a
+80426064 000000E4 HID_HostDeregister  # I sig bte.a
+80426148 00000190 HID_HostAddDev  # I sig bte.a
+804262D8 000000C8 HID_HostRemoveDev  # I sig bte.a
+804263A0 00000064 HID_HostOpenDev  # I sig bte.a
+80426404 00000140 HID_HostWriteDev  # I sig bte.a
+80426544 000000A0 HID_HostCloseDev  # I sig bte.a
+804265E4 00000228 HID_HostSetSecurityLevel  # I sig bte.a
+8042680C 00000158 hidh_conn_reg  # I sig bte.a
+80426964 000000A4 hidh_conn_disconnect  # I sig bte.a
+80426D90 0000014C hidh_proc_repage_timeout  # I sig bte.a
+80428488 0000029C hidh_conn_snd_data  # I sig bte.a
+80428820 0000002C hidh_conn_dereg  # I sig bte.a
+8042884C 0000019C L2CA_Register  # I sig bte.a
+804289E8 00000090 L2CA_Deregister  # I sig bte.a
+80428A78 00000234 L2CA_ConnectReq  # I sig bte.a
+80428CAC 00000190 L2CA_ConnectRsp  # I sig bte.a
+80428E3C 000000B8 L2CA_ConfigReq  # I sig bte.a
+80428EF4 000000D0 L2CA_ConfigRsp  # I sig bte.a
+8042910C 00000124 L2CA_DataWrite  # I sig bte.a
+80429230 000000C8 L2CA_SetIdleTimeout  # I sig bte.a
+804292F8 00000100 L2CA_SetIdleTimeoutByBdAddr  # I sig bte.a
+80429418 0000004C l2c_csm_execute  # I sig bte.a
+8042A750 000001A4 forward_peer_data  # I sig bte.a
+8042A8F4 00000154 l2c_link_hci_conn_req  # I sig bte.a
+8042AA48 00000238 l2c_link_hci_conn_comp  # I sig bte.a
+8042AD34 000000BC l2c_link_hci_disc_comp  # I sig bte.a
+8042ADF0 00000070 l2c_link_hci_qos_violation  # I sig bte.a
+8042AFD4 00000108 l2c_link_send_to_lower  # I sig bte.a
+8042B0DC 000002CC l2c_link_check_send_pkts  # I sig bte.a
+8042B3A8 00000198 l2c_link_adjust_allocation  # I sig bte.a
+8042B540 000000E4 l2c_link_process_num_completed_pkts  # I sig bte.a
+8042B638 000001D0 l2cap_link_chk_pkt_start  # I sig bte.a
+8042B808 0000006C l2cap_link_chk_pkt_end  # I sig bte.a
+8042B874 00000080 l2c_link_role_changed  # I sig bte.a
+8042B8F4 0000006C l2c_link_role_change_failed  # I sig bte.a
+8042B960 000000DC l2c_link_segments_xmitted  # I sig bte.a
+8042BA3C 00000044 l2c_pin_code_request  # I sig bte.a
+8042BA80 00000114 l2c_init  # I sig bte.a
+8042BB94 00000330 l2c_rcv_acl_data  # I sig bte.a
+8042BEC4 00000A70 process_l2cap_cmd  # I sig bte.a
+8042C934 00000050 l2c_process_timeout  # I sig bte.a
+8042C984 0000012C l2c_process_held_packets  # I sig bte.a
+8042CAB0 000000D4 l2cu_allocate_lcb  # I sig bte.a
+8042CB84 00000100 l2cu_release_lcb  # I sig bte.a
+8042CC84 00000088 l2cu_find_lcb_by_bd_addr  # I sig bte.a
+8042CDAC 000000C4 l2cu_build_header  # I sig bte.a
+8042CE70 000000FC l2cu_send_peer_cmd_reject  # I sig bte.a
+8042CF6C 000000C4 l2cu_send_peer_connect_req  # I sig bte.a
+8042D030 000000D8 l2cu_send_peer_connect_rsp  # I sig bte.a
+8042D108 000000C0 l2cu_reject_connection  # I sig bte.a
+8042D1C8 000002F8 l2cu_send_peer_config_req  # I sig bte.a
+8042D4C0 000002F8 l2cu_send_peer_config_rsp  # I sig bte.a
+8042D7B8 000001B4 l2cu_send_peer_config_rej  # I sig bte.a
+8042D96C 000000D4 l2cu_send_peer_disc_req  # I sig bte.a
+8042DA40 000000C0 l2cu_send_peer_disc_rsp  # I sig bte.a
+8042DB00 00000170 l2cu_send_peer_echo_req  # I sig bte.a
+8042DC70 0000019C l2cu_send_peer_echo_rsp  # I sig bte.a
+8042DE0C 000000A4 l2cu_send_peer_info_rsp  # I sig bte.a
+8042DEB0 0000010C l2cu_allocate_ccb  # I sig bte.a
+8042DFBC 000001A4 l2cu_release_ccb  # I sig bte.a
+8042E160 0000005C l2cu_find_ccb_by_cid  # I sig bte.a
+8042E1BC 0000004C l2cu_allocate_rcb  # I sig bte.a
+8042E218 000000B8 l2cu_find_rcb_by_psm  # I sig bte.a
+8042E2D0 00000148 l2cu_process_peer_cfg_req  # I sig bte.a
+8042E458 00000110 l2cu_process_our_cfg_req  # I sig bte.a
+8042E5A8 0000006C l2cu_device_reset  # I sig bte.a
+8042E614 00000118 l2cu_create_conn  # I sig bte.a
+8042E72C 000000D0 l2cu_create_conn_after_switch  # I sig bte.a
+8042E88C 000000E8 l2cu_lcb_disconnecting  # I sig bte.a
+8042E974 00000050 RFCOMM_Init  # I sig bte.a
+8042E9C4 00000160 PORT_StartCnf  # I sig bte.a
+8042EB24 0000009C PORT_StartInd  # I sig bte.a
+8042EBC0 000001B0 PORT_ParNegInd  # I sig bte.a
+8042ED70 00000104 PORT_ParNegCnf  # I sig bte.a
+8042EE74 00000140 PORT_DlcEstablishInd  # I sig bte.a
+8042EFB4 00000144 PORT_DlcEstablishCnf  # I sig bte.a
+8042F0F8 00000150 PORT_PortNegInd  # I sig bte.a
+8042F248 00000118 PORT_PortNegCnf  # I sig bte.a
+8042F360 00000178 PORT_ControlInd  # I sig bte.a
+8042F4D8 000000C4 PORT_ControlCnf  # I sig bte.a
+8042F59C 000000C8 PORT_LineStatusInd  # I sig bte.a
+8042F664 00000068 PORT_DlcReleaseInd  # I sig bte.a
+8042F6CC 000000A0 PORT_CloseInd  # I sig bte.a
+8042F76C 00000098 Port_TimeOutCloseMux  # I sig bte.a
+8042F804 00000200 PORT_DataInd  # I sig bte.a
+8042FA04 00000130 PORT_FlowInd  # I sig bte.a
+8042FB34 000000F8 port_rfc_send_tx_data  # I sig bte.a
+8042FC2C 00000194 port_rfc_closed  # I sig bte.a
+8042FDC0 0000017C port_select_mtu  # I sig bte.a
+8042FF3C 000000DC port_release_port  # I sig bte.a
+80430018 00000054 port_find_mcb_dlci_port  # I sig bte.a
+8043006C 00000088 port_find_dlci_port  # I sig bte.a
+804300F4 00000070 port_flow_control_user  # I sig bte.a
+80430164 00000068 port_get_signal_changes  # I sig bte.a
+804301CC 000001CC port_flow_control_peer  # I sig bte.a
+80430CCC 00000044 rfc_mx_sm_execute  # I sig bte.a
+8043172C 000000F4 rfc_mx_conf_cnf  # I sig bte.a
+80431820 000000F0 rfc_mx_conf_ind  # I sig bte.a
+80431910 00000090 rfc_port_sm_execute  # I sig bte.a
+804322C4 000000E8 rfc_process_pn  # I sig bte.a
+804323AC 0000030C rfc_process_rpn  # I sig bte.a
+804326B8 0000016C rfc_process_msc  # I sig bte.a
+80432824 0000008C rfc_process_rls  # I sig bte.a
+804328BC 00000064 rfc_process_fcon  # I sig bte.a
+80432920 00000064 rfc_process_fcoff  # I sig bte.a
+80432984 00000088 rfc_process_l2cap_congestion  # I sig bte.a
+80432A0C 000000A4 rfc_set_port_state  # I sig bte.a
+80432AB0 0000002C RFCOMM_StartRsp  # I sig bte.a
+80432ADC 00000068 RFCOMM_DlcEstablishReq  # I sig bte.a
+80432B44 00000070 RFCOMM_DlcEstablishRsp  # I sig bte.a
+80432BB4 000000E0 RFCOMM_ParNegReq  # I sig bte.a
+80432C94 00000028 RFCOMM_ParNegRsp  # I sig bte.a
+80432CBC 000000BC RFCOMM_PortNegReq  # I sig bte.a
+80432D78 00000020 RFCOMM_PortNegRsp  # I sig bte.a
+80432D98 000000A4 RFCOMM_ControlReq  # I sig bte.a
+80432E3C 000000A4 RFCOMM_FlowReq  # I sig bte.a
+80432EE0 00000098 RFCOMM_LineStatusReq  # I sig bte.a
+80432F78 0000002C RFCOMM_DlcReleaseReq  # I sig bte.a
+8043313C 000000C4 rfc_send_dm  # I sig bte.a
+804332B0 00000198 rfc_send_buf_uih  # I sig bte.a
+80433448 000000E8 rfc_send_pn  # I sig bte.a
+80433638 00000120 rfc_send_msc  # I sig bte.a
+80433758 000000B0 rfc_send_rls  # I sig bte.a
+80433808 0000011C rfc_send_rpn  # I sig bte.a
+804339CC 000000C0 rfc_send_credit  # I sig bte.a
+80433A8C 00000574 rfc_parse_data  # I sig bte.a
+80434000 00000624 rfc_process_mx_message  # I sig bte.a
+80434624 00000038 rfc_calc_fcs  # I sig bte.a
+8043465C 0000004C rfc_check_fcs  # I sig bte.a
+804346A8 00000158 rfc_alloc_multiplexer_channel  # I sig bte.a
+80434800 00000088 rfc_release_multiplexer_channel  # I sig bte.a
+80434888 00000074 rfc_timer_start  # I sig bte.a
+804348FC 00000058 rfc_timer_stop  # I sig bte.a
+80434954 00000080 rfc_port_timer_start  # I sig bte.a
+804349D4 00000058 rfc_port_timer_stop  # I sig bte.a
+80434A2C 000000C4 rfc_check_mcb_active  # I sig bte.a
+80434AF0 0000003C rfcomm_process_timeout  # I sig bte.a
+80434B80 00000158 rfc_port_closed  # I sig bte.a
+80434CD8 0000008C rfc_inc_credit  # I sig bte.a
+80434D64 0000003C rfc_dec_credit  # I sig bte.a
+80434DA0 00000064 rfc_check_send_cmd  # I sig bte.a
+80434E04 00000378 SDP_InitDiscoveryDb  # I sig bte.a
+8043517C 0000005C SDP_ServiceSearchRequest  # I sig bte.a
+804351D8 00000064 SDP_ServiceSearchAttributeRequest  # I sig bte.a
+8043523C 00000028 SDP_FindAttributeInRec  # I sig bte.a
+80435264 000000CC SDP_FindServiceInDb  # I sig bte.a
+80435330 00000108 SDP_FindServiceUUIDInDb  # I sig bte.a
+80435438 00000360 SDP_SetLocalDiRecord  # I sig bte.a
+80435798 000004B0 SDP_GetLocalDiRecord  # I sig bte.a
+80435C48 00000024 SDP_SetTraceLevel  # I sig bte.a
+80435C6C 0000013C sdp_db_service_search  # I sig bte.a
+80435DA8 000000D8 find_uuid_in_seq  # I sig bte.a
+80435E80 0000005C sdp_db_find_record  # I sig bte.a
+80435EDC 00000040 sdp_db_find_attr_in_rec  # I sig bte.a
+80435F1C 000000E0 SDP_CreateRecord  # I sig bte.a
+80435FFC 00000114 SDP_DeleteRecord  # I sig bte.a
+80436110 00000398 SDP_AddAttribute  # I sig bte.a
+804364A8 000000D8 SDP_AddUuidSequence  # I sig bte.a
+80436580 0000017C SDP_AddServiceClassIdList  # I sig bte.a
+804366FC 0000023C SDP_DeleteAttribute  # I sig bte.a
+80436938 000000EC sdpu_build_uuid_seq  # I sig bte.a
+80436A24 00000130 sdp_snd_service_search_req  # I sig bte.a
+80436B88 00000140 sdp_disc_server_rsp  # I sig bte.a
+80436CC8 00000148 process_service_search_rsp  # I sig bte.a
+80436E10 000002A8 process_service_attr_rsp  # I sig bte.a
+804370B8 000002D4 process_service_search_attr_rsp  # I sig bte.a
+8043738C 000001EC save_attr_seq  # I sig bte.a
+80437578 000000A0 add_record  # I sig bte.a
+80437618 00000598 add_attr  # I sig bte.a
+80437BB0 000001A0 sdp_init  # I sig bte.a
+80438428 00000114 sdp_conn_originate  # I sig bte.a
+8043853C 0000009C sdp_disconnect  # I sig bte.a
+80438694 00000088 sdp_conn_timeout  # I sig bte.a
+8043871C 00000154 sdp_server_handle_client_req  # I sig bte.a
+80438870 00000410 process_service_search  # I sig bte.a
+80438C80 00000390 process_service_attr_req  # I sig bte.a
+80439010 0000041C process_service_search_attr_req  # I sig bte.a
+804394BC 00000074 sdpu_allocate_ccb  # I sig bte.a
+80439568 000001D0 sdpu_build_attrib_seq  # I sig bte.a
+80439738 00000154 sdpu_build_attrib_entry  # I sig bte.a
+8043988C 0000013C sdpu_build_n_send_error  # I sig bte.a
+80439F68 000000D0 sdpu_get_len_from_type  # I sig bte.a
+8043A038 000000E0 sdpu_is_base_uuid  # I sig bte.a
+8043A118 00000274 sdpu_compare_uuid_arrays  # I sig bte.a
+8043A38C 00000090 sdpu_compare_uuid_with_attr  # I sig bte.a
+8043A41C 00000050 sdpu_sort_attr_list  # I sig bte.a
+8043A46C 000002D8 WENCGetEncodeData  # I sig wenc.a
+8043A744 00000038 homebutton::FrameController::init  # I sig homebuttonLib.a
+8043A77C 00000020 homebutton::FrameController::initFrame  # I sig homebuttonLib.a
+8043A948 000000B0 homebutton::GroupAnmController::do_calc  # I sig homebuttonLib.a
+8043BC50 00000100 homebutton::gui::is_visible  # I sig homebuttonLib.a
+8043C5D8 00000060 homebutton::Controller::isPlayingSoundId  # I sig homebuttonLib.a
+8043C8F8 00000030 homebutton::Controller::stopMotor  # I sig homebuttonLib.a
+8043C928 00000084 homebutton::Controller::getInfoAsync  # I sig homebuttonLib.a
+8043D1B0 00000098 homebutton::RemoteSpk::Play  # I sig homebuttonLib.a
+8043D264 00000030 homebutton::RemoteSpk::isPlayingId  # I sig homebuttonLib.a
+804416A0 00000200 homebutton::HomeButton::calc_battery  # I sig homebuttonLib.a
+80442C8C 000002C8 homebutton::HomeButton::updateTrigPane  # I sig homebuttonLib.a
+80443D84 00000AC0 homebutton::HomeButton::startLeftEvent  # I sig homebuttonLib.a
+80445A30 00000260 homebutton::HomeButton::reset_btn  # I sig homebuttonLib.a
+80445C90 000000B0 homebutton::HomeButton::getPaneNo  # I sig homebuttonLib.a
+80446EA4 0000005C nw4hbm::lyt::ArcResourceAccessor::ArcResourceAccessor  # I sig homebuttonLib.a
+80446F00 0000007C nw4hbm::lyt::ArcResourceAccessor::Attach  # I sig homebuttonLib.a
+80447408 00000094 nw4hbm::lyt::detail::TexCoordAry::Copy  # I sig homebuttonLib.a
+8044749C 00000068 nw4hbm::lyt::detail::IsModulateVertexColor  # I sig homebuttonLib.a
+80447504 00000054 nw4hbm::lyt::detail::MultipleAlpha  # I sig homebuttonLib.a
+80447558 000000E4 nw4hbm::lyt::detail::SetVertexFormat  # I sig homebuttonLib.a
+80447C94 000001B0 nw4hbm::lyt::detail::DrawLine  # I sig homebuttonLib.a
+804482BC 00000034 nw4hbm::lyt::GroupContainer::AppendGroup  # I sig homebuttonLib.a
+804482F0 0000007C nw4hbm::lyt::GroupContainer::FindGroupByName  # I sig homebuttonLib.a
+8044ADC8 00000020 nw4hbm::lyt::Material::GetTexCoordGenAry  # I sig homebuttonLib.a
+8044ADE8 00000058 nw4hbm::lyt::Material::GetIndTexSRTAry  # I sig homebuttonLib.a
+8044AE40 00000090 nw4hbm::lyt::Material::SetTextureNum  # I sig homebuttonLib.a
+8044AED0 00000154 nw4hbm::lyt::Material::SetTexCoordGenNum  # I sig homebuttonLib.a
+8044B024 00000084 nw4hbm::lyt::Material::SetTextureNoWrap  # I sig homebuttonLib.a
+8044C6A8 00000050 nw4hbm::lyt::Pane::AppendChild  # I sig homebuttonLib.a
+8044CE24 000000B4 nw4hbm::lyt::Pane::AnimateSelf  # I sig homebuttonLib.a
+8044CF9C 000000A0 nw4hbm::lyt::Pane::UnbindAnimationSelf  # I sig homebuttonLib.a
+8044D070 00000078 nw4hbm::lyt::Pane::FindAnimationLink  # I sig homebuttonLib.a
+8044D0E8 000000B8 nw4hbm::lyt::Pane::SetAnimationEnable  # I sig homebuttonLib.a
+8044D950 000000B4 GetColor__25@unnamed@lyt_textBox_cpp@FRC11_GXColorS10  # I sig homebuttonLib.a
+8044DEC4 0000002C nw4hbm::lyt::Window::SetVtxColor  # I sig homebuttonLib.a
+8044E8B4 00000038 nw4hbm::ut::Font::GetCharStrmReader  # I sig homebuttonLib.a
+8045133C 00000100 nw4hbm::lyt::Window::GetFrameSize  # I sig homebuttonLib.a
+80452590 00000044 nw4hbm::ut::CharWriter::SetColorMapping  # I sig homebuttonLib.a
+804525D4 00000150 nw4hbm::ut::CharWriter::SetGradationMode  # I sig homebuttonLib.a
+8045338C 000000A8 nw4hbm::ut::Font::InitReaderFunc  # I sig homebuttonLib.a
+80453434 00000084 nw4hbm::ut::detail::LinkListImpl::~LinkListImpl  # I sig homebuttonLib.a
+804534B8 00000048 nw4hbm::ut::detail::LinkListImpl::Erase  # I sig homebuttonLib.a
+80453640 0000004C nw4hbm::ut::List_GetNth  # I sig homebuttonLib.a
+80453720 00000144 nw4hbm::ut::ResFont::SetResource  # I sig homebuttonLib.a
+80453864 0000012C nw4hbm::ut::ResFont::Rebuild  # I sig homebuttonLib.a
+80453990 00000044 nw4hbm::ut::detail::ResFontBase::ResFontBase  # I sig homebuttonLib.a
+80453E5C 00000104 nw4hbm::ut::detail::ResFontBase::GetGlyphFromIndex  # I sig homebuttonLib.a
+80485F44 00000104 __construct_new_array  # I sig Runtime.PPCEABI.H.a
+80486104 000000F8 __construct_array  # I sig Runtime.PPCEABI.H.a
+804861FC 00000078 __destroy_arr  # I sig Runtime.PPCEABI.H.a
+80486274 00000080 __destroy_new_array  # I sig Runtime.PPCEABI.H.a
+80486574 0000005C __cvt_fp2unsigned  # I sig Runtime.PPCEABI.H.a
+80486700 000000EC __div2u  # I sig
+804867EC 00000138 __div2i  # I sig
+80486924 000000E4 __mod2u  # I sig Runtime.PPCEABI.H.a
+80486A08 0000010C __mod2i  # I sig Runtime.PPCEABI.H.a
+80486B5C 000000B4 __cvt_sll_flt  # I sig
+80486CB0 000000CC __cvt_dbl_usll  # I sig
+80486D7C 000000A8 __cvt_dbl_ull  # I sig Runtime.PPCEABI.H.a
+80488540 0000006C __flush_all  # I sig MSL_C.PPCEABI.bare.H.a
+804885AC 000000DC __ull2dec  # I sig MSL_C.PPCEABI.bare.H.a
+80488910 000000EC __str2dec  # I sig MSL_C.PPCEABI.bare.H.a
+804895CC 000001A0 __num2dec  # I sig MSL_C.PPCEABI.bare.H.a
+8048A004 00000028 __prep_buffer  # I sig MSL_C.PPCEABI.bare.H.a
+8048A128 000000B8 __flush_buffer  # I sig MSL_C.PPCEABI.bare.H.a
+8048A91C 000000BC fclose  # I sig MSL_C.PPCEABI.bare.H.a
+8048A9D8 00000134 fflush  # I sig MSL_C.PPCEABI.bare.H.a
+8048B060 000000B8 wcstombs  # I sig MSL_C.PPCEABI.bare.H.a
+8048B118 000000CC memmove  # I sig MSL_C.PPCEABI.bare.H.a
+8048B210 0000002C __memrchr  # I sig MSL_C.PPCEABI.bare.H.a
+8048B23C 0000004C memcmp  # I sig MSL_C.PPCEABI.bare.H.a
+8048F33C 0000011C strcmp  # I sig MSL_C.PPCEABI.bare.H.a
+8048F458 00000040 strncmp  # I sig MSL_C.PPCEABI.bare.H.a
+8048F498 00000030 strchr  # I sig MSL_C.PPCEABI.bare.H.a
+8048F4C8 00000048 strrchr  # I sig MSL_C.PPCEABI.bare.H.a
+80495580 00000110 __kernel_cos  # I sig MSL_C.PPCEABI.bare.H.a
+80496D48 000000C0 __kernel_sin  # I sig MSL_C.PPCEABI.bare.H.a
+804975D8 0000002C copysign  # I sig MSL_C.PPCEABI.bare.H.a
+8049781C 00000088 frexp  # I sig MSL_C.PPCEABI.bare.H.a
+804978A4 0000016C ldexp  # I sig MSL_C.PPCEABI.bare.H.a
+80497BD8 00000078 tan  # I sig MSL_C.PPCEABI.bare.H.a
+804A2780 00000094 InitMetroTRK_BBA  # I sig

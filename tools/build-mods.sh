@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MG="$ROOT/third_party/ModernGekko-Template/lib/ModernGekko"
 mkdir -p "$ROOT/runtime/user/Mods"
 for dir in "$ROOT"/mods/*/; do
+    [ -f "$dir/CMakeLists.txt" ] || continue   # mods/sdk is headers only
     name="$(basename "$dir")"
     out="$ROOT/build/mods/$name"
     [ -f "$out/build.ninja" ] || cmake -S "$dir" -B "$out" -G Ninja \

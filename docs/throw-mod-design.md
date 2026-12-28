@@ -3,7 +3,10 @@
 Goal: a PC-native throw. Click to lock the target, pull the mouse down to charge,
 watch a strength meter, release to throw at exactly that strength.
 
-Addresses are for `main.dol` RBKE69 rev 0. Each fact is tagged:
+Addresses are for `main.dol` RBKE69 rev 0. The tool classes and the full
+`ThrowProjectileTool` layout are in [tools.md](tools.md), and the mod now takes every
+address and offset from [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h). Each fact is
+tagged:
 
 - **[V]** verified: read straight from disassembly, game data or live memory.
 - **[I]** inferred: follows from the evidence but not tested.
@@ -20,7 +23,7 @@ is tagged with the string `PQRS::Game::ProjectileTool::ThrowProcessor::HeapMem`.
 | Tool field | Meaning |
 |---|---|
 | `+0x060` | ToolData pointer. `ThrowParams* = *(*(tool+0x60)+0x13C)`, see 0x80159238 [V] |
-| `+0x250` | locked target position (copied in OnActivatePressed) [V] |
+| `+0x250` | a `Tool` field (set up by `Tool::Tool`) that OnActivatePressed writes [V]; probably the locked target position [I] |
 | `+0x2B8` | strength tracker, 0x30+ bytes (layout below) [V] |
 | `+0x2F8` | byte: target locked (set to 1 or 0 in OnActivatePressed) [V] |
 | `+0x2FC` | grade of the last throw, 0..3. Starts at -1. Written at 0x80159B00 [V] |
@@ -155,8 +158,9 @@ r2-0x7CD8 and were not decoded.
 **Why the strings had no xrefs:** fields are registered by key objects in .bss at
 0x805F465C..0x805F473C (0x20-byte stride). The registration functions are
 0x8012534C (load, through 0x80034EE4 then 0x800359C8) and 0x80125430 (the
-0x8011BD80 variant) [V]. The key objects must be built from the name strings at
-startup in some indirect way that was not found. This does not affect the mod.
+0x8011BD80 variant) [V]. The key objects are built at startup by static initializers that call `Key::Key`
+(0x80035C68) with the name string, so the names are the ThrowParams field names in
+section 1 [V] ([blocks.md](blocks.md) uses the same decoding).
 
 ## 2. Hook points
 
