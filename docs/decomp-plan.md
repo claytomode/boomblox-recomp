@@ -30,10 +30,14 @@ below needs them. Do not use or commit leaked source of any of these.
      the Metrowerks libraries are 17%. Havok is 13%.
    - The game classes have no RTTI. Their names come from the 734 allocation tags
      (`PQRS::...::HeapMem`) passed to `new`.
-2. **Naming pass (new; 1-2 days, before step 3).** Pair each of the 1,239 vtables
-   with the constructor that stores it and that constructor's allocation tag. Write
-   the class names and virtual slots to the symbols file. Every later step needs this
-   table.
+2. **Naming pass. Done:** see [`docs/classes.md`](classes.md) and `tools/re/classes.py`.
+   - Pairing vtables with constructors and the tags passed to `operator new`
+     (0x802E8848) names 281 of the 1,239 vtables and about 290 constructors, with object
+     sizes and some base classes.
+   - Eleven classes were checked against live objects in a running game
+     (`tools/re/livevt.py`).
+   - Blocks, props, entity markers and projectiles share one entity base class.
+     `Block` is vtable 0x80584FF8, size 0x110.
 3. **Throwing and tools (3-5 days).** Partly done in `docs/throwing.md` and
    `mods/pullback-throw/mod.c` (GetPercent `0x8015A6A8`, IsValidThrow `0x80158ACC`,
    press/held/release `0x80159370` / `0x8015969C` / `0x80159920`, grade at tool `+0x2FC`).
