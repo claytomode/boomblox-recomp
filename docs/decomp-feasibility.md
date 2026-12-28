@@ -131,8 +131,8 @@ with the identified flags. It diffs every function whose mangled name has an add
     only differences are the `.data` symbol that strings or a jump table are addressed
     from, plus `addi` offsets that all shift by the same amount. CreateBlock gets it.
   - A ctx verdict must also pass `spike.ctx_problems` [V]. It was added after the
-    round-1 audit, then rewritten twice after re-checks found ways past it (four review
-    rounds in all).
+    round-1 audit, then rewritten and tightened after re-checks found ways past it (five
+    review rounds in all).
     - It runs a dataflow over the function's control-flow graph to a fixpoint: forward
       and backward branches, and jump-table edges. Not converging is a failure.
     - For each register it keeps the set of `.data` addresses it may hold, on our side
@@ -140,21 +140,24 @@ with the identified flags. It diffs every function whose mangled name has an add
       write, a call (r0, r3-r12), or a path without a value makes the register unknown.
     - Every `.data` address the function builds is compared, unless it is only ever used
       as a base for further `addi`.
-      - Inside a data object, the whole object is compared byte for byte, with
-        relocated words masked. Jump-table entries into the function must point at the
-        same place.
+      - Inside a data object, the whole object is compared byte for byte. A relocated
+        word must point at the same place: a jump-table entry at the same code, and a
+        pointer into our own `.data` (a string table) at the same string. Other pointers
+        (vtables, named externals) are masked.
       - Otherwise it is a string, compared up to and including its NUL.
-    - An `addi` whose immediate differs must start from a register that is certainly a
-      `.data` base.
-    - An unknown DOL address, an address outside our `.data` or a missing NUL is a
-      failure.
+    - An `addi` whose immediate differs must start from a register that is certainly an
+      address in our own initialised data (TU `.data` or `.rodata`). From a named
+      external or a `.bss` base, the immediates must be equal, so a wrong field offset is
+      caught.
+    - An unknown or unmapped DOL address, an address outside our `.data` or a missing
+      NUL is a failure.
     - Not checked:
       - `.data` pointers that point outside the function (vtables);
       - `.data` loaded directly with `lwz @l`, which is still compared by label;
       - addresses spilled to memory and reloaded;
-      - a base register that is also passed as a call argument other than r3;
-      - `.bss`;
-      - named external symbols, which objdiff already compares by name.
+      - a base whose only other uses are as a load base or as a call argument other than
+        r3 (not seen in MWCC output: it emits an explicit `addi` from the base);
+      - the contents of `.bss` and of named externals.
     - Planted bugs it rejects [V], 7 on real sources:
       - the two invented allocator tags from round 1, and one-character string changes
         (one of them a non-printable byte);
@@ -169,7 +172,9 @@ with the identified flags. It diffs every function whose mangled name has an add
       - a static int table and a struct with a pointer;
       - long backward-branch chains;
       - more than 8 merged values;
-      - tables reached through base-4.
+      - tables reached through base-4;
+      - a wrong field offset from a named global or a `.bss` base (real MWCC output);
+      - a string table pointing at a wrong string.
 
       Every real ctx verdict still holds.
   - This is needed because the game's literals sit in shared pools that objdiff cannot

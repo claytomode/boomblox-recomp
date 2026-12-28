@@ -440,14 +440,18 @@ def ctx_problems(our_obj, symbol, addr):
       which must point at the same place;
     - otherwise it is a string, compared up to and including its NUL.
     An address outside our .data, a missing NUL or an unknown DOL address is a problem.
+    A relocated word in a data object that points at our own .data (a string table) must
+    point at the same string in the DOL.
     An addi whose immediate differs between the sides must start from a register whose
-    every possible value is a known .data address.
+    every possible value is an address in our own initialised data (TU .data/.rodata);
+    from a named external or a .bss base the immediates must be equal.
 
-    Limits (not checked): pointers in .data that point outside the function (vtables);
+    Limits (not checked): pointers in .data to code outside the function (vtables) or to
+    named externals; a base whose only other uses are as a load base or as a call
+    argument other than r3;
     .data loaded directly with lwz/lbz @l (compared by tu_context_row by label only);
-    addresses that go through memory (spilled and reloaded); a base also passed as a call
-    argument other than r3, which is treated as a base only; .bss; references to
-    named external symbols, which objdiff already compares by name.
+    addresses that go through memory (spilled and reloaded); the contents of .bss and of
+    named externals (objdiff compares those names; offsets from them must be equal).
     Returns a list of problems (empty = the ctx verdict holds)."""
     d, secs, syms, relas = _elf(our_obj)
     sym = next((s for s in syms if s["name"] == symbol and s["type"] == 2), None)
@@ -507,6 +511,10 @@ def ctx_problems(our_obj, symbol, addr):
                 return sorted({t // 4 for t in all_tables}) if xo == 528 else []
         return nxt
 
+    def local_data(shn):
+        """A section of our object with contents that is not code: TU .data, .rodata."""
+        return 0 < shn < len(secs) and secs[shn]["ty"] == 1 and not secs[shn].get("fl", 0) & 4
+
     UNK = None
     def step(i, regs, rec):
         """Apply instruction i to regs (dict reg -> frozenset of values). A value is
@@ -537,7 +545,7 @@ def ctx_problems(our_obj, symbol, addr):
             return
         if op == 14 and ra != 0 and not rl:                     # addi rD, rA, imm
             base = regs.get(ra)
-            if base and all(v[1] is not None for v in base):
+            if base and all(v[1] is not None and local_data(v[1][0]) for v in base):
                 vals = set()
                 for v in base:
                     rec("base", r, v)
@@ -654,6 +662,9 @@ def ctx_problems(our_obj, symbol, addr):
         gstart = (g - (loc[1] - start)) & 0xFFFFFFFF
         mine = bytearray(data[start:end])
         theirs = bytearray(dol_read(gstart, end - start))
+        if len(theirs) != len(mine):
+            probs.append(f"+{r:#x}: DOL {gstart:08X} is not mapped for {len(mine)} bytes")
+            continue
         for roff, si, ty, add in relas.get(loc[0], []):
             if not start <= roff < end:
                 continue
@@ -668,8 +679,19 @@ def ctx_problems(our_obj, symbol, addr):
                 if want != addr + rt:
                     probs.append(f"+{r:#x}: table entry {(roff - loc[1]) // 4} -> +{rt:#x}, "
                                  f"DOL has {want:08X} (+{want - addr:#x})")
+            elif ty == 1 and local_data(t["shn"]):                   # pointer to our .data
+                tdata = sbytes(t["shn"])
+                to = t["val"] + add
+                tend = tdata.find(b"\0", to) if 0 <= to < len(tdata) else -1
+                want = struct.unpack(">I", bytes(theirs[k:k + 4]))[0]
+                if tend < 0:
+                    probs.append(f"+{r:#x}: pointer at {roff:#x} into our .data has no NUL")
+                elif dol_read(want, tend + 1 - to) != tdata[to:tend + 1]:
+                    probs.append(f"+{r:#x}: pointer at {roff:#x}: ours -> "
+                                 f"{tdata[to:tend][:24]!r}, DOL -> {want:08X} "
+                                 f"{dol_read(want, 24)!r}")
             width = 4 if ty == 1 else 2
-            mine[k:k + width] = theirs[k:k + width]   # pointers elsewhere: not compared
+            mine[k:k + width] = theirs[k:k + width]   # the pointer value itself: TU layout
         if mine != theirs:
             k = next(x for x in range(len(mine)) if mine[x] != theirs[x])
             probs.append(f"+{r:#x}: .data at {loc[1]:#x}: ours {bytes(mine[k:k + 24])!r}, "
