@@ -13,38 +13,59 @@
 
 # --- Globals ---
 80583890 00000000 PQRS::ThrowProjectileTool::vtable  # V docs/throw-mod-design.md
-805E4D64 00000004 g_refreshHz  # V docs/framerate.md
+805E40F4 00000004 g_level  # V tools/gamestate: the running level's session object, 0 outside gameplay; name is ours
+805E4120 00000001 g_menuPanel  # V tools/gamestate: u8, 1 while a level card or the pause menu is up; name is ours
 805E4780 00000004 g_tickCount  # V docs/framerate.md
-8061A3A0 00000000 g_scheduler  # V docs/framerate.md (state block, r30)
+805E4D64 00000004 g_refreshHz  # V docs/framerate.md
 805E9100 00000000 _SDA_BASE_  # V r13, set in __start
 805ED800 00000000 _SDA2_BASE_  # V r2, set in __start
+8061A3A0 00000000 g_scheduler  # V docs/framerate.md (state block, r30)
 
 # --- Game and engine functions (hand-checked) ---
 8000412C 00000000 __start  # V DOL entry point
 8001C510 00000018 Alloc_tagged_3  # I takes a HeapMem tag in r4 (52 sites)
 800399E8 0000000C Alloc_tagged_IO  # I takes a HeapMem tag in r4 (112 sites, mostly PQRS::Data and Core::IO data loading)
 80066340 00000010 Alloc_tagged_Editor  # I takes a HeapMem tag in r4 (15 sites, all PQRS::Editor)
+8009A614 00000088 StringEquals  # I compares two strings for ToolData::CreateTool; nonzero when they match
 800B117C 000002A8 main  # V docs/framerate.md
 800E0ABC 00000094 PQRS::MetaGame::MetaGameManager::LoadFile  # I str
 800E0BA0 0000025C PQRS::MetaGame::MetaGameManager::SaveFile  # I str
 800F9A18 00000008 PQRS::ThrowProjectileTool::GetGrade  # V docs/throw-mod-design.md: lwz r3,0x2FC(r3) (name is ours)
 800FD47C 000001A0 Physics_Step  # V docs/framerate.md: steps Havok with 1/g_refreshHz
+80126878 000003B4 ToolData::CreateTool  # V disassembly: compares ToolData+0x1C with nine class-name strings and constructs that class (docs/tools.md); name is ours
 8013D7E0 00000028 GetTickSeconds  # I docs/framerate.md: returns 1/g_refreshHz
 8013D808 00000028 GetRefreshHz  # V docs/framerate.md
+8014D818 0000009C BeamTool::BeamTool  # V disassembly: built for "BeamTool", size 0x3C0
+8014EB24 00000124 BuildTool::BuildTool  # V disassembly: built for "BuildTool", size 0x3B0
+80151504 0000003C ColorWheelTool::ColorWheelTool  # V disassembly: built for "ColorWheelTool", size 0x280
+80151884 000000B4 ConstraintTool::ConstraintTool  # V disassembly: built for "ConstraintTool", size 0x330
+80154E78 000000F8 HammerTool::HammerTool  # V disassembly: built for "HammerTool", size 0x330
+80156234 0000003C HoseTool::HoseTool  # V disassembly: built for "HoseTool" by ToolData::CreateTool, size 0x2C0
 80156388 00000074 PQRS::ProjectileTool::ProjectileTool  # V docs/throw-mod-design.md (base constructor)
+801563FC 00000080 PQRS::ProjectileTool::~ProjectileTool  # V disassembly: called by ~ThrowProjectileTool with this; ProjectileTool vtable slot 0
+8015647C 000000EC PQRS::ProjectileTool::Init  # I vtable slot 9 (+0x2C), called by ToolData::CreateTool right after construction; name is ours
+80158788 00000060 ThrowProcessor::ThrowProcessor  # V disassembly: ThrowProjectileTool::ThrowProjectileTool news 0x100 bytes tagged PQRS::Game::ProjectileTool::ThrowProcessor and calls it
+80158854 0000005C ThrowProcessor::~ThrowProcessor  # V disassembly: ~ThrowProjectileTool calls it on +0x304 with r4 = 1
 801588B0 000000A0 PQRS::Game::ProjectileTool::ThrowProcessor::Feed  # V docs/throw-mod-design.md (name is ours)
 80158ACC 00000048 PQRS::Game::ProjectileTool::ThrowProcessor::IsValidThrow  # V docs/throw-mod-design.md; patched by pullback-throw
 80158E2C 000000B4 PQRS::ThrowProjectileTool::ThrowProjectileTool  # V docs/throw-mod-design.md (constructor)
+80158FFC 00000094 PQRS::ThrowProjectileTool::~ThrowProjectileTool  # V disassembly: vtable slot 0; frees the processor at +0x304, calls ~ProjectileTool, then operator delete when r4 > 0
 80159090 000000B0 PQRS::ThrowProjectileTool::FeedSamples  # V docs/throw-mod-design.md (name is ours)
 80159370 00000260 PQRS::ThrowProjectileTool::OnActivatePressed  # V docs/throw-mod-design.md (vtable +0x4C)
 801595D0 0000004C ThrowStrengthTracker::Reset  # V docs/throw-mod-design.md (role V; class name is ours)
 8015969C 000000CC PQRS::ThrowProjectileTool::OnActivateHeld  # V docs/throw-mod-design.md (vtable +0x50; "Held" is our name)
 80159920 000002A0 PQRS::ThrowProjectileTool::OnActivateReleased  # V docs/throw-mod-design.md (vtable +0x54; "Released" is our name)
+8015A100 0000019C PQRS::ThrowProjectileTool::Render  # V docs/throw-mod-design.md; vtable slot 13 (+0x3C), reads the effect index at +0x308
+8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # I vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4; name is ours
 8015A524 000000F0 ThrowStrengthTracker::Update  # V docs/throw-mod-design.md (role V; class name is ours)
 8015A6A8 0000002C ThrowStrengthTracker::GetPercent  # V docs/throw-mod-design.md (class name is ours); patched by pullback-throw
+8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"
+8015AAAC 00000230 Tool::Tool  # V disassembly: stores Tool::vtable 0x80584E68; base constructor of every tool
+8015B9C8 00000018 PQRS::ProjectileTool::Cancel  # V docs/throw-mod-design.md: calls the Released slot with r4 = 1; vtable slot 14 (+0x40), shared with ProjectileTool
 802A44A0 00000308 ResetButton_Poll  # I docs/framerate.md
 802A4F84 000000BC Scheduler_SetRates  # V docs/framerate.md
 802A5040 00000478 Scheduler_Update  # V docs/framerate.md
+802E86D8 000000B8 operator_delete  # V disassembly: the deleting step of the destructors (called when r4 > 0)
 802E8848 000000D0 operator_new_tagged  # V call sites pass size in r3 and a "...::HeapMem" tag in r4, e.g. 0x801268C0; 903 tagged sites
 802E89FC 000000D0 Alloc_tagged_2  # I takes a HeapMem tag in r4 (45 sites); maybe new[]
 802E90C0 000000D0 Game_Tick  # V docs/framerate.md
@@ -57,7 +78,7 @@
 
 # --- Classes: vtables and constructors paired by allocation tag (tools/re/classes.py) ---
 # A name is the type in the tag passed to operator new at the site that calls the
-# constructor. V means objects with this vtable were seen in a running game.
+# constructor. V: read in the disassembly or seen in a running game (the note says which).
 8000C5AC 0000007C CoreInputMapper::CoreInputMapper  # I vt constructor (stores the vtable; called on new)
 8000DC80 00000140 BallModel::BallModel  # I vt constructor (stores the vtable; called on new)
 80011790 0000005C BevelBlockModelColorWheel::BevelBlockModelColorWheel  # I vt constructor (stores the vtable; called on new)
@@ -441,6 +462,10 @@
 80582F6C 00000000 ON_GRAB::vtable  # I vt 9 slots; object size 0x34
 80582FA4 00000000 AvoidObstacleFSM::vtable  # I vt 9 slots; object size 0x38
 80582FDC 00000000 FallingFSM::vtable  # I vt 9 slots; object size 0x38
+805830E8 00000000 HoseTool::vtable  # V stored by HoseTool::HoseTool; 45 slots; base ProjectileTool
+805831A4 00000000 HammerTool::vtable  # V stored by HammerTool::HammerTool; 45 slots; base ProjectileTool
+80583260 00000000 ColorWheelTool::vtable  # V stored by ColorWheelTool::ColorWheelTool; 43 slots; base Tool
+80583314 00000000 BuildTool::vtable  # V stored by BuildTool::BuildTool; 43 slots; base Tool
 805833D8 00000000 SpawnMaxGroupListener::vtable  # I vt 2 slots; object size 0x8
 805833E8 00000000 SpawnerActorGroupListener::vtable  # I vt 2 slots; object size 0x8
 805833F8 00000000 SpawnerObjectGroupListener::vtable  # I vt 2 slots; object size 0xC
@@ -466,6 +491,7 @@
 805837F8 00000000 SpawnerTargeterCyclerData::vtable  # I vt 3 slots; object size 0xC
 8058380C 00000000 SpawnerDriverTimedData::vtable  # I vt 3 slots; object size 0x30
 80583874 00000000 GoalHeightModel::vtable  # I vt 5 slots; object size 0x10
+80583958 00000000 ConstraintTool::vtable  # V stored by ConstraintTool::ConstraintTool; 43 slots; base Tool
 80583A0C 00000000 ConstraintCollisionListener::vtable  # I vt 5 slots; object size 0x8
 80583A38 00000000 MiiCharacterListener::vtable  # I vt 6 slots; object size 0x4
 80583B48 00000000 LevelAbruptEndScreen::vtable  # I vt 2 slots; object size 0x4
@@ -489,10 +515,10 @@
 80583C68 00000000 CharacterIntroScreen::vtable  # I vt 2 slots; object size 0x4
 80583CC8 00000000 Ragdoll::vtable  # I vt 42 slots; object size 0x3C
 80583D78 00000000 PathHelperModule::vtable  # I vt 13 slots; object size 0x568
-80583DE8 00000000 ProjectileTool::vtable  # I vt base vtable stored by ProjectileTool::ProjectileTool 0x80156388
+80583DE8 00000000 ProjectileTool::vtable  # V stored by ProjectileTool::ProjectileTool 0x80156388; 45 slots; base Tool
 80583EA4 00000000 ImpactManager::vtable  # I vt 5 slots; object size 0x210
 80583EC0 00000000 EntPos::vtable  # V vt 42 slots; object size 0x50; live objects with this vptr: 1 in each of three states
-80583F70 00000000 BeamTool::vtable  # V tools/gamestate/README.md (tool objects in levels)
+80583F70 00000000 BeamTool::vtable  # V stored by BeamTool::BeamTool; tool objects seen in levels (tools/gamestate); 43 slots; base Tool
 805844D0 00000000 Prop::vtable  # V vt 44 slots; object size 0x90; live objects with this vptr: 52 in a Create mode state
 80584588 00000000 Mii::vtable  # I vt 43 slots; object size 0x1C0
 8058471C 00000000 ManualSteering::vtable  # I vt 9 slots; object size 0xF0; base BabyCowFSM::Init
@@ -508,6 +534,7 @@
 80584BC0 00000000 VFX::Effect::vtable  # I vt 2 slots; object size 0x90; named after its allocation scope, class name unknown
 80584E18 00000000 HashPropertyListener::vtable  # I vt 2 slots; object size 0x8
 80584E28 00000000 SoundDataHashPropertyListener::vtable  # I vt 2 slots; object size 0x8
+80584E68 00000000 Tool::vtable  # V stored by Tool::Tool 0x8015AAAC; 43 slots
 80584FF8 00000000 Block::vtable  # V vt 57 slots; object size 0x110; live objects with this vptr: 3 in one saved state
 805853A0 00000000 Spawner::vtable  # I vt 4 slots; object size 0x90
 805854B0 00000000 Bomb::vtable  # I vt 50 slots; object size 0xC0; base Projectile

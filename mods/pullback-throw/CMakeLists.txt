@@ -15,7 +15,7 @@ else()
     set(CURSOR_SOURCE cursor_x11.c) # libX11 is loaded at run time
 endif()
 add_library(mod SHARED mod.c meter.c label.c bbfont.c ${CURSOR_SOURCE})
-target_include_directories(mod PRIVATE "${MODERNGEKKO_SOURCE_DIR}/include")
+target_include_directories(mod PRIVATE "${MODERNGEKKO_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/../sdk")
 if(APPLE)
     target_link_libraries(mod PRIVATE "-framework ApplicationServices")
 elseif(WIN32)

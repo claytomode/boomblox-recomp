@@ -38,11 +38,19 @@ below needs them. Do not use or commit leaked source of any of these.
      (`tools/re/livevt.py`).
    - Blocks, props, entity markers and projectiles share one entity base class.
      `Block` is vtable 0x80584FF8, size 0x110.
-3. **Throwing and tools (3-5 days).** Partly done in `docs/throwing.md` and
-   `mods/pullback-throw/mod.c` (GetPercent `0x8015A6A8`, IsValidThrow `0x80158ACC`,
-   press/held/release `0x80159370` / `0x8015969C` / `0x80159920`, grade at tool `+0x2FC`).
-   Finish the tool object's layout and rewrite the throw mod against named types: the
-   first real use of the SDK header. The code is in 0x80126000-0x8015C100.
+3. **Throwing and tools. Done:** see [`docs/tools.md`](tools.md) and
+   [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
+   - `ToolData::CreateTool` (0x80126878) builds one of nine tool classes from the tool
+     definition's class name. The table of sizes, constructors and vtables is read from
+     the disassembly.
+   - The tool hierarchy is `Tool` → `ProjectileTool` → `ThrowProjectileTool` / `HoseTool`
+     / `HammerTool`. `BeamTool`, `BuildTool`, `ConstraintTool` and `ColorWheelTool`
+     derive from `Tool` directly.
+   - `ThrowProjectileTool`'s 0x340 bytes and its overridden vtable slots are mapped
+     where its own code uses them.
+   - The SDK header has named addresses, offsets, typed guest pointers and accessors.
+     `tools/re/check_sdk.py` checks it against the symbols file.
+   - The throw mod is rewritten on the header and passes the throw tests.
 4. **Blocks (1-2 weeks).** Block types and properties (mass, bomb, chemical, vanish,
    score value), their class hierarchy and how the game creates them. Most gameplay mods
    start here. Block properties are loaded through the generic property reader

@@ -3,7 +3,10 @@
 Goal: a PC-native throw. Click to lock the target, pull the mouse down to charge,
 watch a strength meter, release to throw at exactly that strength.
 
-Addresses are for `main.dol` RBKE69 rev 0. Each fact is tagged:
+Addresses are for `main.dol` RBKE69 rev 0. The tool classes and the full
+`ThrowProjectileTool` layout are in [tools.md](tools.md), and the mod now takes every
+address and offset from [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h). Each fact is
+tagged:
 
 - **[V]** verified: read straight from disassembly, game data or live memory.
 - **[I]** inferred: follows from the evidence but not tested.

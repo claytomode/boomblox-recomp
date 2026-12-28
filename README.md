@@ -133,7 +133,8 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
 - `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
   [fonts](docs/fonts.md), [tool status](docs/tools-status.md), [frame rate](docs/framerate.md) and the
-  [binary map](docs/binary-map.md) and [classes](docs/classes.md) (names in `symbols/RBKE69.txt`)
+  [binary map](docs/binary-map.md), [classes](docs/classes.md) and [tools](docs/tools.md) (names in
+  `symbols/RBKE69.txt`, mod SDK header in `mods/sdk/`)
 - `third_party/`: fetched toolchain (git-ignored)
 
 ## License

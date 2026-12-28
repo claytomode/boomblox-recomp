@@ -1,0 +1,264 @@
+/*
+ * boomblox.h: named addresses, layouts and typed accessors for Boom Blox
+ * (USA, RBKE69, revision 0) mods built on ModernGekko.
+ *
+ * Every address here is in symbols/RBKE69.txt under the name in its
+ * "sym:" comment; tools/re/check_sdk.py checks that they agree. Each item
+ * carries the tag of its source: [V] verified (disassembly or a running
+ * game), [I] inferred. See docs/tools.md for the tool classes and
+ * docs/throw-mod-design.md for the throw.
+ *
+ * Guest objects are big-endian structures in emulated memory, so they are
+ * not mapped onto C structs. A guest pointer is wrapped in a one-field
+ * struct per class (BBTool, BBThrowTool, ...) so the compiler catches a
+ * pointer of one class passed where another is expected; fields are read
+ * through the accessors below, which go through moderngekko_mod_read.
+ *
+ * This file is part of boomblox-recomp, GPL-3.0-or-later.
+ */
+#ifndef BOOMBLOX_H
+#define BOOMBLOX_H
+
+#include "moderngekko/mod_abi.h"
+
+#include <stdint.h>
+#include <string.h>
+
+#define BB_GAME_ID "RBKE69"
+
+/* --- functions ------------------------------------------------------------ */
+
+/* Throwing (docs/throw-mod-design.md). */
+#define BB_FN_THROWTOOL_CTOR        0x80158E2Cu /* sym: PQRS::ThrowProjectileTool::ThrowProjectileTool [V] */
+#define BB_FN_THROWTOOL_ON_PRESSED  0x80159370u /* sym: PQRS::ThrowProjectileTool::OnActivatePressed [V] vtable +0x4C */
+#define BB_FN_THROWTOOL_ON_HELD     0x8015969Cu /* sym: PQRS::ThrowProjectileTool::OnActivateHeld [V] vtable +0x50 */
+#define BB_FN_THROWTOOL_ON_RELEASED 0x80159920u /* sym: PQRS::ThrowProjectileTool::OnActivateReleased [V] vtable +0x54; r4 = cancel */
+#define BB_FN_THROWTOOL_DTOR        0x80158FFCu /* sym: PQRS::ThrowProjectileTool::~ThrowProjectileTool [V] vtable slot 0 */
+#define BB_FN_THROWTOOL_RENDER      0x8015A100u /* sym: PQRS::ThrowProjectileTool::Render [V] vtable +0x3C */
+#define BB_FN_PROJECTILETOOL_CANCEL 0x8015B9C8u /* sym: PQRS::ProjectileTool::Cancel [V] vtable +0x40: Released with cancel set */
+#define BB_FN_THROWTOOL_FEED        0x80159090u /* sym: PQRS::ThrowProjectileTool::FeedSamples [V] */
+#define BB_FN_THROWTOOL_GET_GRADE   0x800F9A18u /* sym: PQRS::ThrowProjectileTool::GetGrade [V] */
+#define BB_FN_TRACKER_RESET         0x801595D0u /* sym: ThrowStrengthTracker::Reset [V] */
+#define BB_FN_TRACKER_UPDATE        0x8015A524u /* sym: ThrowStrengthTracker::Update [V] */
+#define BB_FN_TRACKER_GET_PERCENT   0x8015A6A8u /* sym: ThrowStrengthTracker::GetPercent [V] f1 = clamp(clamped / divisor, 0, 1) */
+#define BB_FN_PROCESSOR_CTOR        0x80158788u /* sym: ThrowProcessor::ThrowProcessor [V] */
+#define BB_FN_PROCESSOR_FEED        0x801588B0u /* sym: PQRS::Game::ProjectileTool::ThrowProcessor::Feed [V] */
+#define BB_FN_PROCESSOR_IS_VALID    0x80158ACCu /* sym: PQRS::Game::ProjectileTool::ThrowProcessor::IsValidThrow [V] (processor, params) */
+
+/* Tools (docs/tools.md). */
+#define BB_FN_TOOLDATA_CREATE_TOOL  0x80126878u /* sym: ToolData::CreateTool [V] picks the class by ToolData's class name */
+#define BB_FN_TOOL_CTOR             0x8015AAACu /* sym: Tool::Tool [V] */
+#define BB_FN_PROJECTILETOOL_CTOR   0x80156388u /* sym: PQRS::ProjectileTool::ProjectileTool [V] */
+
+/* Memory and game loop. */
+#define BB_FN_OPERATOR_NEW          0x802E8848u /* sym: operator_new_tagged [V] r3 = size, r4 = "...::HeapMem" tag */
+#define BB_FN_OPERATOR_DELETE       0x802E86D8u /* sym: operator_delete [V] */
+#define BB_FN_SCHEDULER_UPDATE      0x802A5040u /* sym: Scheduler_Update [V] docs/framerate.md */
+#define BB_FN_GAME_TICK             0x802E90C0u /* sym: Game_Tick [V] docs/framerate.md */
+
+/* --- globals -------------------------------------------------------------- */
+
+#define BB_G_REFRESH_HZ   0x805E4D64u /* sym: g_refreshHz [V] f32, 59.94 or 50 */
+#define BB_G_LEVEL        0x805E40F4u /* sym: g_level [V] the running level's session object, 0 outside gameplay */
+#define BB_G_MENU_PANEL   0x805E4120u /* sym: g_menuPanel [V] u8, 1 while a level card or the pause menu is up */
+
+/* --- vtables: a guest object is of a class when its first word is this ---- */
+
+#define BB_VT_TOOL                0x80584E68u /* sym: Tool::vtable [V] 43 slots */
+#define BB_VT_PROJECTILE_TOOL     0x80583DE8u /* sym: ProjectileTool::vtable [V] 45 slots, base Tool */
+#define BB_VT_THROW_TOOL          0x80583890u /* sym: PQRS::ThrowProjectileTool::vtable [V] base ProjectileTool */
+#define BB_VT_HOSE_TOOL           0x805830E8u /* sym: HoseTool::vtable [V] base ProjectileTool */
+#define BB_VT_HAMMER_TOOL         0x805831A4u /* sym: HammerTool::vtable [V] base ProjectileTool */
+#define BB_VT_BEAM_TOOL           0x80583F70u /* sym: BeamTool::vtable [V] base Tool */
+#define BB_VT_BUILD_TOOL          0x80583314u /* sym: BuildTool::vtable [V] base Tool */
+#define BB_VT_CONSTRAINT_TOOL     0x80583958u /* sym: ConstraintTool::vtable [V] base Tool */
+#define BB_VT_COLOR_WHEEL_TOOL    0x80583260u /* sym: ColorWheelTool::vtable [V] base Tool */
+
+/* --- layouts (byte offsets) ----------------------------------------------- */
+
+/* Tool (base of every tool; 0x274+ bytes). */
+#define BB_TOOL_VTABLE          0x000 /* [V] */
+#define BB_TOOL_CONTROLLER      0x044 /* [V] -> +0x8 -> +0xC -> controller state (BB_CTRL_*) */
+#define BB_TOOL_DATA            0x060 /* [V] ToolData* (BB_TOOLDATA_*) */
+#define BB_TOOL_ENABLED_FLAGS   0x274 /* [I] bytes at 0x274/0x275/0x27C/0x27D, read by most slots */
+
+/* Controller state reached from BB_TOOL_CONTROLLER. */
+#define BB_CTRL_BUTTONS         0x054 /* [V] u16, WPAD bits (BB_WPAD_*) */
+#define BB_WPAD_BUTTON_B        0x0400u
+#define BB_WPAD_BUTTON_A        0x0800u
+
+/* ProjectileTool : Tool (0x2C0 bytes; HoseTool is the same size). */
+#define BB_PTOOL_STATE          0x2A4 /* [I] u8, written on press, held and release */
+#define BB_PTOOL_TARGET         0x2A8 /* [I] word read by most ProjectileTool slots */
+
+/* ThrowProjectileTool : ProjectileTool (0x340 bytes) [V]. */
+#define BB_THROWTOOL_LOCK_POS   0x250 /* [V] locked target position (copied on press) */
+#define BB_THROWTOOL_TRACKER    0x2B8 /* [V] embedded strength tracker (BB_TRACKER_*) */
+#define BB_THROWTOOL_LOCKED     0x2F8 /* [V] u8, 1 while a target is locked */
+#define BB_THROWTOOL_GRADE      0x2FC /* [V] s32, grade of the last throw: -1 none, 0 light .. 3 perfect */
+#define BB_THROWTOOL_FLAGS      0x300 /* [V] u32, bit 0 changes several virtual answers (slots 28, 33, 41) */
+#define BB_THROWTOOL_PROCESSOR  0x304 /* [V] ThrowProcessor* (0x100 bytes) */
+#define BB_THROWTOOL_EFFECT     0x308 /* [V] effect index used by Render, 4 after construction */
+
+/* Strength tracker, embedded at BB_THROWTOOL_TRACKER [V]. */
+#define BB_TRACKER_RATIO        0x0   /* f32, raw / max_throw_strength */
+#define BB_TRACKER_PEAK         0x4   /* f32 */
+#define BB_TRACKER_CLAMPED      0x8   /* f32 */
+#define BB_TRACKER_DIVISOR      0xC   /* f32, clamp_max */
+
+/* ThrowProcessor (0x100 bytes) [V]. */
+#define BB_PROCESSOR_SWING      0x050 /* swing state machine (state at +0, phase at +0x44) */
+#define BB_PROCESSOR_LAST_Z     0x068 /* f32, z acceleration of the last sample */
+
+/* ToolData (PQRS::Data::ToolData, 0x144 bytes), one per tool definition. */
+#define BB_TOOLDATA_NAME        0x008 /* [V] char*: "Normal", "Bomb", "Laser", ... */
+#define BB_TOOLDATA_CLASS       0x01C /* [V] char*: "ThrowProjectileTool", "BeamTool", ... */
+#define BB_TOOLDATA_THROW_PARAMS 0x13C /* [V] ThrowParams* (BB_PARAMS_*) */
+
+/* ThrowParams (0x40 bytes, all f32) [V]. */
+#define BB_PARAMS_START_TRACK_ACC_MAG_THRESHOLD 0x00
+#define BB_PARAMS_MIN_TAN_ACC_RECORD            0x04
+#define BB_PARAMS_MIN_THROW_CENT_THRESHOLD      0x08
+#define BB_PARAMS_TRACKING_TO_FALLOFF_DEADZONE  0x0C
+#define BB_PARAMS_FALLOFF_TO_TRACKING_DEADZONE  0x10
+#define BB_PARAMS_MAX_THROW_STRENGTH            0x14
+#define BB_PARAMS_CLAMP_MIN_STRENGTH_PERCENT    0x18
+#define BB_PARAMS_CLAMP_MAX_STRENGTH_PERCENT    0x1C
+#define BB_PARAMS_MIN_STRENGTH_PERCENT_TO_FIRE  0x20
+#define BB_PARAMS_STRENGTH_SCALE                0x24
+#define BB_PARAMS_MIN_PERCENT_LIGHT             0x28
+#define BB_PARAMS_PERCENT_MED_THRESHOLD         0x2C
+#define BB_PARAMS_PERCENT_HEAVY_THRESHOLD       0x30
+#define BB_PARAMS_PERCENT_PERFECT_THRESHOLD     0x34
+#define BB_PARAMS_MIN_FIRE_RUMBLE_SECONDS       0x38
+#define BB_PARAMS_ADD_FIRE_RUMBLE_SECONDS       0x3C
+
+/* Grades stored at BB_THROWTOOL_GRADE. */
+enum { BB_GRADE_NONE = -1, BB_GRADE_LIGHT = 0, BB_GRADE_MEDIUM = 1, BB_GRADE_HEAVY = 2, BB_GRADE_PERFECT = 3 };
+
+/* --- typed guest pointers -------------------------------------------------- */
+
+typedef struct { uint32_t addr; } BBTool;
+typedef struct { uint32_t addr; } BBThrowTool;
+typedef struct { uint32_t addr; } BBTracker;
+typedef struct { uint32_t addr; } BBProcessor;
+typedef struct { uint32_t addr; } BBToolData;
+typedef struct { uint32_t addr; } BBThrowParams;
+
+/* --- raw access ------------------------------------------------------------ */
+
+static inline uint32_t bb_u32(CPUState* s, uint32_t a) { return (uint32_t)moderngekko_mod_read(s, a, 4); }
+static inline uint16_t bb_u16(CPUState* s, uint32_t a) { return (uint16_t)moderngekko_mod_read(s, a, 2); }
+static inline uint8_t bb_u8(CPUState* s, uint32_t a) { return (uint8_t)moderngekko_mod_read(s, a, 1); }
+
+static inline float bb_f32(CPUState* s, uint32_t a)
+{
+    uint32_t bits = bb_u32(s, a);
+    float v;
+    memcpy(&v, &bits, sizeof v);
+    return v;
+}
+
+static inline void bb_set_u32(CPUState* s, uint32_t a, uint32_t v) { moderngekko_mod_write(s, a, v, 4); }
+
+static inline void bb_set_f32(CPUState* s, uint32_t a, float v)
+{
+    uint32_t bits;
+    memcpy(&bits, &v, sizeof bits);
+    moderngekko_mod_write(s, a, bits, 4);
+}
+
+/* Copy a NUL-terminated guest string into buf (always terminated). */
+static inline void bb_str(CPUState* s, uint32_t a, char* buf, size_t size)
+{
+    size_t i = 0;
+    if (size == 0)
+        return;
+    for (; a && i + 1 < size; i++) {
+        char c = (char)bb_u8(s, a + (uint32_t)i);
+        if (!c)
+            break;
+        buf[i] = c;
+    }
+    buf[i] = 0;
+}
+
+/* --- calling convention helpers -------------------------------------------- */
+
+/* Argument n (0-based) of a hooked or patched function, as a typed pointer. */
+#define BB_ARG(type, state, n) ((type){ moderngekko_mod_arg_u32((state), (n)) })
+
+/* Return a single-precision float from a patched function (f1, then blr). */
+static inline void bb_return_f32(CPUState* s, double value)
+{
+    float single = (float)value;
+    s->fpr[1] = single;
+    s->ps1[1] = single;
+    s->pc = s->lr;
+}
+
+/* --- typed accessors -------------------------------------------------------- */
+
+static inline uint32_t bb_vtable(CPUState* s, uint32_t obj) { return obj ? bb_u32(s, obj) : 0; }
+
+/* A tool is a ThrowProjectileTool when its vtable says so. */
+static inline int bb_tool_is_throw(CPUState* s, BBTool t) { return bb_vtable(s, t.addr) == BB_VT_THROW_TOOL; }
+static inline BBThrowTool bb_as_throw_tool(BBTool t) { return (BBThrowTool){ t.addr }; }
+static inline BBTool bb_throw_tool_base(BBThrowTool t) { return (BBTool){ t.addr }; }
+
+static inline BBToolData bb_tool_data(CPUState* s, BBTool t) { return (BBToolData){ bb_u32(s, t.addr + BB_TOOL_DATA) }; }
+
+/* Held Wii Remote buttons of the controller driving this tool (0 if none). */
+static inline uint16_t bb_tool_buttons(CPUState* s, BBTool t)
+{
+    uint32_t p = bb_u32(s, t.addr + BB_TOOL_CONTROLLER);
+    if (p)
+        p = bb_u32(s, p + 0x8u);
+    if (p)
+        p = bb_u32(s, p + 0xCu);
+    return p ? bb_u16(s, p + BB_CTRL_BUTTONS) : 0;
+}
+
+static inline void bb_tooldata_name(CPUState* s, BBToolData d, char* buf, size_t size)
+{
+    bb_str(s, d.addr ? bb_u32(s, d.addr + BB_TOOLDATA_NAME) : 0, buf, size);
+}
+
+static inline void bb_tooldata_class(CPUState* s, BBToolData d, char* buf, size_t size)
+{
+    bb_str(s, d.addr ? bb_u32(s, d.addr + BB_TOOLDATA_CLASS) : 0, buf, size);
+}
+
+static inline BBThrowParams bb_tooldata_throw_params(CPUState* s, BBToolData d)
+{
+    return (BBThrowParams){ d.addr ? bb_u32(s, d.addr + BB_TOOLDATA_THROW_PARAMS) : 0 };
+}
+
+static inline float bb_params_f32(CPUState* s, BBThrowParams p, uint32_t field) { return bb_f32(s, p.addr + field); }
+
+static inline int32_t bb_throw_tool_grade(CPUState* s, BBThrowTool t) { return (int32_t)bb_u32(s, t.addr + BB_THROWTOOL_GRADE); }
+static inline int bb_throw_tool_locked(CPUState* s, BBThrowTool t) { return bb_u8(s, t.addr + BB_THROWTOOL_LOCKED) != 0; }
+static inline BBTracker bb_throw_tool_tracker(BBThrowTool t) { return (BBTracker){ t.addr + BB_THROWTOOL_TRACKER }; }
+static inline BBProcessor bb_throw_tool_processor(CPUState* s, BBThrowTool t) { return (BBProcessor){ bb_u32(s, t.addr + BB_THROWTOOL_PROCESSOR) }; }
+
+/* The game's own strength percent: clamp(clamped / divisor, 0, 1); NaN stays NaN. */
+static inline double bb_tracker_percent(CPUState* s, BBTracker k)
+{
+    double v = (double)bb_f32(s, k.addr + BB_TRACKER_CLAMPED) / (double)bb_f32(s, k.addr + BB_TRACKER_DIVISOR);
+    if (v > 1.0)
+        v = 1.0;
+    if (v < 0.0)
+        v = 0.0;
+    return v;
+}
+
+/* The game's own valid-swing check: |last z| >= min_throw_cent_threshold. */
+static inline int bb_processor_is_valid(CPUState* s, BBProcessor p, BBThrowParams params)
+{
+    float z = bb_f32(s, p.addr + BB_PROCESSOR_LAST_Z);
+    if (z < 0.0f)
+        z = -z;
+    return z >= bb_params_f32(s, params, BB_PARAMS_MIN_THROW_CENT_THRESHOLD);
+}
+
+#endif /* BOOMBLOX_H */
