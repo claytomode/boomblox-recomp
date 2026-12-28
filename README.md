@@ -131,6 +131,8 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - `tools/`: setup, run and packaging scripts (`tools/package/` holds the release launcher)
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh`
+- `tests/`: fast unit tests that need no game files (`pytest tests`, run by CI); the
+  game-driving suite is in `tools/test/`
 - `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
   [fonts](docs/fonts.md), [tool status](docs/tools-status.md), [frame rate](docs/framerate.md) and the
   [binary map](docs/binary-map.md), [classes](docs/classes.md), [tools](docs/tools.md), [blocks](docs/blocks.md), [levels](docs/levels.md), the [level format guide](docs/level-format.md) and the [testing plan](docs/testing-plan.md) (names in

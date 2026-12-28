@@ -1,0 +1,51 @@
+# Layer 1 of docs/testing-plan.md: fast tests that need no game files.
+name: CI
+
+on:
+  push:
+  pull_request:          # pull requests from forks too: no secrets are used
+
+permissions:
+  contents: read
+
+env:
+  # The ModernGekko commit the mods build against. tools/setup.sh gets it as the
+  # ModernGekko-Template submodule; keep the two in step.
+  MODERNGEKKO_REPO: https://github.com/ExpansionPak/ModernGekko.git
+  MODERNGEKKO_COMMIT: edd460adad0e82b56909af1d793642c83b6d31c8
+
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python -m pip install pytest capstone
+
+      - name: Install X11 headers (the Linux cursor code includes Xlib.h)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libx11-dev
+
+      - name: Fetch ModernGekko's headers
+        run: |
+          dir="$RUNNER_TEMP/ModernGekko"
+          git init -q "$dir"
+          git -C "$dir" remote add origin "$MODERNGEKKO_REPO"
+          git -C "$dir" sparse-checkout set include
+          git -C "$dir" fetch -q --depth 1 --filter=blob:none origin "$MODERNGEKKO_COMMIT"
+          git -C "$dir" checkout -q FETCH_HEAD
+          # The local patch to the mod ABI header (patches/README.md).
+          git -C "$dir" apply --include='include/*' "$GITHUB_WORKSPACE/patches/runner-mod-overlay-api.patch"
+          echo "MODERNGEKKO_INCLUDE=$dir/include" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        run: python -m pytest tests -ra

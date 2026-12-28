@@ -276,8 +276,11 @@ are how the writer keeps to what the shipped archives do:
   26 bytes past its unread input (`rpk.in_place_margin` gives -2 to -26; it is never
   above 0). So either the buffer has some slack and the shipped streams sit close to it,
   or the data is not decoded in place. `replace` therefore makes
-  the stream exactly the original's size and keeps its margin no worse than the
-  original's. Fixing the margin alone did not stop the hang described next, so whether
+  the stream exactly the original's size, padding it by splitting runs of literals
+  (and, when the new data compresses so much better that there are too few, storing the
+  start of the data uncompressed), and keeps its margin no worse than the original's.
+  The padding fallback is covered by `tests/unit` only; the levels played in the game
+  never needed it. Fixing the margin alone did not stop the hang described next, so whether
   it matters is untested. A larger result is refused; it would need a new size in
   `sys/fst.bin`.
 - **The game's RefPack decoder (0x802F4D54) keeps a 16 KiB window** [V: no shipped stream

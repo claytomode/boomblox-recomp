@@ -29,8 +29,8 @@ class Dol:
 
     def read(self, addr, n):
         for o, a, s, _ in self.sections:
-            if a <= addr < a + s:
-                return self.data[o + addr - a : o + addr - a + n]
+            if a <= addr < a + s:                  # stop at the section's end
+                return self.data[o + addr - a : o + min(addr - a + n, s)]
         return None
 
     def u32(self, addr):
@@ -121,10 +121,12 @@ def xref(dol, target):
             if op == 15 and ra == 0:          # lis rd, imm
                 hi[rd] = (imm << 16) & 0xFFFFFFFF
                 continue
-            if op in (14, 24) and ra in hi:   # addi / ori
-                val = (hi[ra] + (simm if op == 14 else imm)) & 0xFFFFFFFF
-                if val == target:
-                    yield a, "lis+addi" if op == 14 else "lis+ori"
+            if op == 14 and ra in hi:         # addi rd, ra, simm
+                if (hi[ra] + simm) & 0xFFFFFFFF == target:
+                    yield a, "lis+addi"
+            elif op == 24 and rd in hi:       # ori ra, rs, uimm (source is rs, bits 21-25)
+                if (hi[rd] | imm) & 0xFFFFFFFF == target:
+                    yield a, "lis+ori"
             elif op in MEM_OPS and ra in hi:  # loads/stores
                 if (hi[ra] + simm) & 0xFFFFFFFF == target:
                     yield a, "lis+mem"
