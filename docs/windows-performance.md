@@ -54,6 +54,34 @@ No stack probes (`__chkstk`) and no large XMM register saves turned up in hot fu
 
 Best result for the recompiled code: 30.5 FPS over the first 20 s and 38.7 over 40 s.
 
+### Second round (December 28)
+
+A research pass over other recomps and an audit of our Windows toolchain, then measured
+(same save state; recompiled code, JIT mode off; 40 s averages, repeated):
+
+| Change | Result | Kept |
+|---|---|---|
+| Baseline | 38.4 to 38.6 FPS | |
+| `-mllvm -sink-common-insts=false` (compile and ThinLTO link) | 35.0, about 9% slower | no |
+| Bit filter in front of the mod hook lookups (`ModManager::HandlesAddress`) | 38.4 to 38.6, no change | no |
+| Game pinned to one logical CPU per physical core, High priority | 38.1 | no |
+| High priority only | 38.8 | no |
+
+The audit found that every chunk function reloads `ctx` from the stack before nearly
+every guest register access: 65,000 to 70,000 stack reloads in a 2 MB slice of the DLL,
+where the ARM64 build keeps `ctx` in a register. The cause is LLVM's SimplifyCFG sinking the
+thousands of `ctx->pc = K; return` exits into shared blocks, which keeps their constants
+alive across the function and leaves x86-64 short of registers. Turning that off removed
+every reload (and 3.6 MB of code), but made the game slower: the reloads hit L1 and cost
+little, while the duplicated exits grew the hot code. Note that clang does not pass
+`-mllvm` options on to lld-link for Windows targets, so with ThinLTO they only take effect
+through `-Wl,/mllvm:...`.
+
+Also confirmed by the audit: the module is built as intended (clang 19, `-O3`,
+`-march=x86-64-v3`, ThinLTO with lld-link, no `/GS`, Control Flow Guard or stack probes; byte
+swaps compile to `movbe`), and the floating-point rounding mode is only touched by the
+instructions that change it.
+
 On macOS the same code was measured at 1.6 to 2.7 times real time, but headless in boot and
 attract-mode scenes, not in this gameplay spot, so the two numbers are not a clean
 comparison. Apple's chips also run this kind of generated code unusually well. The gap may
@@ -74,11 +102,18 @@ as we found, theirs does not run mod hooks.
 
 Roughly in order of expected value against effort.
 
-1. **Profile-guided optimization.** `moderngekko-port pgo-run` builds an instrumented
+1. **Direct calls between chunks.** DolRecomp can emit a guest `bl` into another chunk as
+   a direct C call (`emit_set_chunk_table()` in `src/backend/emitter.c`), but
+   `src/app/pipeline.c` never calls it, so every call and return goes back through the
+   runtime's dispatcher. The SpongeBob port measured 54.6 to 59.7 FPS from turning it on;
+   the Rumble port extended it to `bctrl`. It bypasses the mod hook check, so hooked targets
+   must be left out or guarded cheaply (a Mario Galaxy port saw no gain because its guard
+   cost as much as the dispatch), and RELs need checking.
+2. **Profile-guided optimization.** `moderngekko-port pgo-run` builds an instrumented
    module; play from the save state, then rebuild with the profile. Other ports report +10
    to 22%. VS's LLVM ships `llvm-profdata` and the profile runtime. Note that `port run`
    activates its own non-PGO build, so run the PGO module with the runner's `--module`.
-2. **Dispatch chaining (Mario Party 7, commit 2300dfdb).** Instead of returning to the
+3. **Dispatch chaining (Mario Party 7, commit 2300dfdb).** Instead of returning to the
    runtime after every chunk, the module chains straight into the next verified chunk until
    a cycle budget runs out. It reported dispatch overhead going from 48 to 4000 cycles per
    dispatch. It only works with the runtime's cooperation: `cycle_budget` set before
@@ -87,17 +122,22 @@ Roughly in order of expected value against effort.
    Dolphin-hosted path never sets the budget, so it is untested there. Our module also
    refuses to chain when `host_call` is set, which mods require. Their code is in the
    research notes below.
-3. **Cheaper mod dispatch.** About 9% goes to hash lookups for mod hooks on every dispatch.
-   A bitmap of hooked addresses, or pre-resolving hooks into the generated code at build
-   time, would remove most of it.
 4. **Build the runtime with Clang too.** ModernGekko itself is built with MSVC here, and on
    macOS with Clang. It is 29% of the game thread.
-5. **`DOLRECOMP_UNSAFE_DIRECT_CALLS=1` and `DOLRECOMP_C_SPARSE_ENTRIES=1`.** DolRecomp
+5. **Force-inline the floating-point and paired-single helpers.** `ppc_psq_load_inline`,
+   `ppc_psq_store_inline` and `dolrecomp_f32_from_bits` are not inlined (cpu.h `#undef`s the
+   force-inline macro just before them), and `ppc_fctiw` saves xmm6 and xmm7 on every call
+   under the Windows ABI. Other ports measured these helpers at 5 to 13% of the game thread.
+6. **`DOLRECOMP_UNSAFE_DIRECT_CALLS=1` and `DOLRECOMP_C_SPARSE_ENTRIES=1`.** DolRecomp
    options; the first measured +10.6% elsewhere but skips self-modifying-code checks.
-6. **`GXRUNTIME_GAMECUBE_ONLY` / `GXRUNTIME_NO_MEM_WRITE_JOURNAL`** (MP7): drop the MEM2
+7. **`GXRUNTIME_GAMECUBE_ONLY` / `GXRUNTIME_NO_MEM_WRITE_JOURNAL`** (MP7): drop the MEM2
    check and the write journal from every memory access. Boom Blox is a Wii game and uses
    MEM2, so only the journal half applies.
-7. **Find the Windows-specific cost, if there is one.** Profile the same save state on macOS
+8. **DolRecomp's LLVM backend.** Another DolRecomp port measured +39 to 49% over the C backend on
+   Windows. Ours crashes after boot (see `patches/README.md`), and its Win64 `frameaddress`
+   wrapper corrupts xmm6-15; it needs those fixed and the native-region query answered
+   while mods are loaded.
+9. **Find the Windows-specific cost, if there is one.** Profile the same save state on macOS
    in gameplay (not headless) to see whether the gap is hardware or something specific to
    Windows: calling convention costs in the generated C, the Windows x64 ABI's callee-saved
    XMM registers, or Windows' handling of the module's large functions.
