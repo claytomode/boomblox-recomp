@@ -407,6 +407,8 @@ def main():
     for nm, h, t, off, sz in assets(buf):
         rel = nm.replace("\\", "/").lstrip("./")
         dest = os.path.join(out, rel)
+        if not under_build(dest):
+            sys.exit(f"asset name {nm} would be written outside {BUILD_DIR}")
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(dest, "wb") as f:
             f.write(asset_bytes(buf, off, sz, nm))
