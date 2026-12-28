@@ -41,7 +41,8 @@ starts after `bctr`, switch tables, signature collisions, tag spreading through
   smaller. One known piece of game code sits outside the block: the localisation
   database `PQRS::CLocomotoDataBase` (0x802A6CDC-0x802AA45C), inside EA's framework.
 - **The rest** [I, by address range]:
-  - EA's shared libraries (27%): Lion effects, the ShaderCore renderer, audio, CCT
+  - EA's shared libraries (27%, counting the 120 KiB unidentified region
+    0x8026C000-0x8028A000, about 2%, with them): Lion effects, the ShaderCore renderer, audio, CCT
     animation, the EA Wii framework (game loop, Wii Remote, memory cards, debug console),
     the movie player, the file system and zlib
   - Wii SDK, NintendoWare home button menu and the Metrowerks libraries (17%)
@@ -51,8 +52,11 @@ starts after `bctr`, switch tables, signature collisions, tag spreading through
     strings.
   - Every `new` takes a tag string such as
     `PQRS::Game::ProjectileTool::ThrowProcessor::HeapMem`.
-  - There are 734 distinct `PQRS::` tags. By namespace: Editor 169, Shell (menus) 143,
-    Game 110, Data 50, Core 48, SpawnerData 17, World 13, Block 9.
+  - There are about 740 distinct `PQRS::…::HeapMem` tags; the exact count depends on how
+    strings are split (734 from binmap's string scan, which misses a string that follows
+    printable bytes; 736 to 750 from direct searches of the DOL). 678 of them appear at
+    allocation sites. By namespace, roughly: Editor 165-173, Shell (menus) 145, Game
+    114, Data 50, Core 48, SpawnerData 17.
   - A function that uses a tag is usually that class's owner or constructor. This is the
     best naming lever we have.
 - **No assert framework, and few source paths:** the binary holds about 90-100 source
@@ -166,7 +170,7 @@ read.
   - Constraints at 0x8015E56C, `MobileBlock` effects at 0x801631E4, `VanishBlock` nearby.
 - **Levels:**
   - The `PQRS::Core::IO` reader is at about 0x80034FE4-0x8003E000: `GroupLoader` with
-    typed property listeners, `BinaryReader` and `TextReader` near 0x80038D84, and a yacc
+    typed property listeners, `BinaryReader` and `TextReader` near 0x80038D84, and a bison (yacc)
     expression parser near 0x8003D7A4. The property listener hits at 0x8010xxxx-0x8012xxxx
     are templates instantiated by the data loaders that use the reader.
   - `PQRS::LevelBuffer` at 0x8001D4DC.

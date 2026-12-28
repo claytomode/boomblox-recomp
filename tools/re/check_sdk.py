@@ -22,7 +22,7 @@ def main():
         code, _, note = line.partition("#")
         addr, _size, name = code.split()[:3]
         tag = note.split()[0] if note.split() else ""
-        by_name[name] = (int(addr, 16), tag)
+        by_name.setdefault(name, []).append((int(addr, 16), tag))
     rx = re.compile(r"#define\s+(BB_\w+)\s+0x([0-9A-Fa-f]+)u?\s*/\*\s*sym:\s*(\S+)\s*(\[[VI]\])?")
     bad = n = 0
     for lineno, line in enumerate(open(header), 1):
@@ -38,7 +38,12 @@ def main():
             print(f"{header}:{lineno}: {macro}: {name} is not in {symfile}")
             bad += 1
             continue
-        want, symtag = by_name[name]
+        if len(by_name[name]) > 1:
+            print(f"{header}:{lineno}: {macro}: {name} names {len(by_name[name])} addresses "
+                  f"in {symfile}; give the SDK item a unique symbol")
+            bad += 1
+            continue
+        want, symtag = by_name[name][0]
         if want != addr:
             print(f"{header}:{lineno}: {macro} = {addr:08X}, but {symfile} has {name} at {want:08X}")
             bad += 1

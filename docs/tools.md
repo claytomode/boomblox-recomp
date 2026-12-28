@@ -86,7 +86,7 @@ classes' constructors and vtable functions, then read in the disassembly. A size
 | +0x004 | 4 | Tool | read by several `Tool` slots [I] |
 | +0x010, +0x040, +0x1D0, +0x270 | | Tool | also set up by `Tool::Tool`: a vector at +0x010, a constructor argument at +0x040, a sub-object at +0x1D0, a word from the ToolData at +0x270 [V for the writes; roles unknown]. +0x020 and +0x050 are only passed to an empty constructor |
 | +0x030, +0x050, +0x070 | | Tool | embedded sub-objects whose addresses are passed to helpers [I] |
-| +0x044 | 4 | Tool | controller: `+0x44 → +0x8 → +0xC` is the controller state, with held Wii Remote buttons as a u16 at `+0x54` (B = 0x0400, A = 0x0800) [V] |
+| +0x044 | 4 | Tool | controller: `+0x44 → +0x8 → +0xC` is the controller state, with held Wii Remote buttons as a u16 at `+0x54` (B = 0x0400, A = 0x0800) [V live: the +0x8 step is 0x8002D394; the +0x54 read is not found in the code, but the mod reads B there and the B-cancel test passes] |
 | +0x060 | 4 | Tool | `ToolData*` [V] |
 | +0x250 | 0x10 | Tool | vector set up by `Tool::Tool`; the throw tool writes it on press, probably the locked target position [I] |
 | +0x260 | | Tool | embedded sub-object [I] |

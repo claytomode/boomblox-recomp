@@ -43,7 +43,8 @@ mandatory: a missing section is simply not loaded. Whether the game *runs* a lev
 lacks, say, a camera or any rules is unknown.
 
 **What every shipped level has [V, data].** All 381 have `level`, `level/global_level` and
-`level/lab`. 377 have `def` groups and a `layout`; the other 4 have neither. Every level
+`level/lab`. 377 have `def` groups and 377 have a `layout`, but not the same 377: 3 have neither, one
+has `def`s but no layout, and one has a layout but no `def`s (so it makes no blocks). Every level
 has at least one `phase` with a `camera`; in a few flat levels no phase has a
 `tool_data` (9) or a `rule` group (13).
 
@@ -195,7 +196,7 @@ the object spawned [V, data].
 What the loader does (0x80104554) [V]:
 1. If the group has a `name`, the archetype of that name is looked up and its fields are
    copied into the record (0x8006A638), as the layout does.
-2. The same group is then read by `BlockArchetype::Load` (0x80104628). So an `ent` can
+2. The same group is then read by `BlockArchetype::Load` (0x801040BC, called at 0x80104628). So an `ent` can
    carry any archetype key itself (`subtype`, `mass`, `score`, flags, ...), and these
    override the named archetype.
 3. `position` → +0x40 (Vec3), `orientation` → +0x50 (a rotation listener), `size` →
@@ -524,8 +525,9 @@ So a new level would need a header entry and a stack entry, not only a `.lvl` fi
 
 ## 8. Writing a level (untested)
 
-This is a minimal level put together from the verified pieces above. **It has never been
-loaded.** It aims for: two block kinds on the grid, one phase, a win when the goal block
+This is a minimal level put together from the verified pieces above. **This example has
+never been loaded**, though edited levels do load ([levels.md](levels.md), "Playing a
+changed level"). It aims for: two block kinds on the grid, one phase, a win when the goal block
 falls low enough, and a loss when the throws run out.
 
 ```
@@ -614,8 +616,9 @@ Why each part is there:
   require them [V], but the game may. Every shipped level uses `lab_id = 1`, and
   `lab/name` names a shipped setting, so copy both from a real level rather than inventing
   them. The `global_level` values are placeholders.
-- The layout gives three layers of `Plain`, each two rows of `aaa`, so six blocks
-  three cells long and one tall (lowercase letters never join across layers) with one goal cube on top [V, by the layout rules]. The goal's
+- The layout gives three layers of `Plain`. On each layer the two `aaa` rows join
+  along z into one block 3 × 1 × 2 (lowercase letters join along x and z, never across
+  layers), so three blocks with one goal cube on top [V, by the layout rules]. The goal's
   centre starts at about y = 3.5, above `target_height = 2.0`; a goal that starts at or
   below the target would probably win at once. In shipped levels with `HeightBelow`, the
   goals start above the target [V, data].

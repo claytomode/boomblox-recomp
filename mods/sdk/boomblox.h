@@ -88,7 +88,7 @@
 
 /* --- layouts (byte offsets) ----------------------------------------------- */
 
-/* Tool (base of every tool; 0x274+ bytes). */
+/* Tool (base of every tool; at least 0x27E bytes). */
 #define BB_TOOL_VTABLE          0x000 /* [V] */
 #define BB_TOOL_CONTROLLER      0x044 /* [V] -> +0x8 -> +0xC -> controller state (BB_CTRL_*) */
 #define BB_TOOL_DATA            0x060 /* [V] ToolData* (BB_TOOLDATA_*) */
@@ -131,8 +131,8 @@
 #define BB_PARAMS_START_TRACK_ACC_MAG_THRESHOLD 0x00
 #define BB_PARAMS_MIN_TAN_ACC_RECORD            0x04
 #define BB_PARAMS_MIN_THROW_CENT_THRESHOLD      0x08
-#define BB_PARAMS_TRACKING_TO_FALLOFF_DEADZONE  0x0C
-#define BB_PARAMS_FALLOFF_TO_TRACKING_DEADZONE  0x10
+#define BB_PARAMS_TRACKING_TO_FALLOFF_MAG_DEADZONE 0x0C
+#define BB_PARAMS_FALLOFF_TO_TRACKING_MAG_DEADZONE 0x10
 #define BB_PARAMS_MAX_THROW_STRENGTH            0x14
 #define BB_PARAMS_CLAMP_MIN_STRENGTH_PERCENT    0x18
 #define BB_PARAMS_CLAMP_MAX_STRENGTH_PERCENT    0x1C
@@ -142,8 +142,8 @@
 #define BB_PARAMS_PERCENT_MED_THRESHOLD         0x2C
 #define BB_PARAMS_PERCENT_HEAVY_THRESHOLD       0x30
 #define BB_PARAMS_PERCENT_PERFECT_THRESHOLD     0x34
-#define BB_PARAMS_MIN_FIRE_RUMBLE_SECONDS       0x38
-#define BB_PARAMS_ADD_FIRE_RUMBLE_SECONDS       0x3C
+#define BB_PARAMS_MIN_FIRE_RUMBLE_AFTERSHOCK_SECONDS 0x38
+#define BB_PARAMS_ADD_FIRE_RUMBLE_AFTERSHOCK_BY_STRENGTH_PERCENT_SECONDS 0x3C
 
 /* Grades stored at BB_THROWTOOL_GRADE. */
 enum { BB_GRADE_NONE = -1, BB_GRADE_LIGHT = 0, BB_GRADE_MEDIUM = 1, BB_GRADE_HEAVY = 2, BB_GRADE_PERFECT = 3 };

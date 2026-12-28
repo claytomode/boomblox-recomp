@@ -28,7 +28,7 @@ below needs them. Do not use or commit leaked source of any of these.
    - EA's shared libraries are 27% of the code: Lion effects, the ShaderCore renderer,
      audio, CCT animation and the EA Wii framework. The Wii SDK, the home button menu and
      the Metrowerks libraries are 17%. Havok is 13%.
-   - The game classes have no RTTI. Their names come from the 734 allocation tags
+   - The game classes have no RTTI. Their names come from the ~740 allocation tags
      (`PQRS::...::HeapMem`) passed to `new`.
 2. **Naming pass. Done:** see [`docs/classes.md`](classes.md) and `tools/re/classes.py`.
    - Pairing vtables with constructors and the tags passed to `operator new`
@@ -40,7 +40,7 @@ below needs them. Do not use or commit leaked source of any of these.
      `Block` is vtable 0x80584FF8, size 0x110.
 3. **Throwing and tools. Done:** see [`docs/tools.md`](tools.md) and
    [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
-   - `ToolData::CreateTool` (0x80126878) builds one of nine tool classes from the tool
+   - `ToolData::CreateTool` (0x80126878) builds one of eight tool classes (nine tool class names; the lob tool reuses the throw tool's class) from the tool
      definition's class name. The table of sizes, constructors and vtables is read from
      the disassembly.
    - The tool hierarchy is `Tool` → `ProjectileTool` → `ThrowProjectileTool` / `HoseTool`
@@ -75,8 +75,11 @@ below needs them. Do not use or commit leaked source of any of these.
      `level` or in one of several `game_level` variants.
    - The layout grid pass (0x801133D0) is reproduced in `lvl.py`, including how capital
      letters make tall blocks. It gives the exact block counts of a live level.
+   - `rpk.py replace` rebuilds `Levels.rpk`, and a changed level plays in the game with
+     the block counts `lvl.py` predicts. The game decompresses in place with a 16 KiB
+     window, which the writer respects.
    - Left for later: which code opens each file, the section fields beyond their key
-     names, and loading a changed level in the game (an `.rpk` writer or a mod).
+     names, archives larger than the original, and adding (not replacing) a level.
 6. **Create mode saves (about 1 week after step 5).** The level editor's save format, to
    export, share and import player-made levels as files. `Editor::EditorLoadSave` and
    `WorldLoadSave` (0x80060C74-0x800689E8) name the records: level header, phases,
@@ -129,6 +132,6 @@ need it.
 
 ## Starting prompt for the session
 
-> Read `docs/decomp-plan.md`, then do step 1 (map the binary). Put the results in a symbols
-> file and a short `docs/binary-map.md`, and update the estimates in the plan. Tag claims [V]
-> or [I]. Don't start step 2 until I've read the map.
+> Read `docs/decomp-plan.md` and the docs it links, then do step 6 (Create mode saves).
+> Tag claims [V] or [I], check them in a running game where you can, and have a fresh
+> agent audit the step before moving on.

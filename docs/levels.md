@@ -243,6 +243,55 @@ gives other totals.
 
 Across the 377 levels with a layout, the pass makes 28,738 blocks.
 
+## Playing a changed level [V]
+
+`rpk.py replace` writes a new `Levels.rpk` with assets swapped, and the game loads it.
+To try a level:
+
+```sh
+# 1. Extract, then edit a copy of a level under build/.
+build/venv/bin/python tools/re/rpk.py extract orig/extracted/files/Levels.rpk build/levels/raw
+cp build/levels/raw/.../campaign_modern/Bomb-BombBall_BombPush2.compressed.lvl build/my.lvl
+# 2. Rebuild the archive with the edited level in its place.
+build/venv/bin/python tools/re/rpk.py replace orig/extracted/files/Levels.rpk \
+    build/my/Levels.rpk BombPush2.compressed.lvl build/my.lvl
+# 3. Make a copy of the disc folder (a copy-on-write clone costs no space on APFS)
+#    and put the new archive in it.
+cp -cR orig/extracted build/mygame && cp build/my/Levels.rpk build/mygame/files/
+# 4. Run the game on that folder.
+GAME_DIR=$PWD/build/mygame tools/run.sh
+# The test harness takes BOOMBLOX_TEST_GAME_DIR=$PWD/build/mygame instead.
+```
+
+What it took, all found by testing:
+- **The game probably decompresses an archive in place** [I]. If the file sits at the end
+  of the output buffer, every shipped `.rpk` keeps the writer within 2 to 26 bytes of the
+  unread input (`rpk.in_place_margin`), which looks deliberate. `replace` therefore makes
+  the stream exactly the original's size and keeps its margin no worse than the
+  original's. Fixing the margin alone did not stop the hang described next, so whether
+  it matters is untested. A larger result is refused; it would need a new size in
+  `sys/fst.bin`.
+- **The game's RefPack decoder (0x802F4D54) keeps a 16 KiB window** [V: no shipped stream
+  refers back further; rebuilt archives that did hung the game at boot, and the same
+  content encoded within 16 KiB loads; the decoder stages output in a 0x4000-byte
+  buffer]. The decoder is a streaming state machine that accepts
+  `10FB`, `11FB`, `15FB` and `16FB` headers.
+- **The stream ends 16-byte aligned**, padding included in the `STRM` and `DATA` sizes.
+  A rebuild that changes nothing now unpacks byte for byte the same as the original.
+- **The runtime does not follow symlinks** in the disc folder (a linked folder gave "The
+  disc could not be read"), so use a real copy.
+- **A save state holds the archive already unpacked**, so a test must cold boot. The
+  test checkpoints are save states; use a fresh checkpoint folder.
+
+The harness route is the one tested; `GAME_DIR` in `run.sh` passes the same folder to
+the same runner but has not been run yet.
+
+Tested on Bomb Push 2 with its upper layers replaced by a pyramid of `Points 10` blocks
+and a bomb. `lvl.py blocks` predicted 69 `MobileBlock` and 6 `Block`, and the running
+level had exactly that. An earlier version without the table put every block below the
+level's `ScoreHeightBelow` height of 3.0, and the game scored them all at once, as the
+rule describes ([level-format.md](level-format.md)).
+
 ## Other files [V for the keys, I for the meaning]
 
 - **`.stack`**: `id`, `name`, `stack_type`, `lab_theme`, `gameplay_type`, the level
@@ -263,5 +312,7 @@ Across the 377 levels with a layout, the pass makes 28,738 blocks.
   0x800D2D84) for which level is not traced.
 - **The fields of each section handler** beyond the key names, and the `LevelData` layout.
 - **The binary (`HD`) form**, probably needed for Create mode saves (step 6).
-- **Loading a changed level in the game.** That needs an `.rpk` writer, or a mod that
-  swaps the asset as it is read. It is the next step towards custom levels.
+- **A larger archive.** `replace` only writes archives that fit the original's size; a
+  bigger level needs `sys/fst.bin` rewritten and a check of the game's buffer size.
+- **Adding a level** rather than replacing one: the menus come from `.stack` files and
+  the `.header`, which are not tested yet.

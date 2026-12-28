@@ -33,8 +33,9 @@
 800F9A18 00000008 PQRS::ThrowProjectileTool::GetGrade  # V docs/throw-mod-design.md: lwz r3,0x2FC(r3) (name is ours)
 800FD47C 000001A0 Physics_Step  # V docs/framerate.md: steps Havok with 1/g_refreshHz
 80126878 000003B4 ToolData::CreateTool  # V disassembly: compares ToolData+0x1C with nine class-name strings and constructs that class (docs/tools.md); name is ours
-8013D7E0 00000028 GetTickSeconds  # I docs/framerate.md: returns 1/g_refreshHz
-8013D808 00000028 GetRefreshHz  # V docs/framerate.md
+800B9B50 00000008 GetRefreshHz  # V docs/framerate.md: returns g_refreshHz (lfs -0x439C(r13)); 12 callers
+8013D7E0 00000028 GetTickSeconds  # V docs/framerate.md: returns 1/g_refreshHz
+8013D808 00000028 GetTickMs  # V docs/framerate.md: GetTickSeconds * 1000.0
 8014D818 0000009C BeamTool::BeamTool  # V disassembly: built for "BeamTool", size 0x3C0
 8014EB24 00000124 BuildTool::BuildTool  # V disassembly: built for "BuildTool", size 0x3B0
 80151504 0000003C ColorWheelTool::ColorWheelTool  # V disassembly: built for "ColorWheelTool", size 0x280
@@ -56,7 +57,7 @@
 8015969C 000000CC PQRS::ThrowProjectileTool::OnActivateHeld  # V docs/throw-mod-design.md (vtable +0x50; "Held" is our name)
 80159920 000002A0 PQRS::ThrowProjectileTool::OnActivateReleased  # V docs/throw-mod-design.md (vtable +0x54; "Released" is our name)
 8015A100 0000019C PQRS::ThrowProjectileTool::Render  # V docs/throw-mod-design.md; vtable slot 13 (+0x3C), reads the effect index at +0x308
-8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # I vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4; name is ours
+8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # V (what it does; name is ours) vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4; name is ours
 8015A524 000000F0 ThrowStrengthTracker::Update  # V docs/throw-mod-design.md (role V; class name is ours)
 8015A6A8 0000002C ThrowStrengthTracker::GetPercent  # V docs/throw-mod-design.md (class name is ours); patched by pullback-throw
 8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"; name is ours
@@ -279,7 +280,7 @@
 801199BC 0000004C HashPropertyListener::HashPropertyListener  # I vt constructor (stores the vtable; called on new)
 8011B254 0000005C PropSpawnerGroupListener::PropSpawnerGroupListener  # I vt constructor (stores the vtable; called on new)
 8011D6A8 0000005C RuleDataTimerCountDown::RuleDataTimerCountDown  # I vt constructor (stores the vtable; called on new)
-8011E160 00000058 RuleDataCompareCount::RuleDataCompareCount  # I vt constructor (stores the vtable; called on new)
+8011E160 00000058 RuleDataCompareCount::RuleDataCompareCount  # I vt constructor (stores the vtable; called on new); built for the TargetScore and TargetToolUsedCount rules (factory 0x801BCCB8, docs/level-format.md)
 801201AC 00000068 RuleDataGoalVolume::RuleDataGoalVolume  # I vt constructor (stores the vtable; called on new)
 80121B40 0000003C RulePhaseRound::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
 80121BD4 0000003C RuleLevelRound::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
@@ -323,7 +324,7 @@
 80149E98 0000005C Ragdoll::Ragdoll  # I vt constructor (stores the vtable; called on new)
 801544A4 0000003C ConstraintCollisionListener::ConstraintCollisionListener  # I vt constructor (stores the vtable; called on new)
 8015DE30 000000A4 GoalHeightModel::GoalHeightModel  # I vt constructor (stores the vtable; called on new)
-8015EC48 00000108 Block::Block  # I vt constructor (stores the vtable; called on new)
+8015EC48 00000108 Block::Block  # V docs/blocks.md: calls 0x800BAD18, stores vtable 0x80584FF8, type 2 at +8
 801695A4 0000003C ObjectAllEnts::ObjectAllEnts  # I vt constructor (stores the vtable; called on new)
 801697A4 000000D4 Spawner::Spawner  # I vt constructor (stores the vtable; called on new)
 8016A2C4 00000064 SpawnerActorEntData::SpawnerActorEntData  # I vt constructor (stores the vtable; called on new)
@@ -613,7 +614,7 @@
 805853A0 00000000 Spawner::vtable  # I vt 4 slots; object size 0x90
 805854B0 00000000 Bomb::vtable  # I vt 50 slots; object size 0xC0; base Projectile
 80585580 00000000 Projectile::vtable  # I vt 50 slots; object size 0x6C
-80585740 00000000 World::vtable  # V vt 11 slots; object size 0xC0; live objects with this vptr: 1 in one state of the first live run (which state was not recorded); absent while editing [I]
+80585740 00000000 World::vtable  # I vt 11 slots; object size 0xC0; live objects with this vptr: 1 in one state of the first live run (which state was not recorded); absent while editing [I]
 80585774 00000000 SafetyNet::vtable  # I vt 42 slots; object size 0x38
 80585840 00000000 ProjectileCollisionListener::vtable  # I vt 5 slots; object size 0x4
 80585890 00000000 PhaseData::vtable  # I vt 4 slots; object size 0x8C
