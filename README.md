@@ -193,8 +193,10 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh` / `tools/setup.ps1`
 - `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
-  [fonts](docs/fonts.md), [tool status](docs/tools-status.md), [frame rate](docs/framerate.md) and
-  [Windows performance](docs/windows-performance.md)
+  [fonts](docs/fonts.md), [tool status](docs/tools-status.md), [frame rate](docs/framerate.md),
+  [Windows performance](docs/windows-performance.md) and the
+  [binary map](docs/binary-map.md), [classes](docs/classes.md), [tools](docs/tools.md), [blocks](docs/blocks.md), [levels](docs/levels.md) and the [level format guide](docs/level-format.md) (names in
+  `symbols/RBKE69.txt`, mod SDK header in `mods/sdk/`)
 - `third_party/`: fetched toolchain (git-ignored)
 
 ## License

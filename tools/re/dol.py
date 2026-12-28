@@ -6,7 +6,9 @@
     dol.py func main.dol 0x80123450 [--map symbols.map]   # disassemble to blr
 
 xref finds code that builds an address with lis/addi (or lis/ori, or
-lis + load/store displacement), and r13/r2 small-data references.
+lis + load/store displacement), r13/r2 small-data references (addi or a
+load/store off r13 = 0x805E9100 or r2 = 0x805ED800, the RBKE69 values), and
+direct branches to it (bl, b and conditional branches).
 """
 import argparse
 import bisect
@@ -41,8 +43,11 @@ class Symbols:
         self.rows = []
         if path:
             for line in open(path):
-                a, s, n = line.split(" ", 2)
-                self.rows.append((int(a, 16), int(s, 16), n.strip()))
+                line = line.split("#", 1)[0].strip()   # symbols/RBKE69.txt comments
+                if not line:
+                    continue
+                a, s, n = line.split(None, 2)
+                self.rows.append((int(a, 16), int(s, 16), n.split("\t")[0].strip()))
         self.rows.sort()
         self.keys = [r[0] for r in self.rows]
 
@@ -83,8 +88,12 @@ def disasm(dol, syms, addr, count, stop_at_blr=False):
             break
 
 
+SDA_BASE = {13: 0x805E9100, 2: 0x805ED800}   # r13 and r2 in RBKE69
+MEM_OPS = (32, 34, 36, 38, 40, 42, 44, 48, 50, 52, 54)
+
+
 def xref(dol, target):
-    """Yield (site, how) for code that forms `target`."""
+    """Yield (site, how) for code that forms, loads or branches to `target`."""
     for off, base, size in dol.text:
         hi = {}
         for o in range(0, size, 4):
@@ -93,6 +102,22 @@ def xref(dol, target):
             op = w >> 26
             rd, ra, imm = (w >> 21) & 31, (w >> 16) & 31, w & 0xFFFF
             simm = imm - 0x10000 if imm & 0x8000 else imm
+            if op == 18:                      # b / bl / ba / bla
+                li = w & 0x3FFFFFC
+                if li & 0x2000000:
+                    li -= 0x4000000
+                if ((li if w & 2 else a + li) & 0xFFFFFFFF) == target:
+                    yield a, "bl" if w & 1 else "b"
+            elif op == 16:                    # bc
+                bd = w & 0xFFFC
+                if bd & 0x8000:
+                    bd -= 0x10000
+                if ((bd if w & 2 else a + bd) & 0xFFFFFFFF) == target:
+                    yield a, "bcl" if w & 1 else "bc"
+            if ra in SDA_BASE and (op == 14 or op in MEM_OPS):
+                if (SDA_BASE[ra] + simm) & 0xFFFFFFFF == target:
+                    yield a, "r%d small data" % ra
+                continue
             if op == 15 and ra == 0:          # lis rd, imm
                 hi[rd] = (imm << 16) & 0xFFFFFFFF
                 continue
@@ -100,7 +125,7 @@ def xref(dol, target):
                 val = (hi[ra] + (simm if op == 14 else imm)) & 0xFFFFFFFF
                 if val == target:
                     yield a, "lis+addi" if op == 14 else "lis+ori"
-            elif op in (32, 34, 36, 38, 40, 44, 48, 50, 52, 54) and ra in hi:  # loads/stores
+            elif op in MEM_OPS and ra in hi:  # loads/stores
                 if (hi[ra] + simm) & 0xFFFFFFFF == target:
                     yield a, "lis+mem"
             if w == 0x4E800020:               # blr: forget register state
