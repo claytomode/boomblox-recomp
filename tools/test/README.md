@@ -14,6 +14,12 @@ screenshots, game logs and a JUnit report go to `build/test-results/<time>/`.
   through `BOOMBLOX_PULL_CTL`), throw counter, meter sequence, B cancel,
   bomb detonation not restarting the meter.
 - `test_tools.py`: each tool against an aim-only control (bodies moved).
+- `guestcall_test.py` (with `guestcall_mod/`): the guest-call API (host ABI 3) on a
+  headless boot, about 25 s.
+- `heldport_test.sh` (with `heldport_mod/`): `test_throw.py` with the game's
+  `ThrowProjectileTool::OnActivateHeld` replaced by a port of the byte-matched decomp
+  that calls the game's functions through the guest-call API. Extra mods for a run go
+  in `BOOMBLOX_TEST_EXTRA_MODS`.
 - `test_health.py`: boot with the mod, main menu, full speed in a busy
   level (`TEST_SKIP_PERF=1` skips it on a busy Mac).
 

@@ -1,0 +1,115 @@
+--- a/include/moderngekko/mod_abi.h
++++ b/include/moderngekko/mod_abi.h
+@@ -10,7 +10,7 @@
+ #endif
+ 
+ #define MODERNGEKKO_MOD_ABI_VERSION 1u
+-#define MODERNGEKKO_MOD_HOST_ABI_VERSION 2u
++#define MODERNGEKKO_MOD_HOST_ABI_VERSION 3u
+ #define MODERNGEKKO_GET_MOD_SYMBOL "moderngekko_get_mod"
+ 
+ #if defined(_WIN32)
+@@ -127,8 +127,29 @@
+                                           const char* export_name);
+     /* Host ABI 2+: NULL when the host cannot draw. */
+     const ModernGekkoOverlayApi* overlay;
++    /* Host ABI 3+: call a guest function from a patch, hook or callback, on the
++     * CPU thread, with the CPUState* the mod was given. Works like a `bl` from
++     * the current function: set arguments in r3-r10 / f1-f8 first; the result is
++     * in r3 / f1 afterwards, and volatile registers (r0, r3-r12, f0-f13, ctr,
++     * xer, cr) may change. lr and pc are restored, so a patch still returns
++     * normally. With MODERNGEKKO_GUEST_CALL_ORIGINAL, mod patches and hooks at
++     * `address` itself are skipped (on entry only): a patch can call the function
++     * it replaces. Guest exceptions are handled by the game's own handlers, as in
++     * normal play. The host does not deliver interrupts during a call; a callee
++     * that re-enables them in interpreted code may take one, and a callee that
++     * waits (for a thread, DVD, the VI or the GPU) is abandoned after about 1.4 s
++     * of guest time or 2 s of wall time. Return hooks on the callee run with
++     * pc = lr = a sentinel address. Returns 1 when the callee returned. Returns 0
++     * when the call was refused (another state pointer, not on the CPU thread,
++     * nesting deeper than 64) or abandoned; after an abandoned call the CPUState
++     * registers are as before it (other SPRs and memory changes stay). NULL when
++     * the host cannot run guest code. */
++    int (*call_guest)(void* user_data, CPUState* state, uint32_t address,
++                      uint32_t flags);
+ } ModernGekkoModHostApi;
+ 
++#define MODERNGEKKO_GUEST_CALL_ORIGINAL 1u
++
+ typedef struct ModernGekkoModDesc
+ {
+     uint32_t abi_version;
+--- a/include/moderngekko/mod_loader.hpp
++++ b/include/moderngekko/mod_loader.hpp
+@@ -74,6 +74,12 @@
+   std::uint64_t InterceptionGeneration() const;
+   bool Empty() const;
+ 
++  // How the host runs guest code for ModernGekkoModHostApi::call_guest (set by the
++  // runtime that owns the CPU core). Without one, call_guest is NULL.
++  using GuestCaller = bool (*)(CPUState *state, std::uint32_t address,
++                               std::uint32_t flags);
++  void SetGuestCaller(GuestCaller caller);
++
+   static bool HostCall(CPUState *state, std::uint32_t address, void *user_data);
+   static bool HostCallContains(std::uint32_t address, void *user_data);
+   static bool HostCallRangeContains(std::uint32_t start, std::uint32_t end,
+--- a/src/runtime/mod_loader.cpp
++++ b/src/runtime/mod_loader.cpp
+@@ -149,6 +149,26 @@
+                                                               event_name, state)
+                ? 1
+                : 0;
++  }
++
++  ModManager::GuestCaller guest_caller = nullptr;
++
++  static int CallGuestThunk(void *user_data, CPUState *state,
++                            std::uint32_t address, std::uint32_t flags) {
++    if (!user_data || !state)
++      return 0;
++    Impl &impl = *static_cast<ModManager *>(user_data)->m_impl;
++    if (!impl.guest_caller)
++      return 0;
++    // Return hooks queued inside a call that is abandoned would never be taken, and
++    // Dispatch only looks at the newest entry: drop them.
++    const std::size_t pending = impl.pending_returns.size();
++    const bool ok = impl.guest_caller(state, address, flags);
++    if (!ok && impl.pending_returns.size() > pending)
++      impl.pending_returns.erase(impl.pending_returns.begin() +
++                                     static_cast<std::ptrdiff_t>(pending),
++                                 impl.pending_returns.end());
++    return ok ? 1 : 0;
+   }
+ 
+   static ModernGekkoModFunction FindExportThunk(void *user_data,
+@@ -201,6 +221,12 @@
+   m_impl->host_api.trigger_event = Impl::TriggerEventThunk;
+   m_impl->host_api.find_export = Impl::FindExportThunk;
+   m_impl->host_api.overlay = &kOverlayApi;
++  m_impl->host_api.call_guest = nullptr;
++}
++
++void ModManager::SetGuestCaller(GuestCaller caller) {
++  m_impl->guest_caller = caller;
++  m_impl->host_api.call_guest = caller ? Impl::CallGuestThunk : nullptr;
+ }
+ 
+ ModManager::~ModManager() { Unload(); }
+--- a/src/runtime/dolphin_runtime.cpp
++++ b/src/runtime/dolphin_runtime.cpp
+@@ -598,6 +598,14 @@
+       "ModernGekko - " + impl->metadata.game_name + " [" +
+       impl->metadata.disc_id + "]");
+   impl->mods = std::make_unique<ModManager>();
++  impl->mods->SetGuestCaller([](CPUState *state, std::uint32_t address,
++                                std::uint32_t flags) {
++    return StaticRecompCallGuest(
++        state, address,
++        (flags & MODERNGEKKO_GUEST_CALL_ORIGINAL)
++            ? STATICRECOMP_GUEST_CALL_SKIP_HOST_CALL
++            : 0u);
++  });
+   const ModLoadReport mod_report = impl->mods->LoadDirectories(
+       impl->config.mod_directories, impl->metadata.disc_id);
+   for (const ModLoadIssue &issue : mod_report.issues)

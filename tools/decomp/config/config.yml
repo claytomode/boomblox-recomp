@@ -1,0 +1,19 @@
+# decomp-toolkit config for Boom Blox (RBKE69 rev 0). Copied to build/decomp/cfg by
+# `tools/decomp/spike.py setup`; paths are relative to build/decomp.
+#
+# orig/main.dol is a copy of the disc's main.dol with one header change: the BSS size
+# at 0xDC is widened from 0x4770 to 0x100644, so dtk accepts the .bss range in
+# _bss_init_info (0x805E8480-0x806E4344). The disc DOL's SHA-1 is
+# 0e5881d55e484f7c17e3cb0c87d7dda88a58fae8; the patched copy's is below.
+#
+# detect_strings is off: with string symbols, the gaps after strings are linker-filled
+# with 0x30 by the GC/1.3.2 linker instead of the zeros in the DOL.
+object: orig/main.dol
+hash: 0331103aeb49ff23aa3f4205bd4683b941c55478
+symbols: cfg/symbols.txt
+splits: cfg/splits.txt
+mw_comment_version: 15
+quick_analysis: false
+detect_objects: true
+detect_strings: false
+write_asm: true

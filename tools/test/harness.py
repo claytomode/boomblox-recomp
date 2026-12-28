@@ -94,6 +94,12 @@ def fresh_user_dir(template, dest):
         mods = os.path.join(dest, "Mods", os.path.basename(MOD_BUILD))
         shutil.rmtree(mods, ignore_errors=True)
         shutil.copytree(MOD_BUILD, mods)
+    # Extra mods for one run (e.g. tools/test/heldport_test.sh): .mgm folders,
+    # separated by os.pathsep.
+    for extra in filter(None, os.environ.get("BOOMBLOX_TEST_EXTRA_MODS", "").split(os.pathsep)):
+        mods = os.path.join(dest, "Mods", os.path.basename(extra.rstrip("/")))
+        shutil.rmtree(mods, ignore_errors=True)
+        shutil.copytree(extra, mods)
 
 
 class Watched(Automation):

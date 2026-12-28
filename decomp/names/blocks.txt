@@ -1,0 +1,190 @@
+# Blocks and block archetypes (CodeWarrior-mangled). "ADDR MANGLED_NAME  # note"
+# Names are ours unless an allocation tag gives them (PQRS::Block::CreateBlock::<Class>,
+# PQRS::BlockArchetype::Load).
+# --- PQRS::Block (block.cpp) ---
+8015EA70 CreateBlock__Q24PQRS5BlockFUi  # V tag PQRS::Block::CreateBlock
+8015EB78 Spawn__Q24PQRS5BlockFRC22Ref<Q24PQRS9BlockData>Pvb
+8015EC48 __ct__Q24PQRS5BlockFv
+8015EF20 __dt__Q24PQRS5BlockFv
+8015F088 ShutdownPhysics__Q24PQRS5BlockFv
+8015FCF0 DestroyRender__Q24PQRS5BlockFv
+80161048 ClearConstraints__Q24PQRS5BlockFv
+8015F2BC Init__Q24PQRS5BlockF22Ref<Q24PQRS9BlockData>Pv  # vtable +0xB0
+80584FF8 __vt__Q24PQRS5Block
+# --- subclasses ---
+801629DC __ct__Q24PQRS11MobileBlockFv
+80161A1C __dt__Q24PQRS11MobileBlockFv
+805843E0 __vt__Q24PQRS11MobileBlock
+80162830 __ct__Q24PQRS9GoalBlockFv
+80162874 __dt__Q24PQRS9GoalBlockFv
+80582930 __vt__Q24PQRS9GoalBlock
+80162230 __ct__Q24PQRS10FloatBlockFv
+80162274 __dt__Q24PQRS10FloatBlockFv
+805841D8 __vt__Q24PQRS10FloatBlock
+80164AE0 __ct__Q24PQRS11VanishBlockFv
+80164B3C __dt__Q24PQRS11VanishBlockFv
+805842EC __vt__Q24PQRS11VanishBlock
+801619C8 __ct__Q24PQRS13FireworkBlockFv
+80161A74 __dt__Q24PQRS13FireworkBlockFv
+805840E8 __vt__Q24PQRS13FireworkBlock
+# --- member types and templates instantiated in the block TU ---
+8015EF14 __ct__27Ref<Q24PQRS13BlockModelRef>Fv
+8015EE30 __dt__27Ref<Q24PQRS13BlockModelRef>Fv
+8015EE84 Release__27Ref<Q24PQRS13BlockModelRef>Fv
+8015FDE4 __ct__27Ref<Q24PQRS13BlockModelRef>FPQ24PQRS13BlockModelRefb
+8015FE20 AddRef__27Ref<Q24PQRS13BlockModelRef>Fv
+8015FDD0 Swap__27Ref<Q24PQRS13BlockModelRef>FR27Ref<Q24PQRS13BlockModelRef>
+8015FD80 __as__27Ref<Q24PQRS13BlockModelRef>FPQ24PQRS13BlockModelRef
+8015EE98 __ct__Q25eastl42vector<Q24PQRS8Element8,Q24PQRS9Allocator>Fv
+8015EEC8 __ct__Q25eastl46VectorBase<Q24PQRS8Element8,Q24PQRS9Allocator>Fv
+8015ED50 __dt__Q25eastl42vector<Q24PQRS8Element8,Q24PQRS9Allocator>Fv
+8015EDB8 __dt__Q25eastl46VectorBase<Q24PQRS8Element8,Q24PQRS9Allocator>Fv
+800D0390 DestroyValues__Q25eastl42vector<Q24PQRS8Element8,Q24PQRS9Allocator>FPQ24PQRS8Element8PQ24PQRS8Element8  # I empty: trivially destructible elements
+# --- callees outside the block code ---
+80030E9C __ct__10RefCountedFv  # V stores vtable 0x80570734, refcount 1
+8001329C __dt__10RefCountedFv
+80013328 AddRef__10RefCountedFv
+8001326C Release__10RefCountedFv
+800BAD18 __ct__8WorldEntFv  # V base ctor of Block, props, markers, projectiles
+800BAE00 __dt__8WorldEntFv
+80586F98 __vt__8WorldEnt
+800F05B8 UnlinkOwner__8WorldEntFv  # I
+800E81C4 GetWorld__Fv  # I returns the world (r3)
+800BB2F4 AddEnt__5WorldFP8WorldEnt  # I Spawn adds the block unless immobile
+800BB7F4 RemoveEnt__5WorldFP8WorldEnt  # I ~Block
+805092DC hkReferencedObject_RemoveReference__FP11hkRigidBody  # I Havok removeReference
+8001341C __ct__22Ref<Q24PQRS9BlockData>FPQ24PQRS9BlockDatab
+800132DC __ct__22Ref<Q24PQRS9BlockData>FRC22Ref<Q24PQRS9BlockData>
+80013204 __dt__22Ref<Q24PQRS9BlockData>Fv
+800133B8 __as__22Ref<Q24PQRS9BlockData>FPQ24PQRS9BlockData
+80014738 Get__22Ref<Q24PQRS9BlockData>CFv  # V returns the pointer (102 callers)
+80008E14 __ct__7Vector4Ffff
+80009BB4 __ct__4VecBFv
+800CCD48 __ct__Q24PQRS11BlockMotionFfff
+8001ACE0 __ct__Q24PQRS12BlockMotion2Fv
+800E2814 __ct__Q24PQRS9BlockWordFv
+8008B7C4 __ct__25RefPtr<Q24PQRS9BlockData>FPQ24PQRS9BlockDatab
+8009600C __ct__25RefPtr<Q24PQRS9BlockData>Fv
+80046524 __dt__25RefPtr<Q24PQRS9BlockData>Fv
+80096990 __as__25RefPtr<Q24PQRS9BlockData>FPQ24PQRS9BlockData
+80096988 Get__25RefPtr<Q24PQRS9BlockData>CFv
+80162988 __nt__25RefPtr<Q24PQRS9BlockData>CFv
+80014730 __ml__22Ref<Q24PQRS9BlockData>CFv  # I operator*
+80014204 __ct__Q24PQRS9BlockDataFRCQ24PQRS9BlockData  # I copy ctor (0x80 bytes)
+800BE544 GetSubtype__Q24PQRS5BlockFv  # +0x48 archetype subtype
+8008BCAC FloatPhysics_Release__4PQRSFPQ24PQRS12FloatPhysics
+80009F24 __ct__Q24PQRS9AllocatorFPCc
+80009E54 deallocate__Q24PQRS9AllocatorFPvUl
+80013258 Release__22Ref<Q24PQRS9BlockData>Fv
+80013314 AddRef__22Ref<Q24PQRS9BlockData>Fv
+80013408 Swap__22Ref<Q24PQRS9BlockData>FR22Ref<Q24PQRS9BlockData>
+8015FA18 __as__22Ref<Q24PQRS9BlockData>FRC22Ref<Q24PQRS9BlockData>
+# --- PQRS::BlockArchetype (archetype.cpp) ---
+80103228 SetFlag__Q24PQRS14BlockArchetypeFUi  # V flags |= mask
+80103238 HasFlag__Q24PQRS14BlockArchetypeFUi
+80103250 ClearFlag__Q24PQRS14BlockArchetypeFUi
+80103260 GetProperty__Q24PQRS14BlockArchetypeFiPf
+80103634 SetProperty__Q24PQRS14BlockArchetypeFif
+80103F54 Create__Q24PQRS25BlockFlagPropertyListenerFPQ24PQRS14BlockArchetypeUi  # V tag PQRS::BlockArchetype::Load::BlockFlagPropertyListener
+80103FAC __ct__Q24PQRS25BlockFlagPropertyListenerFPQ24PQRS14BlockArchetypeUi
+80104008 Create__Q24PQRS29BlockPropertyPropertyListenerFPQ24PQRS14BlockArchetypei  # V tag PQRS::BlockArchetype::Load::BlockPropertyPropertyListener
+80104060 __ct__Q24PQRS29BlockPropertyPropertyListenerFPQ24PQRS14BlockArchetypei
+8019E86C OnProperty__Q24PQRS25BlockFlagPropertyListenerFPQ44PQRS4Core2IO8Property  # vtable +0x0C
+8019E908 OnProperty__Q24PQRS29BlockPropertyPropertyListenerFPQ44PQRS4Core2IO8Property  # vtable +0x0C
+80175950 __dt__Q24PQRS25BlockFlagPropertyListenerFv
+801758F8 __dt__Q24PQRS29BlockPropertyPropertyListenerFv
+805836E8 __vt__Q24PQRS25BlockFlagPropertyListener
+805836D8 __vt__Q24PQRS29BlockPropertyPropertyListener
+801039A8 __ct__Q24PQRS12PropertyPairFRCiRCf
+8006A914 __ct__Q24PQRS11PropertyMapFv
+801032E4 find__Q24PQRS11PropertyMapFRCi
+801032DC end__Q24PQRS11PropertyMapFv
+80103680 insert__Q24PQRS11PropertyMapFRCQ24PQRS12PropertyPair
+# data reader (levels system's types; named here because blocks call them)
+80035B30 __ct__Q44PQRS4Core2IO16PropertyListenerFv
+80034A60 __dt__Q44PQRS4Core2IO16PropertyListenerFv
+805704F0 __vt__Q44PQRS4Core2IO16PropertyListener
+80035E00 IsBool__Q44PQRS4Core2IO5ValueCFv  # type == 1
+80035DF8 AsBool__Q44PQRS4Core2IO5ValueCFv
+800360E8 IsNumber__Q44PQRS4Core2IO5ValueCFv
+80036060 AsFloat__Q44PQRS4Core2IO5ValueCFv
+# --- PQRS::Block virtuals (virtuals.cpp); "+0xNN" is the vtable offset ---
+801603BC SetVisible__Q24PQRS5BlockFb  # +0x14
+80160D24 GetSize__Q24PQRS5BlockCFv  # +0x24
+801607B4 GetMass__Q24PQRS5BlockCFv  # +0x28
+801607F8 GetOrientation__Q24PQRS5BlockCFv  # +0x2C
+801607BC GetPosition__Q24PQRS5BlockCFv  # +0x38
+801608F0 IsInWorld__Q24PQRS5BlockCFv  # +0x50
+80160838 GetLinearVelocity__Q24PQRS5BlockCFv  # +0x54
+80160874 GetDisplayPosition__Q24PQRS5BlockCFv  # +0x58
+80160930 GetCollidable__Q24PQRS5BlockCFv  # +0x5C
+80160768 SetPosition__Q24PQRS5BlockFRC7Vector4  # +0x60
+80160984 SetLinearVelocity__Q24PQRS5BlockFRC7Vector4  # +0x64
+80160938 SetOrientation__Q24PQRS5BlockFRC4Quat  # +0x68
+801605FC Hide__Q24PQRS5BlockFv  # +0x9C
+80160610 Show__Q24PQRS5BlockFv  # +0xA0
+800E9324 HasFlag__Q24PQRS5BlockFUi  # +0xCC
+800AB8B4 GetDisplayPosition__8WorldEntCFv  # +0x58 base
+# Havok inline accessors (out-of-line copies in game code) and conversions
+8008BC9C getWorld__11hkRigidBodyCFv
+8008C0A8 getCollidable__11hkRigidBodyFv
+8008C068 getTransform__11hkRigidBodyCFv
+800BCD58 getPosition__11hkRigidBodyCFv
+800D0E54 getLinearVelocity__11hkRigidBodyCFv
+80092A3C getMass__11hkRigidBodyCFv
+804EE65C setPosition__11hkRigidBodyFRC9hkVector4
+804EE6A0 setRotation__11hkRigidBodyFRC12hkQuaternion
+800E806C setLinearVelocity__11hkRigidBodyFRC9hkVector4
+800916C8 getRotation__11hkTransformCFv
+80020AB4 __ct__9hkVector4FRC7Vector4
+80026E70 __ct__12hkQuaternionFRC4Quat
+80027790 __ct__7Vector4FRC9hkVector4
+80091540 __ct__4QuatFRC10hkRotation
+800BB760 FindDisplayPosition__5WorldFPC8WorldEnt
+8000F344 SetVisible__Q24PQRS11BlockRenderFb
+800E905C Hide__Q24PQRS11BlockRenderFv
+8015F0C8 CanMove__Q24PQRS5BlockFv
+8015F130 IsGlass__Q24PQRS5BlockFv  # I subtype 6 (glass by the level names)
+8015F164 GetProperty__Q24PQRS5BlockFiPf  # archetype property by id (score, bomb_strength...)
+8015FD48 UpdateModel__Q24PQRS5BlockFv
+801603A0 IsConstrained__Q24PQRS5BlockFv  # flags & 0x70000
+8016066C AddToHavokWorld__Q24PQRS5BlockFP7hkWorld  # +0xA8
+80160700 RemoveFromHavokWorld__Q24PQRS5BlockFP7hkWorld  # +0xAC
+800C4D58 HasOwner__8WorldEntCFv  # I m_10 != 0
+800C4D44 IsEnabled__8WorldEntCFv  # I m_1C != 0
+804FEB90 addEntity__7hkWorldFP11hkRigidBodyi  # I Havok
+804FFDF4 removeEntity__7hkWorldFP11hkRigidBody  # I Havok
+80108AE4 LookupBlockModel__4PQRSFPQ24PQRS5Block  # I
+8015E56C Add__Q24PQRS15AxisConstraintsFPQ24PQRS5BlockP7hkWorld
+8015E8D4 Remove__Q24PQRS15AxisConstraintsFPQ24PQRS5BlockP7hkWorld
+805F9BAC g_axisConstraints__4PQRS  # I manager for constrain_x/y/z blocks
+# --- MobileBlock / GoalBlock / FloatBlock virtuals (mobile.cpp) ---
+801612A4 OnTrigger__Q24PQRS5BlockFRC7Vector4i  # +0xE8 returns false
+801602F4 Update__Q24PQRS5BlockFf  # +0xE4 returns false
+80162A40 Init__Q24PQRS11MobileBlockF22Ref<Q24PQRS9BlockData>Pv  # +0xB0
+80162AA0 RemoveFromHavokWorld__Q24PQRS11MobileBlockFP7hkWorld  # +0xAC
+80162B08 Update__Q24PQRS11MobileBlockFf  # +0xE4 fuse countdown (m_114)
+80162BA4 ConsumeNew__Q24PQRS11MobileBlockFv  # +0x78
+80164A2C vf84__Q24PQRS11MobileBlockFv  # +0x84 calls the base
+80164A30 IsFragile__Q24PQRS11MobileBlockFv  # +0xDC subtype 6
+8019DDC8 IsActivated__Q24PQRS11MobileBlockFv  # +0xEC returns false
+801628CC Activate__Q24PQRS9GoalBlockFv  # +0xD4
+80162998 Deactivate__Q24PQRS9GoalBlockFv  # +0xD8
+801A0344 IsActivated__Q24PQRS9GoalBlockFv  # +0xEC returns m_118
+801624FC Trigger__Q24PQRS10FloatBlockFRC7Vector4i  # +0x74 returns false
+80162504 vf98__Q24PQRS10FloatBlockFv  # +0x98 calls MobileBlock's
+801624F8 RemoveFromHavokWorld__Q24PQRS10FloatBlockFP7hkWorld  # +0xAC calls MobileBlock's
+801647DC vf98__Q24PQRS11MobileBlockFv  # +0x98 (not decompiled)
+800BB030 vf84__8WorldEntFv
+801611EC Trigger__Q24PQRS5BlockFRC7Vector4i  # +0x74
+8015FAB0 RebuildModel__Q24PQRS5BlockFb  # +0xB4 (not decompiled)
+# --- tuning (tuning.cpp) ---
+80164124 GetPart08__Q24PQRS11BlockTuningFv
+8016240C GetPart10__Q24PQRS11BlockTuningFv
+80162228 GetPart28__Q24PQRS11BlockTuningFv
+80164250 GetPart48__Q24PQRS11BlockTuningFv
+80164384 GetPart68__Q24PQRS11BlockTuningFv
+800110DC GetBlockTuning__4PQRSFv  # I reads 0x805E3DEC
+80164A64 GetTypeParam__Q24PQRS11MobileBlockFv  # +0xE0
+80066F0C IsDead__8WorldEntCFv  # I returns m_20
+800BAFCC Trigger__8WorldEntFRC7Vector4i  # +0x74 base

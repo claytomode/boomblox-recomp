@@ -1,0 +1,5 @@
+# Shared names (CodeWarrior-mangled). One "ADDR NAME" per line.
+800048CC memset
+802E8848 __nw__FUlPCc
+802E86D8 __dl__FPv
+805E4D64 g_refreshHz

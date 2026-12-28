@@ -20,7 +20,7 @@
 805E4D64 00000004 g_refreshHz  # V docs/framerate.md; name is ours
 805E9100 00000000 _SDA_BASE_  # V r13, set in __start; standard CodeWarrior/SDK name, not in the binary
 805ED800 00000000 _SDA2_BASE_  # V r2, set in __start; standard CodeWarrior/SDK name, not in the binary
-8061A3A0 00000000 g_scheduler  # V docs/framerate.md (state block, r30); name is ours
+8061A3A0 00000000 g_commandLine  # I decomp/gameloop: first .bss object of the scheduler TU, which Scheduler_Update addresses its state from (r30); main parses argc/argv into it; was g_scheduler; name is ours
 
 # --- Game and engine functions (hand-checked) ---
 8000412C 00000000 __start  # V DOL entry point; standard CodeWarrior/SDK name, not in the binary
@@ -1765,3 +1765,616 @@
 804978A4 0000016C ldexp  # I sig MSL_C.PPCEABI.bare.H.a
 80497BD8 00000078 tan  # I sig MSL_C.PPCEABI.bare.H.a
 804A2780 00000094 InitMetroTRK_BBA  # I sig
+
+# --- Decompiled and byte-matched functions (decomp/, tools/decomp/match.py) ---
+80013204 00000054 Ref<PQRS::BlockData>::~Ref  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80013258 00000014 Ref<PQRS::BlockData>::Release  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80013408 00000014 Ref<PQRS::BlockData>::Swap  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8001C3BC 00000068 Key::~Key  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001C424 0000005C PQRS::Core::IO::StringPtr::~StringPtr  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001C4CC 0000003C Key::Key  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001C508 00000008 PQRS::Core::IO::StringPtr::StringPtr  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001C8C4 00000044 PQRS::Core::IO::ToValue  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001C908 0000004C PQRS::Core::IO::Value::operator=  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001C954 00000034 PQRS::Core::IO::Value::Reset  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001EE50 00000054 Ref<PQRS::Data::LevelData::ColorWheelData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001EEA4 00000014 Ref<PQRS::Data::LevelData::ColorWheelData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001EEB8 00000014 Ref<PQRS::Data::LevelData::ColorWheelData>::Swap  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8001EF04 00000014 Ref<PQRS::Data::LevelData::ColorWheelData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80033920 00000054 Key::operator==  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034390 00000058 PQRS::Core::IO::GroupHashMap::~GroupHashMap  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800343E8 00000064 PQRS::Core::IO::GroupMap::~GroupMap  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003444C 0000001C PQRS::Core::IO::GroupMap::DoFreeBuckets  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034468 0000003C PQRS::Core::IO::GroupMap::clear  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800344A4 00000058 PQRS::Core::IO::PropHashMap::~PropHashMap  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800344FC 00000064 PQRS::Core::IO::PropMap::~PropMap  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034560 0000001C PQRS::Core::IO::PropMap::DoFreeBuckets  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003457C 0000003C PQRS::Core::IO::PropMap::clear  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034670 000000B0 PQRS::Core::IO::GroupLoader::~GroupLoader  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034720 00000094 PQRS::Core::IO::DeleteListeners  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800347B4 0000001C PQRS::Core::IO::operator!=  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800347D0 00000030 PQRS::Core::IO::GroupIter::operator++  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034800 00000034 PQRS::Core::IO::GroupIterBase::increment  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034834 00000040 PQRS::Core::IO::GroupListener::~GroupListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034874 00000008 PQRS::Core::IO::GroupIter::operator*  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003487C 00000014 PQRS::Core::IO::GroupMap::end  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034890 00000038 PQRS::Core::IO::GroupIter::GroupIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800348C8 0000000C PQRS::Core::IO::GroupIterBase::GroupIterBase  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800348D4 00000044 PQRS::Core::IO::GroupMap::begin  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034918 00000034 PQRS::Core::IO::GroupIterBase::increment_bucket  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003494C 00000094 PQRS::Core::IO::DeleteListeners  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800349E0 0000001C PQRS::Core::IO::operator!=  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800349FC 00000030 PQRS::Core::IO::PropIter::operator++  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034A2C 00000034 PQRS::Core::IO::PropIterBase::increment  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034A60 00000040 PQRS::Core::IO::PropertyListener::~PropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034AA0 00000008 PQRS::Core::IO::PropIter::operator*  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034AA8 00000014 PQRS::Core::IO::PropMap::end  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034ABC 00000038 PQRS::Core::IO::PropIter::PropIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034AF4 0000000C PQRS::Core::IO::PropIterBase::PropIterBase  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034B00 00000044 PQRS::Core::IO::PropMap::begin  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034B44 00000034 PQRS::Core::IO::PropIterBase::increment_bucket  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034B78 00000054 PQRS::Core::IO::GroupLoader::AddPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034BCC 00000058 PQRS::Core::IO::PropEntry::~PropEntry  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034C24 00000044 PQRS::Core::IO::PropEntry::PropEntry  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034C68 00000054 PQRS::Core::IO::GroupLoader::AddGroupListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034CBC 00000058 PQRS::Core::IO::GroupEntry::~GroupEntry  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034D14 00000044 PQRS::Core::IO::GroupEntry::GroupEntry  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034D58 00000074 PQRS::Core::IO::GroupLoader::AddGroup  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80034DCC 0000000C PQRS::Core::IO::GroupLoaderGroupListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034DD8 0000000C PQRS::Core::IO::ListenerPool::Alloc  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034DE4 00000074 PQRS::Core::IO::GroupLoader::AddBool  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80034E58 0000000C PQRS::Core::IO::BoolPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034E64 00000074 PQRS::Core::IO::GroupLoader::AddColor  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80034ED8 0000000C PQRS::Core::IO::ColorPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034EE4 00000074 PQRS::Core::IO::GroupLoader::AddFloat  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80034F58 0000000C PQRS::Core::IO::FloatPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034F64 00000074 PQRS::Core::IO::GroupLoader::AddScalarInt  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80034FD8 0000000C PQRS::Core::IO::ScalarIntPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80034FE4 00000074 PQRS::Core::IO::GroupLoader::AddWString  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80035058 0000000C PQRS::Core::IO::WStringPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035064 00000074 PQRS::Core::IO::GroupLoader::AddString  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+800350D8 0000000C PQRS::Core::IO::StringPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800350E4 00000074 PQRS::Core::IO::GroupLoader::AddVec3  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80035158 0000000C PQRS::Core::IO::Vec3PropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035164 00000074 PQRS::Core::IO::GroupLoader::AddRotation  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+800351D8 0000000C PQRS::Core::IO::RotationPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800351E4 00000074 PQRS::Core::IO::GroupLoader::AddStringHash  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80035258 0000000C PQRS::Core::IO::StringHashPropertyListener::operatornew  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035264 000000F0 PQRS::Core::IO::GroupLoader::HandleProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035354 00000008 PQRS::Core::IO::PropConstIter::operator*  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003535C 0000003C PQRS::Core::IO::PropConstIter::PropConstIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035398 000000BC PQRS::Core::IO::PropMap::find  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035454 0000003C PQRS::Core::IO::PropIter::PropIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035490 00000030 PQRS::Core::IO::PropIter::PropIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800354C0 00000084 PQRS::Core::IO::PropMap::DoFindNode  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035544 0000004C PQRS::Core::IO::PropMap::compare  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035590 0000000C PQRS::Core::IO::KeyEqual::operator  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003559C 00000008 PQRS::Core::IO::PropUseFirst::operator  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800355A4 00000010 PQRS::Core::IO::PropMap::bucket_index  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800355B4 00000010 PQRS::Core::IO::ModRangeHash::operator  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800355C4 00000050 PQRS::Core::IO::PropMap::get_hash_code  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035614 00000038 PQRS::Core::IO::KeyHash::operator  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035684 000000E4 PQRS::Core::IO::GroupLoader::HandleGroup  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035768 000000BC PQRS::Core::IO::GroupMap::find  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035824 0000003C PQRS::Core::IO::GroupIter::GroupIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035860 00000030 PQRS::Core::IO::GroupIter::GroupIter  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035890 00000084 PQRS::Core::IO::GroupMap::DoFindNode  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035914 0000004C PQRS::Core::IO::GroupMap::compare  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035960 00000008 PQRS::Core::IO::GroupUseFirst::operator  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035968 00000010 PQRS::Core::IO::GroupMap::bucket_index  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035978 00000050 PQRS::Core::IO::GroupMap::get_hash_code  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800359C8 00000148 PQRS::Core::IO::GroupLoader::Load  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035B10 00000010 PQRS::Core::IO::GroupMap::empty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035B20 00000010 PQRS::Core::IO::PropMap::empty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035B30 00000010 PQRS::Core::IO::PropertyListener::PropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035C18 00000050 PQRS::Core::IO::StringPtr::Reset  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035CC0 00000020 PQRS::Core::IO::Value::IsString  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035D2C 0000004C PQRS::Core::IO::BoolPropertyListener::BoolPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035D78 00000080 PQRS::Core::IO::BoolPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035DF8 00000008 PQRS::Core::IO::Value::AsBool  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035E00 00000014 PQRS::Core::IO::Value::IsBool  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035E14 0000004C PQRS::Core::IO::ColorPropertyListener::ColorPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035E60 0000008C PQRS::Core::IO::ColorPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035EEC 00000094 PQRS::Core::IO::Value::AsColor  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035F80 00000014 PQRS::Core::IO::Value::IsColor  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035F94 0000004C PQRS::Core::IO::FloatPropertyListener::FloatPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80035FE0 00000080 PQRS::Core::IO::FloatPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036060 00000064 PQRS::Core::IO::Value::AsFloat  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800360C4 00000008 PQRS::Core::IO::Value::AsFloatRaw  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800360CC 00000008 PQRS::Core::IO::Value::AsInt  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800360D4 00000014 PQRS::Core::IO::Value::IsInt  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800360E8 00000058 PQRS::Core::IO::Value::IsNumber  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036140 00000014 PQRS::Core::IO::Value::IsFloat  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036154 0000004C PQRS::Core::IO::ScalarIntPropertyListener::ScalarIntPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800361A0 0000008C PQRS::Core::IO::ScalarIntPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800362AC 0000004C PQRS::Core::IO::StringPropertyListener::StringPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800362F8 00000084 PQRS::Core::IO::StringPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003637C 0000004C PQRS::Core::IO::WStringPropertyListener::WStringPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800363C8 00000084 PQRS::Core::IO::WStringPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003644C 00000050 eastl::wstring::operator=  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003649C 0000002C eastl::WStrLen  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800364C8 00000004 PQRS::Core::IO::Value::AsWString  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800364CC 00000044 PQRS::Core::IO::Value::WStringData  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036510 00000020 PQRS::Core::IO::Value::IsWideText  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036530 0000004C PQRS::Core::IO::Vec3PropertyListener::Vec3PropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003657C 0000009C PQRS::Core::IO::Vec3PropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036618 00000010 PQRS::Core::IO::Value::AsVec3  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036628 00000014 PQRS::Core::IO::Value::IsVec3  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003663C 0000004C PQRS::Core::IO::RotationPropertyListener::RotationPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036688 000000D4 PQRS::Core::IO::RotationPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800367A4 0000004C PQRS::Core::IO::StringHashPropertyListener::StringHashPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800367F0 000000D0 PQRS::Core::IO::StringHashPropertyListener::OnProperty  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800368C0 0000004C PQRS::Core::IO::GroupLoaderGroupListener::GroupLoaderGroupListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003690C 00000010 PQRS::Core::IO::GroupListener::GroupListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003691C 00000008 PQRS::Core::IO::GroupLoaderGroupListener::OnGroup  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036A2C 00000008 PQRS::Core::IO::StringPtr::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036A34 00000008 PQRS::Core::IO::StringPtr::Peek  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036FC4 0000000C PQRS::Core::IO::Value::Value  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80036FD0 0000008C PQRS::Core::IO::Value::Value  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003705C 0000001C PQRS::Core::IO::Raw12::operator=  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037078 00000020 PQRS::Core::IO::Value::IsWide  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037098 00000024 PQRS::Core::IO::Value::IsNarrow  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800370BC 00000054 PQRS::Core::IO::Value::~Value  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037398 0000008C PQRS::Core::IO::Value::SetNarrow  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037424 00000080 PQRS::Core::IO::Value::SetWide  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800374A4 00000064 PQRS::Core::IO::Value::CopyNarrow  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037508 00000064 PQRS::Core::IO::Value::CopyWide  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003756C 0000004C PQRS::Core::IO::Value::Clear  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800375B8 00000020 PQRS::Core::IO::Value::IsHeapNarrow  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800375D8 00000014 PQRS::Core::IO::Value::IsHeapWide  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800375EC 00000014 PQRS::Core::IO::Value::GetNarrowRefs  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037600 0000000C PQRS::Core::IO::Value::GetWideRefs  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8003760C 00000018 PQRS::Core::IO::Value::SetNarrowRefs  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037624 0000000C PQRS::Core::IO::Value::SetWideRefs  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80037630 00000078 PQRS::Core::IO::Value::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800376A8 00000014 PQRS::Core::IO::Value::IsHeapWide  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800376BC 00000020 PQRS::Core::IO::Value::IsHeapNarrow  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800376DC 000000B8 PQRS::Core::IO::Value::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041B34 00000058 PQRS::Core::IO::StringHashPropertyListener::~StringHashPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041B8C 00000010 PQRS::Core::IO::StringHashPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041B9C 00000008 PQRS::Core::IO::ListenerPool::Free  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041BA4 00000058 PQRS::Core::IO::GroupLoaderGroupListener::~GroupLoaderGroupListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041BFC 00000010 PQRS::Core::IO::GroupLoaderGroupListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041C0C 00000058 PQRS::Core::IO::RotationPropertyListener::~RotationPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041C64 00000010 PQRS::Core::IO::RotationPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041C74 00000058 PQRS::Core::IO::Vec3PropertyListener::~Vec3PropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041CCC 00000010 PQRS::Core::IO::Vec3PropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041D44 00000058 PQRS::Core::IO::WStringPropertyListener::~WStringPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041D9C 00000010 PQRS::Core::IO::WStringPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041DAC 00000058 PQRS::Core::IO::StringPropertyListener::~StringPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041E04 00000010 PQRS::Core::IO::StringPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041E14 00000058 PQRS::Core::IO::ScalarIntPropertyListener::~ScalarIntPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041E6C 00000010 PQRS::Core::IO::ScalarIntPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041EE4 00000058 PQRS::Core::IO::FloatPropertyListener::~FloatPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041F3C 00000010 PQRS::Core::IO::FloatPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041F4C 00000058 PQRS::Core::IO::ColorPropertyListener::~ColorPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041FA4 00000010 PQRS::Core::IO::ColorPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80041FB4 00000058 PQRS::Core::IO::BoolPropertyListener::~BoolPropertyListener  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8004200C 00000010 PQRS::Core::IO::BoolPropertyListener::operatordelete  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80045E64 00000038 Ref<PQRS::Data::LevelData::CameraData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80045E9C 00000014 Ref<PQRS::Data::LevelData::CameraData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80045F80 00000054 Ref<PQRS::Data::LevelData::CameraData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80045FD4 00000014 Ref<PQRS::Data::LevelData::CameraData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800469AC 00000038 Ref<PQRS::Data::LevelData::MiiData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800469E4 00000014 Ref<PQRS::Data::LevelData::MiiData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80046AC8 00000054 Ref<PQRS::Data::LevelData::MiiData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80046B1C 00000014 Ref<PQRS::Data::LevelData::MiiData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80046F50 00000038 Ref<PQRS::Data::LevelData::BuildZoneData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80046F88 00000014 Ref<PQRS::Data::LevelData::BuildZoneData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8004706C 00000054 Ref<PQRS::Data::LevelData::BuildZoneData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800470C0 00000014 Ref<PQRS::Data::LevelData::BuildZoneData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800474F4 00000038 Ref<PQRS::Data::LevelData::GoalVolumeData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8004752C 00000014 Ref<PQRS::Data::LevelData::GoalVolumeData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80047610 00000054 Ref<PQRS::Data::LevelData::GoalVolumeData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80047664 00000014 Ref<PQRS::Data::LevelData::GoalVolumeData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80047A98 00000038 Ref<PQRS::Data::LevelData::PropData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80047AD0 00000014 Ref<PQRS::Data::LevelData::PropData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80047BB4 00000054 Ref<PQRS::Data::LevelData::PropData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80047C08 00000014 Ref<PQRS::Data::LevelData::PropData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8004803C 00000038 Ref<PQRS::Data::LevelData::LightData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048074 00000014 Ref<PQRS::Data::LevelData::LightData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048158 00000054 Ref<PQRS::Data::LevelData::LightData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800481AC 00000014 Ref<PQRS::Data::LevelData::LightData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800485E0 00000038 Ref<PQRS::Data::LevelData::PhaseData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048618 00000014 Ref<PQRS::Data::LevelData::PhaseData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800486FC 00000054 Ref<PQRS::Data::LevelData::PhaseData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048750 00000014 Ref<PQRS::Data::LevelData::PhaseData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048B84 00000038 Ref<PQRS::Data::LevelData::AiData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048BBC 00000014 Ref<PQRS::Data::LevelData::AiData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048CA0 00000054 Ref<PQRS::Data::LevelData::AiData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80048CF4 00000014 Ref<PQRS::Data::LevelData::AiData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80049128 00000038 Ref<PQRS::Data::LevelData::EntPosData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80049160 00000014 Ref<PQRS::Data::LevelData::EntPosData>::AddRef  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80049244 00000054 Ref<PQRS::Data::LevelData::EntPosData>::~Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80049298 00000014 Ref<PQRS::Data::LevelData::EntPosData>::Release  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8004C9F4 00000068 PQRS::Data::ArchetypeEntry::~ArchetypeEntry  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80062AB0 0000003C Ref<PQRS::Data::LevelData::CameraData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80062AEC 00000008 Ref<PQRS::Data::LevelData::PhaseData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80062EE0 0000006C eastl::vector<Ref<PQRS::Data::LevelData::AiData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80062F4C 00000008 Ref<PQRS::Data::LevelData::AiData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8006333C 00000008 Ref<PQRS::Data::LevelData::CameraData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800633BC 0000006C eastl::vector<Ref<PQRS::Data::LevelData::PhaseData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80063428 0000003C Ref<PQRS::Data::LevelData::PhaseData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800648B4 0000006C eastl::vector<Ref<PQRS::Data::LevelData::MiiData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80064920 00000008 Ref<PQRS::Data::LevelData::MiiData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80067888 00000004 GlList<PhysicsController*>::end  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+8006788C 00000008 GlListIterator<PhysicsController*,PhysicsController**,PhysicsController*&>::GlListIterator  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+80067894 00000008 GlList<PhysicsController*>::begin  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800690EC 0000006C eastl::vector<Ref<PQRS::Data::LevelData::EntPosData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80069D58 0000006C eastl::vector<Ref<PQRS::Data::LevelData::PropData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8006A108 0000006C eastl::vector<Ref<PQRS::Data::LevelData::GoalVolumeData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+8006A174 0000003C Ref<PQRS::Data::LevelData::GoalVolumeData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80096A78 00000008 Ref<PQRS::Data::LevelData::PropData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80096AD0 0000003C Ref<PQRS::Data::LevelData::PropData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80096D64 0000003C Ref<PQRS::Data::LevelData::MiiData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80096F00 00000008 Ref<PQRS::Data::LevelData::GoalVolumeData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+800BE544 00000028 PQRS::Block::GetSubtype  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+800E9324 00000038 PQRS::Block::HasFlag  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+800F48A8 00000010 GlListIterator<PhysicsController*,PhysicsController*const*,PhysicsController*const&>::operator++  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800F48E4 0000000C GlListIterator<PhysicsController*,PhysicsController*const*,PhysicsController*const&>::operator*  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD61C 0000001C booloperator!=<PhysicsListener*,PhysicsListener*const*,PhysicsListener*const&,PhysicsListener**,PhysicsListener*&>  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD638 00000004 GlList<PhysicsListener*>::end  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD63C 00000008 GlListIterator<PhysicsListener*,PhysicsListener**,PhysicsListener*&>::GlListIterator  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD644 00000010 GlListIterator<PhysicsListener*,PhysicsListener*const*,PhysicsListener*const&>::operator++  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD654 0000000C GlListIterator<PhysicsListener*,PhysicsListener*const*,PhysicsListener*const&>::operator*  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD660 0000000C GlListIterator<PhysicsListener*,PhysicsListener*const*,PhysicsListener*const&>::GlListIterator  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD66C 00000008 GlList<PhysicsListener*>::begin  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD674 0000001C booloperator!=<PhysicsController*,PhysicsController*const*,PhysicsController*const&,PhysicsController**,PhysicsController*&>  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+800FD690 0000000C GlListIterator<PhysicsController*,PhysicsController*const*,PhysicsController*const&>::GlListIterator  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+80103238 00000018 PQRS::BlockArchetype::HasFlag  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80103260 0000007C PQRS::BlockArchetype::GetProperty  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80103634 0000004C PQRS::BlockArchetype::SetProperty  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8011166C 00000014 Ref<PQRS::Data::LevelData::MiiData>::IsValid  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80111734 0000006C eastl::vector<Ref<PQRS::Data::LevelData::BuildZoneData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801117A0 00000008 Ref<PQRS::Data::LevelData::BuildZoneData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801117A8 00000014 Ref<PQRS::Data::LevelData::BuildZoneData>::IsValid  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801117BC 0000003C Ref<PQRS::Data::LevelData::BuildZoneData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801118AC 00000014 Ref<PQRS::Data::LevelData::GoalVolumeData>::IsValid  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80111AD0 00000014 Ref<PQRS::Data::LevelData::AiData>::IsValid  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80111AE4 0000003C Ref<PQRS::Data::LevelData::AiData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80111B20 0000012C PQRS::Data::LevelData::LoadPreview  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+801126B8 00000008 Ref<PQRS::Data::LevelData::EntPosData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801126C0 0000003C Ref<PQRS::Data::LevelData::EntPosData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801126FC 00000008 Ref<PQRS::Data::LevelData::ColorWheelData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112704 00000050 Ref<PQRS::Data::LevelData::ColorWheelData>::operator=  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112754 0000003C Ref<PQRS::Data::LevelData::ColorWheelData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112790 0000006C eastl::vector<Ref<PQRS::Data::LevelData::LightData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801127FC 00000008 Ref<PQRS::Data::LevelData::LightData>::Get  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112804 0000003C Ref<PQRS::Data::LevelData::LightData>::Ref  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112840 0000006C eastl::vector<Ref<PQRS::Data::LevelData::CameraData>,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801129F0 00000008 PQRS::Data::LevelHeader::GetVariant  # V decomp/levels: matched (exact); name is ours unless the binary has it
+801129F8 00000054 PQRS::Data::LevelFile::LevelFile  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80112A4C 00000030 eastl::vector<PQRS::Data::LevelData*,PQRS::Allocator>::vector  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112A7C 0000004C eastl::VectorBase<PQRS::Data::LevelData*,PQRS::Allocator>::VectorBase  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80112C9C 0000006C eastl::vector<PQRS::Data::LevelData*,PQRS::Allocator>::push_back  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112D08 0000002C PQRS::Data::ArchetypeMap::insert  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80112D34 00000048 PQRS::Data::ArchetypeEntry::ArchetypeEntry  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80113D48 00000058 PQRS::Data::LevelData::LevelGrid::~LevelGrid  # V decomp/levels: matched (exact); name is ours unless the binary has it
+80113E00 00000060 PQRS::Data::LevelData::LevelGrid::LevelGrid  # V decomp/levels: matched (TU context); name is ours unless the binary has it
+80126C2C 00000004 Tool::Init  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8014E9D4 00000008 Tool::GetOwner  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80151540 00000058 ColorWheelTool::~ColorWheelTool  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80151938 000000A4 ConstraintTool::~ConstraintTool  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80156270 00000058 HoseTool::~HoseTool  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80156568 0000015C ProjectileTool::Shutdown  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801566C4 00000008 ProjectileOwner::SetHeld  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801566CC 00000034 ProjectileTool::Update  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801567B0 00000004 ProjectileTool::Render  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80156AFC 00000008 ProjectileTool::GetProjectileData  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80156EC0 0000005C ProjectileTool::vfB0  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80156F1C 0000005C ProjectileTool::PlayFireSound  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80156F78 00000090 ProjectileTool::BeginCharge  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157008 00000014 ProjectileTool::HasCharges  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801573CC 00000010 ProjectileTool::ThunkB0  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801574DC 00000034 ProjectileTool::Reset  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801576C4 000000A0 ProjectileTool::OnActivateHeld  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801579F8 00000048 ProjectileTool::vf84  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157A40 00000054 ProjectileTool::OnActivateReleased  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157E74 0000003C ProjectileTool::UpdateBusy  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157EB0 00000060 SwingState::SwingState  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157F10 00000014 SwingState::IsState  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157F24 0000006C SwingState::GetStrength  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157F90 00000018 SwingState::ClearFalloff  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80157FA8 00000058 SwingState::Reset  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158000 00000084 SwingState::Decay  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158084 0000005C SwingState::Accumulate  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801580E0 00000014 SwingState::IsSwinging  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801580F4 00000234 SwingState::Step  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158328 00000008 SwingState::GetCentripetal  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158330 00000040 SwingState::GetTangentialMagnitude  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158370 00000068 SwingState::GetTangential  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801583D8 00000008 SwingState::GetAccelMagnitude  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801583E0 0000004C SwingState::EnterIfSteady  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015842C 00000074 History<float,16>::IsSteady  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801584A0 00000038 History<float,16>::RangeWithin  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801585B4 00000060 History<float,16>::IsReady  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158614 00000044 History<float,16>::GetFill  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158658 0000004C SwingState::EnterIfUnsteady  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801586A4 000000E4 SwingState::Analyse  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801587E8 00000040 History<float,16>::~History  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158828 0000002C History<float,16>::History  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158950 00000028 eastl::vector<ThrowSample,PQRS::Allocator>::size  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158978 00000010 eastl::vector<ThrowSample,PQRS::Allocator>::operator[]  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158988 00000070 SwingState::operator=  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801589F8 00000058 ThrowProcessor::Finish  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158A50 00000060 History<float,16>::Push  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158AB0 0000001C History<float,16>::Next  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158B14 0000007C ThrowProcessor::Reset  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158B90 00000010 History<float,16>::Clear  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158CDC 00000018 eastl::vector<Vector4,PQRS::Allocator>::size  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158D60 00000050 ThrowSample::ThrowSample  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158DB0 00000010 eastl::vector<Vector4,PQRS::Allocator>::operator[]  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158DC0 0000006C ThrowSample::ThrowSample  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158EE0 0000005C ThrowStrengthTracker::~ThrowStrengthTracker  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158F3C 00000040 History<float,6>::~History  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158F7C 00000054 ThrowStrengthTracker::ThrowStrengthTracker  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80158FD0 0000002C History<float,6>::History  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159140 00000068 eastl::vector<ThrowSample,PQRS::Allocator>::~vector  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801591A8 00000088 eastl::VectorBase<ThrowSample,PQRS::Allocator>::~VectorBase  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159230 00000004 eastl::vector<ThrowSample,PQRS::Allocator>::DoDestroyValues  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159234 00000004 ThrowParams::GetSwing  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159248 00000030 eastl::vector<ThrowSample,PQRS::Allocator>::vector  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159278 0000004C eastl::VectorBase<ThrowSample,PQRS::Allocator>::VectorBase  # V decomp/tools: matched (TU context); name is ours unless the binary has it
+801592C4 00000058 ThrowProjectileTool::Update  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015931C 00000054 ThrowProjectileTool::PostUpdate  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015961C 00000010 History<float,6>::Clear  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015962C 00000070 ThrowProjectileTool::vfB0  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159768 00000008 SwingState::GetPhase  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159770 00000004 ThrowProcessor::GetResult  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159774 00000008 ThrowProcessor::GetPreviousState  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015977C 00000060 ThrowProjectileTool::GetThrowSpeed  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801597DC 00000008 ThrowParams::GetFire  # V decomp/tools: matched (exact); name is ours unless the binary has it
+801597E4 00000090 ThrowProjectileTool::GetGrade  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159874 000000A4 ThrowProjectileTool::OnFired  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159918 00000008 Shot::GetKind  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159BC0 00000008 ThrowParams::GetRumble  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159EC8 000000EC ThrowProjectileTool::UpdateEffect  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159FB4 00000008 ThrowStrengthTracker::GetSmoothed  # V decomp/tools: matched (exact); name is ours unless the binary has it
+80159FBC 000000B4 History<float,6>::Average  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A070 0000001C History<float,6>::Next  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A50C 00000018 ThrowProjectileTool::ClearPending  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A614 00000060 History<float,6>::Push  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A674 00000034 ThrowStrengthTracker::Set  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A6D4 00000004 ThrowStrengthTracker::Record  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A6DC 0000001C ThrowProjectileTool::GetMode  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A6F8 0000001C ThrowProjectileTool::IsIdle  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A714 0000002C ProjectileTool::IsIdle  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A740 00000004 ThrowProjectileTool::vfA8  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A868 0000003C ThrowProjectileTool::SetFlags  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A8A4 000000A0 ThrowProjectileTool::ClearFlags  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A944 0000001C ThrowProjectileTool::CanUse  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015A960 00000020 ThrowProjectileTool::UpdateBusy  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015AD38 00000010 Tool::ThunkA0  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015AD48 00000010 Tool::Thunk9C  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015AE80 00000010 Tool::Thunk98  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015AE90 000000A4 Tool::~Tool  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B35C 00000008 Tool::vf94  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B364 00000034 Tool::IsEngaged  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B80C 00000010 Tool::Thunk58  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B81C 00000010 Tool::Thunk74  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B82C 00000004 Tool::vf74  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B830 00000010 Tool::Thunk70  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B840 00000004 Tool::vf70  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B844 00000010 Tool::Thunk6C  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B854 00000004 Tool::vf6C  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B858 00000010 Tool::Thunk68  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B868 00000004 Tool::vf68  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B86C 00000014 Tool::ReleaseThunk  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B880 00000010 Tool::HeldThunk  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B9B8 00000010 Tool::PressThunk  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015B9E0 00000040 Tool::vf48  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015BA20 00000008 Tool::SetAim  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015BB84 00000008 Tool::IsIdle  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015BBB8 00000028 Tool::OnActivateReleased  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015BBE0 00000020 Tool::OnActivateHeld  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015C130 00000024 Tool::GetBlocker  # V decomp/tools: matched (exact); name is ours unless the binary has it
+8015ED50 00000068 eastl::vector<PQRS::Element8,PQRS::Allocator>::~vector  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015EDB8 00000078 eastl::VectorBase<PQRS::Element8,PQRS::Allocator>::~VectorBase  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015EE30 00000054 Ref<PQRS::BlockModelRef>::~Ref  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015EE84 00000014 Ref<PQRS::BlockModelRef>::Release  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015EE98 00000030 eastl::vector<PQRS::Element8,PQRS::Allocator>::vector  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015EEC8 0000004C eastl::VectorBase<PQRS::Element8,PQRS::Allocator>::VectorBase  # V decomp/blocks: matched (TU context); name is ours unless the binary has it
+8015EF14 0000000C Ref<PQRS::BlockModelRef>::Ref  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015EF20 00000168 PQRS::Block::~Block  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015F088 00000040 PQRS::Block::ShutdownPhysics  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015F0C8 00000068 PQRS::Block::CanMove  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015F130 00000034 PQRS::Block::IsGlass  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015F164 00000048 PQRS::Block::GetProperty  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FA18 0000004C Ref<PQRS::BlockData>::operator=  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FCF0 00000058 PQRS::Block::DestroyRender  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FD48 00000038 PQRS::Block::UpdateModel  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FD80 00000050 Ref<PQRS::BlockModelRef>::operator=  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FDD0 00000014 Ref<PQRS::BlockModelRef>::Swap  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FDE4 0000003C Ref<PQRS::BlockModelRef>::Ref  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8015FE20 00000014 Ref<PQRS::BlockModelRef>::AddRef  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801602F4 00000008 PQRS::Block::Update  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801603A0 00000014 PQRS::Block::IsConstrained  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801603BC 00000014 PQRS::Block::SetVisible  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801605FC 00000014 PQRS::Block::Hide  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160610 0000005C PQRS::Block::Show  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8016066C 00000094 PQRS::Block::AddToHavokWorld  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160700 00000068 PQRS::Block::RemoveFromHavokWorld  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160768 0000004C PQRS::Block::SetPosition  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801607B4 00000008 PQRS::Block::GetMass  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801607BC 0000003C PQRS::Block::GetPosition  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801607F8 00000040 PQRS::Block::GetOrientation  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160838 0000003C PQRS::Block::GetLinearVelocity  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160874 00000064 PQRS::Block::GetDisplayPosition  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160930 00000008 PQRS::Block::GetCollidable  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160938 0000004C PQRS::Block::SetOrientation  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160984 0000004C PQRS::Block::SetLinearVelocity  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80160D24 00000040 PQRS::Block::GetSize  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801611EC 000000B8 PQRS::Block::Trigger  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801612A4 00000008 PQRS::Block::OnTrigger  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80161A1C 00000058 PQRS::MobileBlock::~MobileBlock  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80161A74 000000B4 PQRS::FireworkBlock::~FireworkBlock  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162228 00000008 PQRS::BlockTuning::GetPart28  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162274 00000084 PQRS::FloatBlock::~FloatBlock  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8016240C 00000008 PQRS::BlockTuning::GetPart10  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801624F8 00000004 PQRS::FloatBlock::RemoveFromHavokWorld  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801624FC 00000008 PQRS::FloatBlock::Trigger  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162504 00000004 PQRS::FloatBlock::vf98  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162874 00000058 PQRS::GoalBlock::~GoalBlock  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801628CC 000000BC PQRS::GoalBlock::Activate  # V decomp/blocks: matched (TU context); name is ours unless the binary has it
+80162998 00000044 PQRS::GoalBlock::Deactivate  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162A40 00000060 PQRS::MobileBlock::Init  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162AA0 00000068 PQRS::MobileBlock::RemoveFromHavokWorld  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162B08 0000009C PQRS::MobileBlock::Update  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80162BA4 00000024 PQRS::MobileBlock::ConsumeNew  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164124 00000008 PQRS::BlockTuning::GetPart08  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164250 00000008 PQRS::BlockTuning::GetPart48  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164384 00000008 PQRS::BlockTuning::GetPart68  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164A2C 00000004 PQRS::MobileBlock::vf84  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164A30 00000034 PQRS::MobileBlock::IsFragile  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164A64 0000007C PQRS::MobileBlock::GetTypeParam  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80164B3C 00000080 PQRS::VanishBlock::~VanishBlock  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801758F8 00000058 PQRS::BlockPropertyPropertyListener::~BlockPropertyPropertyListener  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+80175950 00000058 PQRS::BlockFlagPropertyListener::~BlockFlagPropertyListener  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8019DDC8 00000008 PQRS::MobileBlock::IsActivated  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8019E86C 0000009C PQRS::BlockFlagPropertyListener::OnProperty  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+8019E908 00000084 PQRS::BlockPropertyPropertyListener::OnProperty  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+801A0344 00000008 PQRS::GoalBlock::IsActivated  # V decomp/blocks: matched (exact); name is ours unless the binary has it
+802A47A8 0000000C CommandLine_Get  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A47B4 0000000C CommandLine_Get2  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A4E24 0000005C Scheduler_Reset  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A4E80 00000004 Scheduler_CreateTimeManager  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A4E84 0000000C Scheduler_SetEnabled  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A54B8 0000000C Scheduler_SetRenderHz  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A54C4 00000008 Scheduler_SetClient  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A54CC 00000010 Scheduler_SetTickPeriod  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A54DC 00000010 Scheduler_SetRenderPeriod  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A54EC 00000010 Scheduler_GetTickPeriod  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A54FC 000000CC TimeManager::CreateInstance  # V decomp/gameloop: matched (TU context); name is ours unless the binary has it
+802A55C8 00000088 TimeManager::~TimeManager  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A5650 0000000C Scheduler_GetMode  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A565C 00000030 FixedTime::FixedTime  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A568C 00000054 FixedTime::FixedTime  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A56E0 0000001C FixedTime::SetMs  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A56FC 00000090 FixedTime::SetSeconds  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A578C 00000028 FixedTime::GetMsRounded  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A57B4 0000006C FixedTime::GetSeconds  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A5820 00000024 FixedTime::operator+=  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A5844 00000030 FixedTime::operator+  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A5874 00000030 FixedTime::operator-  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802A58A4 0000002C FixedTime::operator<(constFixedTime&)const  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802BEA64 0000004C TimeManager::HandleMessage  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802C1FEC 00000004 FixedTime::FixedTime  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802E6268 000000A0 EventHandler::~EventHandler  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802E6308 00000018 EventHandler::Subscribe  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802E97C4 00000004 Game_Nop  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802F2CE4 00000004 GameClient::Tick  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802F2CE8 0000001C GameClient::SkipFrames  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+802F2D04 00000038 GameClient::Render  # V decomp/gameloop: matched (exact); name is ours unless the binary has it
+
+# --- Globals and vtables named by the decomp (decomp/names/) ---
+80503270 00000000 hkWorld_stepDeltaTime  # V decomp/gameloop: docs/framerate.md
+805092DC 00000000 hkReferencedObject_RemoveReference  # I decomp/blocks: Havok removeReference
+80570410 00000000 PQRS::Core::IO::StringHashPropertyListener::__vtable  # I decomp/levels
+80570420 00000000 PQRS::Core::IO::GroupLoaderGroupListener::__vtable  # I decomp/levels
+80570430 00000000 PQRS::Core::IO::RotationPropertyListener::__vtable  # I decomp/levels
+80570440 00000000 PQRS::Core::IO::Vec3PropertyListener::__vtable  # I decomp/levels
+80570460 00000000 PQRS::Core::IO::WStringPropertyListener::__vtable  # I decomp/levels
+80570470 00000000 PQRS::Core::IO::StringPropertyListener::__vtable  # I decomp/levels
+80570480 00000000 PQRS::Core::IO::ScalarIntPropertyListener::__vtable  # I decomp/levels
+805704A0 00000000 PQRS::Core::IO::FloatPropertyListener::__vtable  # I decomp/levels
+805704B0 00000000 PQRS::Core::IO::ColorPropertyListener::__vtable  # I decomp/levels
+805704C0 00000000 PQRS::Core::IO::BoolPropertyListener::__vtable  # I decomp/levels
+805704E0 00000000 PQRS::Core::IO::GroupListener::__vtable  # I decomp/levels
+805704F0 00000000 PQRS::Core::IO::PropertyListener::__vtable  # I decomp/levels
+805706D8 00000000 InputListener::__vtable  # I decomp/tools
+80582A20 00000000 History<float,16>::__vtable  # I decomp/tools
+8058394C 00000000 History<float,6>::__vtable  # I decomp/tools
+805A2208 00000000 TimeManager::__vtable  # I decomp/gameloop
+805AA728 00000000 s_typeRwUInt32  # I decomp/gameloop
+805AA75C 00000000 s_typeRwCamera  # I decomp/gameloop
+805AAD38 00000000 EventHandler::__vtable  # I decomp/gameloop
+805AAEC0 00000000 GameClient::__vtable  # I decomp/gameloop
+805E1838 00000000 ThrowStrengthTracker::s_zero  # I decomp/tools
+805E183C 00000000 ThrowStrengthTracker::s_zero2  # I decomp/tools
+805E197C 00000000 s_classThrowProjectileTool  # I decomp/tools
+805E1980 00000000 s_classThrowProjectileLobTool  # I decomp/tools
+805E1984 00000000 s_classProjectileTool  # I decomp/tools
+805E1988 00000000 s_classConstraintTool  # I decomp/tools
+805E198C 00000000 s_classBeamTool  # I decomp/tools
+805E1990 00000000 s_classBuildTool  # I decomp/tools
+805E1994 00000000 s_classHammerTool  # I decomp/tools
+805E1998 00000000 s_classColorWheelTool  # I decomp/tools
+805E199C 00000000 s_classHoseTool  # I decomp/tools
+805E1A9C 00000000 g_processorInitial  # I decomp/tools
+805E1AA0 00000000 g_processorUnused  # I decomp/tools
+805E1AA4 00000000 g_firedCooldown  # I decomp/tools: 0.3 s
+805E2E80 00000000 s_gameRunning  # I decomp/gameloop
+805E2E88 00000000 s_drawEnabled  # I decomp/gameloop
+805E3221 00000000 s_gxRunning  # I decomp/gameloop
+805E40C4 00000000 g_lockEffectDef  # I decomp/tools
+805E43D4 00000000 s_schedMode  # I decomp/gameloop
+805E43D8 00000000 s_schedEnabled  # I decomp/gameloop
+805E43D9 00000000 s_haveStartTime  # I decomp/gameloop
+805E43E0 00000000 s_startTime  # I decomp/gameloop
+805E43E8 00000000 s_renderStampIndex  # I decomp/gameloop
+805E43EC 00000000 g_schedClient  # V decomp/gameloop: disassembly (Scheduler_Update, unmatched) calls vtbl+8 (Tick) and +0xC (Render)
+805E43F0 00000000 s_haveLastTime  # I decomp/gameloop
+805E43F8 00000000 s_lastTime  # I decomp/gameloop
+805E4400 00000000 s_timeManager  # I decomp/gameloop
+805E46A8 00000000 g_nullMsgList  # I decomp/gameloop
+805E46B0 00000000 s_msgDeleteEventHandler  # I decomp/gameloop
+805E46B8 00000000 s_msgDeleteEntity  # I decomp/gameloop
+805E46C0 00000000 s_msgOnDeleteEntity  # I decomp/gameloop
+805E46C8 00000000 s_eventHandlerCount  # I decomp/gameloop
+805E4708 00000000 s_msgSetRunningMode  # I decomp/gameloop
+805E4710 00000000 s_msgSetPausedMode  # I decomp/gameloop
+805E4718 00000000 s_msgSetFrozenMode  # I decomp/gameloop
+805E4720 00000000 s_msgRunningPreTick  # I decomp/gameloop
+805E4728 00000000 s_msgRunningTick  # I decomp/gameloop
+805E4730 00000000 s_msgRunningPostTick  # I decomp/gameloop
+805E4738 00000000 s_msgPausedPreTick  # I decomp/gameloop
+805E4740 00000000 s_msgPausedTick  # I decomp/gameloop
+805E4748 00000000 s_msgPausedPostTick  # I decomp/gameloop
+805E4750 00000000 s_msgGSCRunningPreTick  # I decomp/gameloop
+805E4758 00000000 s_msgGSCRunningTick  # I decomp/gameloop
+805E4760 00000000 s_msgGSCRunningPostTick  # I decomp/gameloop
+805E4768 00000000 s_msgGSCPausedPreTick  # I decomp/gameloop
+805E4770 00000000 s_msgGSCPausedTick  # I decomp/gameloop
+805E4778 00000000 s_msgGSCPausedPostTick  # I decomp/gameloop
+805E4788 00000000 s_curPreTick  # I decomp/gameloop
+805E4790 00000000 s_curTick  # I decomp/gameloop
+805E4798 00000000 s_curPostTick  # I decomp/gameloop
+805E47C0 00000000 s_framesToSkip  # I decomp/gameloop
+805E47C4 00000000 g_gameClient  # I decomp/gameloop
+805E47C8 00000000 s_msgDoRender  # I decomp/gameloop
+805E47D0 00000000 s_msgDoRenderDirectorsCamera  # I decomp/gameloop
+805E47E8 00000000 s_msgPreShowRaster  # I decomp/gameloop
+805E47FC 00000000 s_drawFrameCount  # I decomp/gameloop
+805E4808 00000000 g_msgNodePool  # I decomp/gameloop
+805E4B7C 00000000 s_fifoWriteIndex  # I decomp/gameloop
+805E4B8C 00000000 s_swapInterval  # I decomp/gameloop
+805E4B90 00000000 s_swapEnable  # I decomp/gameloop
+805E4BA0 00000000 s_fifoCount  # I decomp/gameloop
+805E4CB8 00000000 s_retraceCount  # V decomp/gameloop: docs/framerate.md
+805E920C 00000000 g_modeWord  # I decomp/gameloop
+805EB198 00000000 PQRS::Core::IO::g_listenerPool  # I decomp/levels
+805F09B0 00000000 g_effects  # I decomp/tools
+805F297C 00000000 key_ent  # I decomp/levels
+805F299C 00000000 key_ent_pos  # I decomp/levels
+805F29DC 00000000 key_level  # I decomp/levels
+805F29FC 00000000 key_game_level  # I decomp/levels
+805F2A3C 00000000 key_mii_data  # I decomp/levels
+805F2A5C 00000000 key_goal_volume  # I decomp/levels
+805F2A7C 00000000 key_build_zone  # I decomp/levels
+805F2ABC 00000000 key_prop  # I decomp/levels
+805F2ADC 00000000 key_color_wheel  # I decomp/levels
+805F2AFC 00000000 key_light  # I decomp/levels
+805F2B1C 00000000 key_fog  # I decomp/levels
+805F2B5C 00000000 key_layout  # I decomp/levels
+805F2BFC 00000000 key_story_camera  # I decomp/levels
+805F305C 00000000 key_ai_data  # I decomp/levels
+805F30DC 00000000 key_spawn_max  # I decomp/levels
+805F313C 00000000 key_level_preview  # I decomp/levels
+805F9B00 00000000 g_throwToolRegistry  # I decomp/tools
+805F9BAC 00000000 PQRS::g_axisConstraints  # I decomp/blocks: manager for constrain_x/y/z blocks
+8061A950 00000000 s_frameTimes  # V decomp/gameloop: disassembly of Scheduler_Update (unmatched, 75.9%); 1/3-ms units
+8061A960 00000000 s_tickHistory  # I decomp/gameloop
+8061AC98 00000000 s_schedTimes  # V decomp/gameloop: disassembly: now, next render, next tick (48.16 ms)
+8061ACB0 00000000 s_schedPeriods  # V decomp/gameloop: [1] render period, [2] tick period
+8061ACC8 00000000 s_renderStamps  # I decomp/gameloop
+8064E908 00000000 s_fifoBusy  # I decomp/gameloop
