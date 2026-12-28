@@ -1,0 +1,24 @@
+diff --git a/src/backend/emitter.c b/src/backend/emitter.c
+index 45c3286..d98176a 100644
+--- a/src/backend/emitter.c
++++ b/src/backend/emitter.c
+@@ -1610,6 +1610,19 @@ static void emit_instruction_with_range(FILE* out, const PPCInst* inst,
+     case PPC_OP_DCBST:
+     case PPC_OP_DCBF:
+     case PPC_OP_DCBI:
++        /* Data cache ops change no CPU state: run them through the runtime's
++         * cache hook and keep going. The SDK flushes and invalidates in
++         * 32-byte loops, and leaving the block for every line made each one a
++         * round trip through the dispatcher. */
++        fprintf(out, "    {\n        u32 ea = ");
++        emit_xform_ea(out, inst->rA, inst->rB, false);
++        fprintf(out, ";\n        ppc_cache_control(ctx, %s, ea, 0x%08Xu);\n",
++                inst->op == PPC_OP_DCBST ? "PPC_CACHE_DCBST" :
++                inst->op == PPC_OP_DCBF ? "PPC_CACHE_DCBF" : "PPC_CACHE_DCBI",
++                inst->address);
++        fprintf(out, "        if (ctx->exception) return;\n    }\n");
++        break;
++
+     case PPC_OP_ICBI:
+         fprintf(out, "    ppc_fallback_instruction(ctx, 0x%08Xu, 0x%08Xu);\n",
+                 inst->raw, inst->address);
