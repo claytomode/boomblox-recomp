@@ -17,5 +17,4 @@ python3 tools/sigmatch/callers.py orig/main.dol 0x803FC604 build/symbols/symbols
 - `callers.py` lists call sites of an address, with the nearest named symbol.
 
 On Boom Blox this names about 980 functions (Wii SDK: OS, GX, DVD, NAND,
-WPAD, Bluetooth; MSL). The output stays in `build/` because it is derived from
-the game binary.
+WPAD, Bluetooth; MSL). The output is regenerated, so it lives in `build/`.

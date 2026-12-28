@@ -84,7 +84,7 @@ chmod -R u+w "$PKG"
 # Keep the release folder free of anything from the disc.
 if find "$PKG" \( -iname '*.dol' -o -iname '*.rpk' -o -iname '*.rvz' -o -iname '*.iso' \
         -o -iname '*.wbfs' -o -iname '*.loc' \) | grep -q .; then
-    fail "game data found in the package"
+    fail "a file from the disc found in the package"
 fi
 
 (cd "$OUT/$NAME" && ditto -c -k --keepParent boomblox "$OUT/$NAME.zip")

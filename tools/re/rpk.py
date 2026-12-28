@@ -2,7 +2,7 @@
 """List or extract the assets of a Boom Blox .rpk archive (docs/fonts.md, docs/levels.md).
 
     rpk.py list FILE.rpk
-    rpk.py extract FILE.rpk OUTDIR      (OUTDIR must be in the repo's build/: game data)
+    rpk.py extract FILE.rpk OUTDIR      (OUTDIR must be in the repo's build/)
     rpk.py replace FILE.rpk OUT.rpk NAME NEWFILE [NAME NEWFILE ...]
                                         (OUT.rpk must be in the repo's build/)
 
@@ -357,7 +357,7 @@ def main():
         if not pairs or len(pairs) % 2:
             sys.exit(__doc__)
         if not under_build(out):
-            sys.exit(f"write to a file under {BUILD_DIR}: the archive is game data")
+            sys.exit(f"write to a file under {BUILD_DIR}: the archive holds game assets")
         try:
             raw = open(src, "rb").read()
         except OSError as e:
@@ -403,7 +403,7 @@ def main():
         return
     out = sys.argv[3]
     if not under_build(out):
-        sys.exit(f"extract to a folder under {BUILD_DIR}: the assets are game data")
+        sys.exit(f"extract to a folder under {BUILD_DIR}: the archive holds game assets")
     for nm, h, t, off, sz in assets(buf):
         rel = nm.replace("\\", "/").lstrip("./")
         dest = os.path.join(out, rel)

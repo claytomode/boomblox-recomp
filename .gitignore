@@ -1,4 +1,4 @@
-# Game files are never committed: users supply their own disc dump
+# The disc dump is never committed: users supply their own
 orig/*
 !orig/README.md
 *.iso
