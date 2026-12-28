@@ -613,14 +613,14 @@
 805853A0 00000000 Spawner::vtable  # I vt 4 slots; object size 0x90
 805854B0 00000000 Bomb::vtable  # I vt 50 slots; object size 0xC0; base Projectile
 80585580 00000000 Projectile::vtable  # I vt 50 slots; object size 0x6C
-80585740 00000000 World::vtable  # V vt 11 slots; object size 0xC0; live objects with this vptr: 1 in a created level being played
+80585740 00000000 World::vtable  # V vt 11 slots; object size 0xC0; live objects with this vptr: 1 in one state of the first live run (which state was not recorded); absent while editing [I]
 80585774 00000000 SafetyNet::vtable  # I vt 42 slots; object size 0x38
 80585840 00000000 ProjectileCollisionListener::vtable  # I vt 5 slots; object size 0x4
 80585890 00000000 PhaseData::vtable  # I vt 4 slots; object size 0x8C
 805858B8 00000000 BuildZoneData::vtable  # I vt 4 slots; object size 0x24
 805858F4 00000000 Player::vtable  # I vt 19 slots; object size 0x160
 80585948 00000000 GameCam::vtable  # V vt 24 slots; object size 0x6C0; live objects with this vptr: 1 in the editor
-80585A10 00000000 PQRS::Data::ToolData::vtable  # V stored by 0x80126278; 4 slots; object size 0x144; live: 28 in levels, one per toy in !default.tools
+80585A10 00000000 PQRS::Data::ToolData::vtable  # V stored by 0x80126278; 4 slots; object size 0x144; live: 28 in levels and the editor, 29 in a menu; probably one per toy in !default.tools (28) [I]
 80585B38 00000000 BlockVisOverrideSetData::vtable  # I vt 5 slots; object size 0xB8
 80585B54 00000000 BlockVisOverrideData::vtable  # I vt 5 slots; object size 0x1A4
 80585BC8 00000000 RuleDataPlayerTurnCamera::CreateRule::vtable  # I vt 22 slots; object size 0xC; named after its allocation scope, class name unknown

@@ -66,7 +66,7 @@ Counting the objects whose first word is each vtable, in the test suite's save s
 | Create mode, editing | none: the editor shows `EditorBlock`s, a separate class |
 
 When a created level is played, the 5 `EditorBlock`s stay and 5 real `GoalBlock`s are
-built next to them. So the editor's plain block plays as a `GoalBlock`.
+built next to them. So the editor's plain block probably plays as a `GoalBlock` [I].
 
 ## Archetypes [V]
 
