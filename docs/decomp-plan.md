@@ -76,8 +76,9 @@ below needs them. Do not use or commit leaked source of any of these.
    - The layout grid pass (0x801133D0) is reproduced in `lvl.py`, including how capital
      letters make tall blocks. It gives the exact block counts of a live level.
    - `rpk.py replace` rebuilds `Levels.rpk`, and a changed level plays in the game with
-     the block counts `lvl.py` predicts. The game decompresses in place with a 16 KiB
-     window, which the writer respects.
+     the block counts `lvl.py` predicts, and the level guide's example wins, loses and
+     awards a medal as written. The game's decoder has a 16 KiB window, which the writer
+     respects; it probably also decompresses in place [I].
    - Left for later: which code opens each file, the section fields beyond their key
      names, archives larger than the original, and adding (not replacing) a level.
 6. **Create mode saves (about 1 week after step 5).** The level editor's save format, to

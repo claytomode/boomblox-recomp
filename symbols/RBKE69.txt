@@ -57,7 +57,7 @@
 8015969C 000000CC PQRS::ThrowProjectileTool::OnActivateHeld  # V docs/throw-mod-design.md (vtable +0x50; "Held" is our name)
 80159920 000002A0 PQRS::ThrowProjectileTool::OnActivateReleased  # V docs/throw-mod-design.md (vtable +0x54; "Released" is our name)
 8015A100 0000019C PQRS::ThrowProjectileTool::Render  # V docs/throw-mod-design.md; vtable slot 13 (+0x3C), reads the effect index at +0x308
-8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # V (what it does; name is ours) vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4; name is ours
+8015A420 0000003C PQRS::ThrowProjectileTool::Reset  # V (what it does; name is ours) vtable slot 15 (+0x44): calls the base slot, resets +0x310 and sets the effect index to 4
 8015A524 000000F0 ThrowStrengthTracker::Update  # V docs/throw-mod-design.md (role V; class name is ours)
 8015A6A8 0000002C ThrowStrengthTracker::GetPercent  # V docs/throw-mod-design.md (class name is ours); patched by pullback-throw
 8015A6D8 00000004 ThrowProjectileLobTool_Setup  # V disassembly: an empty function (blr); the only extra call ToolData::CreateTool makes for "ThrowProjectileLobTool"; name is ours
@@ -280,7 +280,7 @@
 801199BC 0000004C HashPropertyListener::HashPropertyListener  # I vt constructor (stores the vtable; called on new)
 8011B254 0000005C PropSpawnerGroupListener::PropSpawnerGroupListener  # I vt constructor (stores the vtable; called on new)
 8011D6A8 0000005C RuleDataTimerCountDown::RuleDataTimerCountDown  # I vt constructor (stores the vtable; called on new)
-8011E160 00000058 RuleDataCompareCount::RuleDataCompareCount  # I vt constructor (stores the vtable; called on new); built for the TargetScore and TargetToolUsedCount rules (factory 0x801BCCB8, docs/level-format.md)
+8011E160 00000058 RuleDataCompareCount::RuleDataCompareCount  # I vt constructor (stores the vtable; called on new); built for the TargetScore and TargetToolUsedCount rules (factory 0x801BCCB8 news 0x60 bytes and calls it; registered at 0x801BB4C4 / 0x801BB4D4)
 801201AC 00000068 RuleDataGoalVolume::RuleDataGoalVolume  # I vt constructor (stores the vtable; called on new)
 80121B40 0000003C RulePhaseRound::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
 80121BD4 0000003C RuleLevelRound::CreateRule::CreateRule  # I vt constructor (stores the vtable; called on new)
@@ -324,7 +324,7 @@
 80149E98 0000005C Ragdoll::Ragdoll  # I vt constructor (stores the vtable; called on new)
 801544A4 0000003C ConstraintCollisionListener::ConstraintCollisionListener  # I vt constructor (stores the vtable; called on new)
 8015DE30 000000A4 GoalHeightModel::GoalHeightModel  # I vt constructor (stores the vtable; called on new)
-8015EC48 00000108 Block::Block  # V docs/blocks.md: calls 0x800BAD18, stores vtable 0x80584FF8, type 2 at +8
+8015EC48 00000108 Block::Block  # V docs/blocks.md: calls 0x800BAD18, stores vtable 0x80584FF8; writes type 2 at +8 (0x8015ED30; docs/level-format.md type bits)
 801695A4 0000003C ObjectAllEnts::ObjectAllEnts  # I vt constructor (stores the vtable; called on new)
 801697A4 000000D4 Spawner::Spawner  # I vt constructor (stores the vtable; called on new)
 8016A2C4 00000064 SpawnerActorEntData::SpawnerActorEntData  # I vt constructor (stores the vtable; called on new)

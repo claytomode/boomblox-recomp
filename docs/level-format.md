@@ -457,7 +457,7 @@ does, the answer is 3 (no medal).
 | Value | Read from | Meaning [I] | Used with (data) |
 |---|---|---|---|
 | 0 | referee +0x40 | time (left) | `compare_type` 4, timed styles |
-| 1 | per player (0x800EE108), summed in co-op | throws used | `compare_type` 2, topple styles |
+| 1 | per player (0x800EE108), summed in co-op | throws used [V in the game, section 8] | `compare_type` 2, topple styles |
 | 2 or other | per player (0x800EE644), summed in co-op | score | `compare_type` 4, points styles |
 | 3 | referee +0x48, the round counter | rounds [V for the counter] | not used |
 | 4 | 0x800EFFA8, given the filter (it builds a `TargetEntCount` rule from it) | count of matching entities | `compare_type` 4 in 219 of 220; all 220 set `type`/`subtype` |
@@ -523,11 +523,15 @@ decide winning and losing [I].
 
 So a new level would need a header entry and a stack entry, not only a `.lvl` file.
 
-## 8. Writing a level (untested)
+## 8. Writing a level (tested in the game)
 
-This is a minimal level put together from the verified pieces above. **This example has
-never been loaded**, though edited levels do load ([levels.md](levels.md), "Playing a
-changed level"). It aims for: two block kinds on the grid, one phase, a win when the goal block
+This is a minimal level put together from the verified pieces above. It has been played
+in the game, in place of Bomb Push 2 ([levels.md](levels.md), "Playing a changed level"),
+with `lab/name` copied from that level (`"$TYPE_LAB_GENERIC_NIGHT"`). What happened [V]:
+- It loaded with 3 `MobileBlock`s and 1 `GoalBlock`, as `lvl.py blocks` predicts, and the
+  goal sat on the slabs without ending the level.
+- Three throws that missed ended it with "NICE TRY!" (the failure).
+- One throw that knocked the goal off ended it with the medal screen: "1 Throw", "GOLD!". It aims for: two block kinds on the grid, one phase, a win when the goal block
 falls low enough, and a loss when the throws run out.
 
 ```
@@ -619,33 +623,36 @@ Why each part is there:
 - The layout gives three layers of `Plain`. On each layer the two `aaa` rows join
   along z into one block 3 × 1 × 2 (lowercase letters join along x and z, never across
   layers), so three blocks with one goal cube on top [V, by the layout rules]. The goal's
-  centre starts at about y = 3.5, above `target_height = 2.0`; a goal that starts at or
-  below the target would probably win at once. In shipped levels with `HeightBelow`, the
+  centre starts at about y = 3.5, above `target_height = 2.0` [I for the units]; a goal
+  that starts at or below the target would probably win at once. The level did not end
+  at load [V]. In shipped levels with `HeightBelow`, the
   goals start above the target [V, data].
 - The rules sit directly under `level` (the flat form, as in 212 shipped levels). That
   form is read whatever the `game_level` variant index is; with a `game_level` wrapper, a
   wrong index would load no rules at all [V].
-- `HeightBelow` with type 2 and subtype mask 0x4 watches goal blocks [I] and fires
-  success (0x2) [I] when one is at or below `target_height` [I: the rule writes 2 (≤)
+- `HeightBelow` with type 2 and subtype mask 0x4 watches goal blocks and fires success
+  (0x2) when one falls [V in the game] at or below `target_height` [I: the rule writes 2 (≤)
   into its filter's `compare_type` slot]. Shipped values of `target_height` run from 2.0
   to 8.5; its units and reference point are unknown. The
   shipped levels use the same shape: every `HeightBelow` has result 2 and almost all have
   subtype 4.
-- `TargetToolUsedCount` with `compare_type = 5` fires when the throws used equal 3 [V
-  for the comparison, I for "throws"], with result 0x4, a failure, as in 80 of the 205
+- `TargetToolUsedCount` with `compare_type = 5` fires when the throws used equal 3, with
+  result 0x4, a failure [V in the game], as in 80 of the 205
   shipped ones. 8 use 0x4|0x8 (a tentative failure that a success can overrule); whether
   a tentative failure ever ends the level is unknown. The constructor does not set
   `compare_type`, so always set it.
-- One `AwardMedal`: gold for one throw (`medal_metric` 1, ≤ 1) [I].
+- One `AwardMedal`: gold for one throw (`medal_metric` 1 = throws, ≤ 1) [V in the game:
+  the medal screen showed "1 Throw" and gold].
 
 What is missing or doubtful:
 - Shipped topple levels also carry `level_setup_rule` (`MultiplayerSetup`), the two
-  default `impact_rule`s and a `ScoreHeightBelow` rule. They may be needed for normal
-  behaviour.
+  default `impact_rule`s and a `ScoreHeightBelow` rule. Single-player win, loss and medal
+  work without them [V]; multiplayer and scoring were not tried.
 - `tool_depend = 2` and `delay_result` appear on all 80 shipped `HeightBelow` rules, and
   we do not know what `tool_depend` does; leaving it out may change when the rule is
   checked.
-- The `$` strings are localisation keys. A new one will show as raw text or not at all.
+- The `$` strings are localisation keys. A new one will show as raw text or not at all
+  (the menus were not checked).
 - The level must also be listed in `all_level.header` and in a `.stack` to be reachable
   from the menus (section 7), and the archive must be rebuilt.
 

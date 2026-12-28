@@ -6,17 +6,18 @@
     rpk.py replace FILE.rpk OUT.rpk NAME NEWFILE [NAME NEWFILE ...]
                                         (OUT.rpk must be under build/)
 
-replace swaps the bytes of each asset whose name ends with NAME for NEWFILE
-(zlib-compressed first when the asset name has .compressed.), lays the DATA
-chunk out again (assets and the stream's end 16-byte aligned, original
-order), fixes the ASET offsets and sizes and the chunk sizes, and
-RefPack-compresses the result with the original's header flags.
+replace swaps the bytes of the one asset whose name ends with NAME for NEWFILE
+(zlib-compressed first when the asset name has .compressed.), keeps every
+other asset where it was, moved only by multiples of 0x20 so alignments and
+the original padding survive, fixes the ASET offsets and sizes and the chunk
+sizes, and RefPack-compresses the result with the original's header flags.
 
-The output is exactly the original's size. Every shipped stream keeps the
-writer within a few bytes of its unread input if the file sits at the end of
-the output buffer (in_place_margin), which suggests the game decompresses in
-place; a stream that compressed better would then overwrite input it has not
-read yet. That is inferred, not tested on its own. So the stream is
+The output is exactly the original's size. If the file sat exactly at the end
+of the output buffer, every shipped stream's writer would run 2 to 26 bytes
+past its unread input (in_place_margin is -2 to -26; it can never be above 0,
+since the end code makes it 0). So if the game decompresses in place, it
+leaves some slack, and the shipped streams sit close to that limit; a stream
+that compressed better would use more of it. That is inferred, not tested. So the stream is
 lengthened to the original's size by splitting literal runs at its start, and
 its margin is checked against the original's. A result larger than the original is
 refused: it would need a new size in the disc's file table (sys/fst.bin) and
@@ -75,11 +76,17 @@ def refpack(src):
     return bytes(dst)
 
 
-def _codes(src):
-    """Yield (start, end, unpacked bytes after the code) for each RefPack code."""
+def header_len(src):
+    """Length of a RefPack header (flags, FB, sizes) and the unpacked size."""
     flags = src[0]
     n = 4 if flags & 0x84 else 3
-    p = 2 + (n if flags & 0x01 and not flags & 0x04 else 0) + n
+    p = 2 + (n if flags & 0x01 and not flags & 0x04 else 0)
+    return p + n, int.from_bytes(src[p:p + n], "big")
+
+
+def _codes(src):
+    """Yield (start, end, unpacked bytes after the code) for each RefPack code."""
+    p, _ = header_len(src)
     w = 0
     while p < len(src):
         b0, q = src[p], p
@@ -103,10 +110,11 @@ def _codes(src):
 def in_place_margin(src, file_size=None):
     """Smallest (unpacked size - file size) + read - written over the stream.
 
-    The game decompresses an archive in place: the file sits at the end of
-    the output buffer and the output grows towards it, so the writer must not
-    pass unread input. The shipped archives stay within a few bytes of 0."""
-    size = int.from_bytes(src[2:6], "big")
+    With the file at the very end of an output buffer of the unpacked size,
+    this is how far ahead of the writer the unread input stays; negative
+    means the writer would pass it. It is never above 0 (the end code makes
+    it 0). The shipped archives give -2 to -26."""
+    _, size = header_len(src)
     c = len(src) if file_size is None else file_size
     return min(size - c + end - w for _, end, w in _codes(src))
 
@@ -117,8 +125,9 @@ def fit_in_place(packed, size):
     need = size - len(packed)
     if need < 0:
         raise ValueError("stream is longer than the target")
-    out = bytearray(packed[:6])
-    last = 6
+    h, _ = header_len(packed)
+    out = bytearray(packed[:h])
+    last = h
     for q, end, _ in _codes(packed):
         b0 = packed[q]
         out += packed[last:q]
@@ -138,7 +147,7 @@ def fit_in_place(packed, size):
 
 
 # The game's decoder (0x802F4D54) stages output in a 16 KiB buffer, and no
-# shipped stream refers back further than that, so neither does this encoder.
+# shipped stream refers back 0x4000 bytes or more, so neither does this encoder.
 # A stream with longer back-references hangs the game.
 WINDOW = 0x4000
 CHAIN = 256   # match candidates tried per position
@@ -173,7 +182,7 @@ def refpack_compress(data, flags=0x15):
             limit = min(1028, n - i)
             for j in reversed(chain[-CHAIN:]):
                 off = i - j
-                if off > WINDOW:
+                if off >= WINDOW:
                     break
                 if data[j + best_len] != data[i + best_len] if best_len < limit else True:
                     continue
@@ -240,33 +249,51 @@ def rebuild(buf, replacements):
         p += sz
     if data_chunk is None or data_chunk + be32(buf, data_chunk + 4) != end:
         raise ValueError("expected one DATA chunk at the end of the stream")
-    first = min(be32(buf, a + 0x18) for a in asets)
-    head = bytes(buf[:first])                       # everything before the asset data
+    # Keep the original layout: each asset stays where it was, plus the total
+    # change in size of the assets before it, rounded to a multiple of 0x20.
+    # Shifting by multiples of 0x20 keeps every asset's alignment (textures
+    # and models sit on 32-byte boundaries) and the original end padding.
     order = sorted(asets, key=lambda a: be32(buf, a + 0x18))
-    body = bytearray()
+    names = [bytes(buf[be32(buf, a + 0x20):buf.index(0, be32(buf, a + 0x20))]).decode("latin-1")
+             for a in order]
+    for key in replacements:
+        hits = [n for n in names if n.endswith(key)]
+        if len(hits) > 1:
+            raise ValueError(f"{key} matches {len(hits)} assets ({', '.join(hits[:3])}); "
+                             "give more of the name")
+    first = be32(buf, order[0] + 0x18)
+    out = bytearray(buf[:first])
     done = set()
-    for a in order:
+    shift = 0
+    for k, a in enumerate(order):
         off, sz, nm_off = be32(buf, a + 0x18), be32(buf, a + 0x1C), be32(buf, a + 0x20)
+        nxt = be32(buf, order[k + 1] + 0x18) if k + 1 < len(order) else end
         name = bytes(buf[nm_off:buf.index(0, nm_off)]).decode("latin-1")
-        data = bytes(buf[off:off + sz])
+        data, pad = bytes(buf[off:off + sz]), bytes(buf[off + sz:nxt])
         for key, new in replacements.items():
             if name.endswith(key):
                 data = zlib.compress(new, 9) if ".compressed." in name.lower() else new
                 done.add(key)
-        while (first + len(body)) % 0x10:
-            body.append(0)
-        struct.pack_into(">II", buf, a + 0x18, first + len(body), len(data))
-        body += data
+        new_off = off + shift
+        if len(out) != new_off:
+            raise AssertionError("layout out of step")
+        struct.pack_into(">II", out, a + 0x18, new_off, len(data))
+        out += data
+        if len(data) == sz:
+            out += pad                              # untouched: copy the original gap
+        else:
+            room = nxt - off                         # original space for this asset
+            grow = len(data) - room
+            step = -((-grow) // 0x20) * 0x20 if grow > 0 else -((-grow) // 0x20 * 0x20)
+            shift += step
+            out += bytes(nxt + shift - len(out))
     missing = set(replacements) - done
     if missing:
         raise ValueError(f"no asset ends with {sorted(missing)}")
-    while (first + len(body)) % 0x10:               # the stream ends 16-byte aligned too
-        body.append(0)
-    head = bytearray(buf[:first])                   # with the updated ASET entries
-    total = first + len(body)
-    struct.pack_into(">I", head, 4, total)                          # STRM size
-    struct.pack_into(">I", head, data_chunk + 4, total - data_chunk)  # DATA size
-    return bytes(head + body)
+    total = end + shift
+    struct.pack_into(">I", out, 4, total)                           # STRM size
+    struct.pack_into(">I", out, data_chunk + 4, total - data_chunk)  # DATA size
+    return bytes(out)
 
 
 def be32(b, o):

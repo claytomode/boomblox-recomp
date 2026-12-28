@@ -264,9 +264,11 @@ GAME_DIR=$PWD/build/mygame tools/run.sh
 ```
 
 What it took, all found by testing:
-- **The game probably decompresses an archive in place** [I]. If the file sits at the end
-  of the output buffer, every shipped `.rpk` keeps the writer within 2 to 26 bytes of the
-  unread input (`rpk.in_place_margin`), which looks deliberate. `replace` therefore makes
+- **The game may decompress an archive in place** [I]. If the file sat exactly at the end
+  of an output buffer of the unpacked size, every shipped `.rpk`'s writer would run 2 to
+  26 bytes past its unread input (`rpk.in_place_margin` gives -2 to -26; it is never
+  above 0). So either the buffer has some slack and the shipped streams sit close to it,
+  or the data is not decoded in place. `replace` therefore makes
   the stream exactly the original's size and keeps its margin no worse than the
   original's. Fixing the margin alone did not stop the hang described next, so whether
   it matters is untested. A larger result is refused; it would need a new size in
@@ -276,15 +278,23 @@ What it took, all found by testing:
   content encoded within 16 KiB loads; the decoder stages output in a 0x4000-byte
   buffer]. The decoder is a streaming state machine that accepts
   `10FB`, `11FB`, `15FB` and `16FB` headers.
-- **The stream ends 16-byte aligned**, padding included in the `STRM` and `DATA` sizes.
-  A rebuild that changes nothing now unpacks byte for byte the same as the original.
-- **The runtime does not follow symlinks** in the disc folder (a linked folder gave "The
-  disc could not be read"), so use a real copy.
+- **The layout is kept.** Every asset stays at its original offset, moved only by
+  multiples of 0x20 after a changed asset, so alignments (textures and models sit on
+  32-byte boundaries) and the original end padding survive. A rebuild that changes
+  nothing unpacks byte for byte the same as the original, checked for `Levels.rpk` and
+  `Shell.rpk`. Only `Levels.rpk` has been loaded in the game.
+- **A name must match one asset.** `replace` refuses a name that is the end of more than
+  one asset name (`confirmation.compressed.screen` also ends `rulesconfirmation...`).
+- **Symlinked sub-folders are not read.** A disc folder whose `files/`, `sys/` and other
+  entries were symlinks gave "The disc could not be read" [V]. The runtime builds the
+  file table with a recursive directory scan that does not follow directory links
+  (`File::ScanDirectoryTree` in the vendored Dolphin code) [I]. The top folder itself
+  may be a link. Use a real copy.
 - **A save state holds the archive already unpacked**, so a test must cold boot. The
   test checkpoints are save states; use a fresh checkpoint folder.
 
-The harness route is the one tested; `GAME_DIR` in `run.sh` passes the same folder to
-the same runner but has not been run yet.
+Both routes start the same `moderngekko-run --game <folder>`. The harness route was
+played through; `GAME_DIR` with `run.sh` was checked to boot on the copied folder.
 
 Tested on Bomb Push 2 with its upper layers replaced by a pyramid of `Points 10` blocks
 and a bomb. `lvl.py blocks` predicted 69 `MobileBlock` and 6 `Block`, and the running
