@@ -52,7 +52,7 @@
 
 /* Blocks (docs/blocks.md). */
 #define BB_FN_BLOCK_CREATE          0x8015EA70u /* sym: PQRS::Block::CreateBlock [V] r3 = subtype (BB_BLOCK_SUBTYPE_*) -> new block */
-#define BB_FN_BLOCK_SPAWN           0x8015EB78u /* sym: Block::Spawn [V] r3 = level BlockData; creates, inits and adds a block */
+#define BB_FN_BLOCK_SPAWN           0x8015EB78u /* sym: Block::Spawn [V] r3 = reference (pointer to a pointer) to a BlockData; creates, inits and adds a block */
 #define BB_FN_ARCHETYPE_LOAD        0x801040BCu /* sym: PQRS::BlockArchetype::Load [V] */
 
 /* Memory and game loop. */

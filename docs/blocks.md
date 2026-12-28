@@ -21,7 +21,7 @@ is also in the SDK header [`mods/sdk/boomblox.h`](../mods/sdk/boomblox.h).
    reads the pointer) and:
    - calls `PQRS::Block::CreateBlock(record->subtype)`, the subtype copied from the
      archetype;
-   - initialises the block through vtable slot +0xB0, passing a key built from the record;
+   - initialises the block through vtable slot +0xB0, passing a copy of the reference;
    - adds the block to the world (0x800E81C4 then 0x800BB2F4) unless the record's flags
      are exactly `immobile` (0x8);
    - if its third argument is set, writes three constants to the block at +0x88, +0x8C
@@ -91,7 +91,9 @@ block keys among them.
 
 Other block keys exist next to these; where they are stored is not mapped yet:
 `lifetime`, `gravity_assist`, `type`, `create_effect_hash`, `impact_first_effect_hash`,
-`impact_rest_effect_hash`, `lock_subtype`, `health`, `position` and `orientation`.
+`impact_rest_effect_hash`, `lock_subtype` and `health`. `position`, `orientation` and
+`size` are read by the `ent` loader (0x80104554) into the placed `BlockData` at +0x40,
++0x50 and +0x60, not into the archetype ([level-format.md](level-format.md)).
 
 ### Flags [V]
 

@@ -15,6 +15,9 @@ build/venv/bin/python tools/re/lvl.py schema $(find build/levels/raw -name '*.lv
 build/venv/bin/python tools/re/lvl.py blocks build/levels/raw/.../SomeLevel.compressed.lvl
 ```
 
+For what each part of a level file does in the game (rules, phases, medals, `ent`, the
+other sections) and an example level, see the guide [level-format.md](level-format.md).
+
 `rpk.py` follows the container described in [fonts.md](fonts.md). `lvl.py` parses the
 text format and repeats the game's layout pass.
 
@@ -89,14 +92,23 @@ Create mode saves probably use the binary form (step 6) [I].
 
 Two functions read the top level of a `.lvl` the same way:
 - `LevelData::LoadFileInto` (0x80113084) loads the first `level` into a `LevelData` the
-  caller supplies. It is reached from 0x80112DF8, which opens the data itself (inflate,
-  the `HD` check, a `BinaryReader` or `TextReader`) and also returns a byte checksum of
-  it (0x80112FB8). It is also reached from 0x80112D7C. Shipped levels probably come this
-  way [I].
-- `LevelData::LoadFile` (0x80112AC8) allocates its own `LevelData` (0x170 bytes). Its only
-  caller is `LevelBuffer::LoadLevel`, the binary path.
+  caller supplies. It has two routes in:
+  - 0x80112D7C, called only from 0x800D2C2C. It opens the data through an IO resource
+    object (vtable 0x80583AB0, whose load slot 0x801101FC inflates and does the `HD`
+    check). Shipped levels probably come this way [I].
+  - 0x80112DF8, called only from 0x801D0EFC. It opens the data itself (inflate, `HD`
+    check, reader) and returns a byte checksum (0x80112FB8), which its caller compares.
+    0x801D0EFC allocates `PQRS::Game::Data::LevelAssetHandler::LevelHeader` and
+    `...::LevelData` objects, and the code around it formats `%016llu` names and
+    mentions WiiConnect24 messages, so this is probably the path for levels received over
+    WiiConnect24 or kept in NAND [I].
+- `LevelData::LoadFile` (0x80112AC8) builds one `LevelData` (0x170 bytes) per `level`
+  group and appends each to a list at file+0x20. Its only caller is
+  `LevelBuffer::LoadLevel`, the binary path.
 
-Each new file gets a fresh file object (0x801129F8), so archetypes are per file. Both
+Each new file gets a fresh file object (0x801129F8): +0 is a `LevelHeader` (0xD4 bytes,
+constructor 0x80114C84), +4 the archetype map and +0x20 a list. So archetypes are per
+file. Both
 readers do the same thing with the groups:
 
 - **Each `def` group** becomes a `BlockArchetype` (0x3C bytes) read by
@@ -137,9 +149,13 @@ reads them, probably the menus through `all_level.header` [I].
 - After the loop, 0x801128AC picks one `game_level` group and runs 0x80111C4C on each of
   its children.
 - `game_level` can repeat: 63 levels have two and 5 have three. The variant comes from the
-  word at +0xD0 of the reader's file object (0x801129F0 returns it), counted from 0. An
-  index past the last `game_level` loads no rules. What sets the index, perhaps the number
-  of players or the mode, is not known.
+  last word (+0xD0) of the file's `LevelHeader` (0x801129F0 returns it), counted from 0.
+  With no Nth `game_level`, the code falls back to a `level` group nested inside `level`.
+  No shipped level has one, so in practice no rules load.
+- What sets the index is not traced. The data suggests the menus choose it: each
+  `game_level` has its own `desc` with a unique `name`, and `.stack` files list levels by
+  that name. Stacks name the second variant of 16 levels and the third of 4 [I]
+  ([level-format.md](level-format.md)).
 
 The archetype `name` values suggest what the subtypes from [blocks.md](blocks.md) are
 [I]. These are frequent names for each subtype across all levels. 429 `def`s (263 of them
@@ -183,7 +199,7 @@ Reading a layer:
   extent. CR is ignored.
 - Any other character is stored in the cell, but only letters can make blocks: only a
   letter can have a legend entry or take `default`. Some levels draw with digits or
-  `+ * / -`, which produce nothing.
+  symbols (`+ * / - @`), which produce nothing.
 - The grid is a fixed 101 × 31 × 201 bytes (columns 0-100, layers 0-30, rows 0-200;
   0x80113DC0). Reads and writes outside it go to one scratch byte, which keeps the last
   value written, so a run could leak past the edge, or never end if that byte matches the
@@ -241,9 +257,10 @@ Across the 377 levels with a layout, the pass makes 28,738 blocks.
 ## Not done yet
 
 - **Where each file is opened.** The name-based loader (0x800388C0) has no direct callers;
-  it is called through a pointer. The two `.lvl` readers are reached from 0x800D2C2C
-  (through 0x80112D7C), 0x801D0EFC (through 0x80112DF8) and `LevelBuffer::LoadLevel`.
-  Which files take which path is not checked.
+  it is called through a pointer. The `.lvl` readers are reached from 0x800D2C2C
+  (probably the shipped levels), 0x801D0EFC (probably WiiConnect24 or NAND levels) and
+  `LevelBuffer::LoadLevel` (binary). Which code calls 0x800D2C2C (from 0x800D2B70 and
+  0x800D2D84) for which level is not traced.
 - **The fields of each section handler** beyond the key names, and the `LevelData` layout.
 - **The binary (`HD`) form**, probably needed for Create mode saves (step 6).
 - **Loading a changed level in the game.** That needs an `.rpk` writer, or a mod that
