@@ -12,7 +12,7 @@ build/fonts/dump orig/extracted/files/sku_us build/fonts
 ```
 
 It writes atlases, icons and test renders to `build/fonts/`. That output comes
-from game data, so it stays under `build/` and must never be committed.
+from the game's font assets, so it stays under `build/` and must never be committed.
 
 [V] means checked against the files, the DOL or a screenshot. [I] means inferred.
 

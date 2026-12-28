@@ -116,8 +116,9 @@ need it.
   `read_memory` / `write_memory`) and the pytest suite in `tools/test/` (checkpoints, save
   states, input, screenshots). When a struct field is named, change it in a running game and
   watch the effect.
-- **No game data in the repo:** no extracted files, no disassembly dumps of large ranges, no
-  generated C. Addresses, names, layouts and hand-written C only.
+- **No game assets in the repo:** no textures, models, audio, movies or fonts, and no copies
+  of the disc's files (disc images, `main.dol`, `.rpk` archives); users supply their own
+  disc. Code is fine: disassembly, generated C, and excerpts of the game's data files.
 - Addresses are for RBKE69 revision 0.
 
 ## Tools at hand

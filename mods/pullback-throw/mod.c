@@ -29,17 +29,12 @@
 #include "boomblox.h"
 #include "cursor.h"
 #include "meter.h"
+#include "pull.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-/* Speed is flat below 20% (the game's min_percent_light), so the pull maps
- * onto 20%..100%. Never go below the game's min_strength_percent_to_fire
- * (6%), so a plain click still throws. */
-#define PCT_MIN 0.2
-#define PCT_MAX 1.0
 
 static double g_full_pull = 250.0;
 static double g_fixed_pct = -1.0;
@@ -80,36 +75,17 @@ static void track_pull(void)
     if (g_fixed_pct >= 0.0 || !g_have_cursor)
         return; /* test mode never touches the real cursor */
     cursor_point p = cursor();
-    double dy = p.y - g_anchor.y;
-    /* Positions can be fractional while warps land on whole points; count
-     * only whole-point moves so rounding cannot drain the pull. Smaller
-     * moves stay pending (the cursor is left where it is) until they add
-     * up. */
-    if (fabs(dy) < 1.0 && fabs(p.x - g_anchor.x) < 1.0)
+    /* Whole-point moves only; see pull_step in pull.h. */
+    if (!pull_step(&g_pull, p.x - g_anchor.x, p.y - g_anchor.y, g_full_pull))
         return;
-    g_pull += dy;
-    if (g_pull < 0.0)
-        g_pull = 0.0;
-    if (g_pull > g_full_pull)
-        g_pull = g_full_pull;
     if (p.x != g_anchor.x || p.y != g_anchor.y)
         cursor_warp(g_anchor);
 }
 
-static double pull_to_pct(double pull_points)
+static double current_pct(double pull_points)
 {
-    if (g_fixed_pct >= 0.0) {
-        if (g_ramp_frames <= 0 || g_held_frames >= g_ramp_frames)
-            return g_fixed_pct;
-        double t = (double)g_held_frames / (double)g_ramp_frames;
-        return PCT_MIN + (g_fixed_pct - PCT_MIN) * t;
-    }
-    double u = pull_points / g_full_pull;
-    if (u < 0.0)
-        u = 0.0;
-    if (u > 1.0)
-        u = 1.0;
-    return PCT_MIN + (PCT_MAX - PCT_MIN) * u;
+    return pull_to_pct(pull_points, g_full_pull, g_fixed_pct, g_ramp_frames,
+                       g_held_frames);
 }
 
 /* --- observe-only hooks ------------------------------------------------- */
@@ -135,7 +111,7 @@ static void on_press(CPUState* state)
     }
     g_pull = 0.0;
     g_held_frames = 0;
-    g_pct = pull_to_pct(0.0);
+    g_pct = current_pct(0.0);
     /* The meter appears on the first held frame (on_held), not here: the
      * game also runs this on presses that are not throws, such as
      * detonating a bomb in flight. */
@@ -159,7 +135,7 @@ static void on_held(CPUState* state)
     }
     g_held_frames++;
     track_pull();
-    g_pct = pull_to_pct(g_pull);
+    g_pct = current_pct(g_pull);
     meter_charge(g_pct);
 }
 
@@ -177,7 +153,7 @@ static void on_release(CPUState* state)
     }
     if (g_active) {
         track_pull();
-        g_pct = pull_to_pct(g_pull);
+        g_pct = current_pct(g_pull);
         g_latched = 1;
         g_served = 0;
     }

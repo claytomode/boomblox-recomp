@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""List or extract the assets of a Boom Blox .rpk archive (docs/fonts.md, docs/levels.md).
+r"""List or extract the assets of a Boom Blox .rpk archive (docs/fonts.md, docs/levels.md).
 
     rpk.py list FILE.rpk
-    rpk.py extract FILE.rpk OUTDIR      (OUTDIR must be in the repo's build/: game data)
+    rpk.py extract FILE.rpk OUTDIR      (OUTDIR must be in the repo's build/)
     rpk.py replace FILE.rpk OUT.rpk NAME NEWFILE [NAME NEWFILE ...]
                                         (OUT.rpk must be in the repo's build/)
 
@@ -20,7 +20,8 @@ since the end code makes it 0). So if the game decompresses in place, it
 leaves some slack, and the shipped streams sit close to that limit; a stream
 that compressed better would use more of it. That is inferred, not tested.
 So the stream is lengthened to the original's size by splitting literal runs
-at its start, and its margin is checked against the original's. A result
+(storing the start of the data uncompressed first if there are too few), and
+its margin is checked against the original's. A result
 larger than the original is refused: it would need a new size in the disc's
 file table (sys/fst.bin) and a check that the game's buffer still fits.
 
@@ -122,28 +123,42 @@ def in_place_margin(src, file_size=None):
 
 def fit_in_place(packed, size):
     """Lengthen a RefPack stream to exactly `size` bytes by splitting literal
-    runs at its start (each split adds one byte and moves later input earlier)."""
+    runs (each split adds one byte). First each run of 8+ literals, earliest
+    first, gives up its first 4 as a run of their own; if that is not enough,
+    runs are then cut into more runs of 4, again earliest first."""
     need = size - len(packed)
     if need < 0:
         raise ValueError("stream is longer than the target")
+    runs = [(q, ((packed[q] & 0x1F) + 1) * 4) for q, _e, _w in _codes(packed)
+            if 0xE1 <= packed[q] < 0xFC]
+    splits = {}
+    for q, _run in runs:                             # one split per run
+        if need:
+            splits[q], need = 1, need - 1
+    for q, run in runs:                              # then as many as fit
+        more = min(need, run // 4 - 1 - splits.get(q, 0))
+        if more > 0:
+            splits[q] += more
+            need -= more
+    if need:
+        raise ValueError("not enough literal runs to lengthen the stream")
     h, _ = header_len(packed)
     out = bytearray(packed[:h])
     last = h
     for q, end, _ in _codes(packed):
-        b0 = packed[q]
         out += packed[last:q]
-        if need and 0xE1 <= b0 < 0xFC:              # a run of 8+ literals: 4, then the rest
-            out.append(0xE0)
-            out += packed[q + 1:q + 5]
-            out.append(b0 - 1)
-            out += packed[q + 5:end]
-            need -= 1
+        if q in splits:
+            run, p = ((packed[q] & 0x1F) + 1) * 4, q + 1
+            for _ in range(splits[q]):               # peel off runs of 4
+                out.append(0xE0)
+                out += packed[p:p + 4]
+                p, run = p + 4, run - 4
+            out.append(0xE0 | (run // 4 - 1))
+            out += packed[p:end]
         else:
             out += packed[q:end]
         last = end
     out += packed[last:]
-    if need:
-        raise ValueError("not enough literal runs to lengthen the stream")
     return bytes(out)
 
 
@@ -153,8 +168,11 @@ def fit_in_place(packed, size):
 WINDOW = 0x4000
 CHAIN = 256   # match candidates tried per position
 
-def refpack_compress(data, flags=0x15):
-    """RefPack encoder (hash chains, one-step lazy matching); the inverse of refpack()."""
+def refpack_compress(data, flags=0x15, literal_prefix=0):
+    """RefPack encoder (hash chains, one-step lazy matching); the inverse of refpack().
+
+    The first `literal_prefix` bytes are stored as literals (no matches start
+    there), which makes the stream longer: fit_to_size uses it for padding."""
     n = len(data)
     size_len = 4 if flags & 0x84 else 3
     if flags & 0x01 and not flags & 0x04:
@@ -198,7 +216,7 @@ def refpack_compress(data, flags=0x15):
 
     while i + 3 <= n:
         key = data[i:i + 3]
-        best_len, best_off = find(i)
+        best_len, best_off = find(i) if i >= literal_prefix else (0, 0)
         if best_len >= 3 and i + 4 <= n:
             # lazy matching: take a literal if the next position matches longer
             heads.setdefault(key, []).append(i)
@@ -230,6 +248,39 @@ def refpack_compress(data, flags=0x15):
     out.append(0xFC | (n - lit_start))
     out += data[lit_start:n]
     return bytes(out)
+
+
+def fit_to_size(data, flags, size):
+    """RefPack-compress data into a stream of exactly `size` bytes.
+
+    Literal runs are split to lengthen the stream (fit_in_place). If there are
+    too few, which happens when the data compresses much better than what it
+    replaces, the start of the data is stored uncompressed: a prefix length
+    whose stream still fits is found by bisection (stream length is not
+    strictly monotonic in it, so not always the longest), then split as before.
+    Raises ValueError if even the plain encoding is longer than `size`."""
+    packed = refpack_compress(data, flags)
+    if len(packed) > size:
+        raise ValueError(f"the result is {len(packed) - size} bytes larger than the original, "
+                         "and the disc's file table (sys/fst.bin) would need the new size")
+    try:
+        return fit_in_place(packed, size)
+    except ValueError:
+        pass
+    lo, hi = 0, len(data)              # a long prefix whose stream still fits
+    best = packed
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        trial = refpack_compress(data, flags, mid)
+        if len(trial) <= size:
+            lo, best = mid, trial
+        else:
+            hi = mid - 1
+    try:
+        return fit_in_place(best, size)
+    except ValueError:
+        raise ValueError(f"cannot pad the archive to its original size ({size} bytes): "
+                         "the new data compresses too well") from None
 
 
 def rebuild(buf, replacements):
@@ -357,7 +408,7 @@ def main():
         if not pairs or len(pairs) % 2:
             sys.exit(__doc__)
         if not under_build(out):
-            sys.exit(f"write to a file under {BUILD_DIR}: the archive is game data")
+            sys.exit(f"write to a file under {BUILD_DIR}: the archive holds game assets")
         try:
             raw = open(src, "rb").read()
         except OSError as e:
@@ -373,15 +424,9 @@ def main():
         except (ValueError, OSError) as e:
             sys.exit(str(e))
         try:
-            packed = refpack_compress(new, raw[0])
+            packed = fit_to_size(new, raw[0], len(raw))
         except ValueError as e:
             sys.exit(str(e))
-        if refpack(packed) != new:
-            sys.exit("internal error: RefPack round trip failed")
-        if len(packed) > len(raw):
-            sys.exit(f"the result is {len(packed) - len(raw)} bytes larger than the original, "
-                     "and the disc's file table (sys/fst.bin) would need the new size")
-        packed = fit_in_place(packed, len(raw))
         if refpack(packed) != new:
             sys.exit("internal error: lengthened stream does not unpack the same")
         margin, orig_margin = in_place_margin(packed), in_place_margin(raw)
@@ -403,7 +448,7 @@ def main():
         return
     out = sys.argv[3]
     if not under_build(out):
-        sys.exit(f"extract to a folder under {BUILD_DIR}: the assets are game data")
+        sys.exit(f"extract to a folder under {BUILD_DIR}: the archive holds game assets")
     for nm, h, t, off, sz in assets(buf):
         rel = nm.replace("\\", "/").lstrip("./")
         dest = os.path.join(out, rel)

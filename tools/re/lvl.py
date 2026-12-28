@@ -6,7 +6,7 @@
     lvl.py blocks FILE.lvl      archetypes and per-archetype block counts from the layout
 
 The files come out of Levels.rpk (tools/re/rpk.py extract ... build/levels/raw).
-They are game data: read them from build/, never commit them. See docs/levels.md.
+Read them from build/; see docs/levels.md.
 
 Format [V]: line based, CRLF. A first line starting with '#' is the source path.
 "name" alone opens a group, "end" closes it, "key = value" sets a field. A value
