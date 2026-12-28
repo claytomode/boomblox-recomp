@@ -3,18 +3,21 @@
 They compile against mods/sdk, mods/pullback-throw and ModernGekko's
 include/ folder (the moderngekko_include fixture in tests/conftest.py)."""
 import os
+import pathlib
 import shutil
 import subprocess
 
 import pytest
 
+from conftest import need
+
 CC = os.environ.get("CC") or shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
 WARN = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function"]
 
 
-@pytest.mark.skipif(not CC, reason="no C compiler")
 @pytest.mark.parametrize("name", ["test_pull", "test_sdk"])
 def test_c(root, tmp_path, moderngekko_include, name):
+    need(CC, "no C compiler")
     exe = tmp_path / name
     build = subprocess.run(
         [CC, *WARN, "-I", str(root / "tests/unit/c"), "-I", str(root / "mods/sdk"),
@@ -31,14 +34,14 @@ def mods(root):
     return sorted(p.parent.name for p in (root / "mods").glob("*/CMakeLists.txt"))
 
 
-@pytest.mark.skipif(not shutil.which("cmake"), reason="no cmake")
-@pytest.mark.parametrize("mod", mods(__import__("pathlib").Path(__file__).resolve().parents[2]))
+@pytest.mark.parametrize("mod", mods(pathlib.Path(__file__).resolve().parents[2]))
 def test_mod_builds(root, tmp_path, moderngekko_include, mod):
-    # Same configure as tools/build-mods.sh, warnings as errors.
+    # Same configure as tools/build-mods.sh, with -Wall -Wextra as errors.
+    need(shutil.which("cmake"), "no cmake")
     src = moderngekko_include.parent
     conf = subprocess.run(
         ["cmake", "-S", str(root / "mods" / mod), "-B", str(tmp_path), "-DCMAKE_BUILD_TYPE=Release",
-         f"-DMODERNGEKKO_SOURCE_DIR={src}", "-DCMAKE_C_FLAGS=-Werror"],
+         f"-DMODERNGEKKO_SOURCE_DIR={src}", "-DCMAKE_C_FLAGS=-Wall -Wextra -Werror"],
         capture_output=True, text=True)
     assert conf.returncode == 0, conf.stdout + conf.stderr
     build = subprocess.run(["cmake", "--build", str(tmp_path)], capture_output=True, text=True)

@@ -43,8 +43,11 @@ def test_repeated_names_are_constructors(root):
 
 
 def test_dol_symbols_reads_the_file(root):
-    pytest.importorskip("capstone")
-    import dol
+    from conftest import need
+    try:
+        import dol
+    except ImportError:
+        need(False, "capstone is not installed")
     s = dol.Symbols(str(root / "symbols/RBKE69.txt"))
     assert len(s.rows) == sum(1 for _ in symbol_lines(root))
     assert s.name(0x80583890) == "PQRS::ThrowProjectileTool::vtable"

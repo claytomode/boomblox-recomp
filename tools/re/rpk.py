@@ -255,8 +255,9 @@ def fit_to_size(data, flags, size):
 
     Literal runs are split to lengthen the stream (fit_in_place). If there are
     too few, which happens when the data compresses much better than what it
-    replaces, the start of the data is stored uncompressed: the longest such
-    prefix that still fits is found by bisection, then split as before.
+    replaces, the start of the data is stored uncompressed: a prefix length
+    whose stream still fits is found by bisection (stream length is not
+    strictly monotonic in it, so not always the longest), then split as before.
     Raises ValueError if even the plain encoding is longer than `size`."""
     packed = refpack_compress(data, flags)
     if len(packed) > size:

@@ -3,7 +3,12 @@ import struct
 
 import pytest
 
-pytest.importorskip("capstone")
+from conftest import need  # noqa: E402
+
+try:
+    import capstone  # noqa: F401
+except ImportError:
+    need(False, "capstone is not installed", module=True)
 import dol  # noqa: E402
 
 TEXT = 0x80004000          # text section 0
@@ -147,6 +152,14 @@ def test_xref_absolute_branch(tmp_path):
     # ba/bla: absolute targets reach only the low and high 32 MB.
     d = make_dol(tmp_path / "abs.dol", [(18 << 26) | 0x100 | 2 | 1, BLR])
     assert list(dol.xref(d, 0x100)) == [(TEXT, "bl")]
+
+
+def test_xref_li_after_lis_r0(tmp_path):
+    # addi rd, 0, simm is li (ra = 0 means the value 0, not r0), and so is a
+    # load with ra = 0: neither completes a lis r0.
+    h, l = hi_lo(TARGET)
+    d = make_dol(tmp_path / "li.dol", [lis(0, h), addi(3, 0, l), lwz(4, l, 0), BLR])
+    assert list(dol.xref(d, TARGET)) == []
 
 
 def test_xref_backward_branch(tmp_path):

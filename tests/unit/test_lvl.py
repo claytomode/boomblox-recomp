@@ -216,9 +216,20 @@ def test_every_layout_group_is_read():
     assert ext == (1, 0, 0)
 
 
-def test_documented_example_counts():
-    # A table of 3 slabs and a bomb on top, in the style of the guide's example.
+def test_a_square_layer_and_one_on_top():
     lay = layout("aaa\naaa\naaa", "...\n.b.\n...", legend={"a": "Normal", "b": "Bomb"})
     got, ext = lvl.layout_blocks(level([lay]))
     assert [(b[0], b[2]) for b in got] == [("Normal", (3, 1, 3)), ("Bomb", (1, 1, 1))]
     assert ext == (2, 1, 2)
+
+
+def test_the_guide_example(root):
+    # docs/level-format.md section 8 was played in the game: 3 MobileBlocks
+    # (the "Plain" slabs) and 1 GoalBlock. Read it from the guide so the two
+    # cannot drift apart.
+    doc = (root / "docs/level-format.md").read_text()
+    section = doc[doc.index("## 8. "):]
+    example = section.split("```")[1].lstrip("\n")
+    _src, lv = lvl.parse(example)
+    got, _ext = lvl.layout_blocks(lv)
+    assert sorted(b[0] for b in got) == ["Goal", "Plain", "Plain", "Plain"]

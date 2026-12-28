@@ -126,15 +126,17 @@ def test_refpack_round_trip(name):
 
 @pytest.mark.parametrize("name", list(samples()))
 def test_encoder_stays_inside_the_game_window(name):
+    # 0x4000 is the game decoder's window (docs/levels.md), written out here so
+    # that changing rpk.WINDOW cannot move the expectation with it.
     packed = rpk.refpack_compress(samples()[name])
-    assert max_backref(packed) < rpk.WINDOW
+    assert max_backref(packed) < 0x4000
 
 
 def test_far_repeat_is_not_referenced():
     # The repeat sits 20 KB back, past the 16 KiB window: it must come out as
     # literals, so the stream is at least as long as the noise it holds.
     data = samples()["far repeat"]
-    assert len(rpk.refpack_compress(data)) > len(data) - 10
+    assert len(rpk.refpack_compress(data)) > len(data)
 
 
 def test_compresses_repetitive_data():
@@ -197,17 +199,24 @@ def test_fit_in_place_lengthens_exactly(extra):
     assert rpk.in_place_margin(longer) <= 0
 
 
+def literal_runs(stream):
+    return [((stream[q] & 0x1F) + 1) * 4 for q, _e, _w in rpk._codes(stream) if 0xE0 <= stream[q] < 0xFC]
+
+
 def test_fit_in_place_splits_each_run_once_first():
-    # Two runs of 8 literals separated by a copy: needing 2 bytes splits each
-    # run once rather than the first run twice.
-    data = bytes(range(8)) + bytes(range(8)) + bytes(range(100, 108))
+    # Two runs of 16 literals separated by a copy. Each could give up three
+    # bytes, but needing 2 splits each run once (as the first version of
+    # fit_in_place did, so its output stays the same), not the first run twice.
+    data = bytes(range(16)) + bytes(range(16)) + bytes(range(100, 116))
     packed = rpk.refpack_compress(data)
-    runs = [packed[q] for q, _e, _w in rpk._codes(packed) if 0xE1 <= packed[q] < 0xFC]
-    assert len(runs) >= 2
+    assert literal_runs(packed) == [16, 16]
     longer = rpk.fit_in_place(packed, len(packed) + 2)
     assert rpk.refpack(longer) == data
-    sizes = [((longer[q] & 0x1F) + 1) * 4 for q, _e, _w in rpk._codes(longer) if 0xE0 <= longer[q] < 0xFC]
-    assert sizes.count(4) == 2 * 2
+    assert literal_runs(longer) == [4, 12, 4, 12]
+    # Needing more than one per run goes on, earliest first.
+    longest = rpk.fit_in_place(packed, len(packed) + 4)
+    assert rpk.refpack(longest) == data
+    assert literal_runs(longest) == [4, 4, 4, 4, 4, 12]
 
 
 def test_fit_in_place_refuses_a_shorter_target():
@@ -257,7 +266,6 @@ def test_literal_prefix_round_trip(prefix):
     data = samples()["mixed"]
     packed = rpk.refpack_compress(data, 0x15, prefix)
     assert rpk.refpack(packed) == data
-    assert len(packed) >= len(rpk.refpack_compress(data))
 
 
 def test_cli_replace_with_a_file_that_compresses_well(root, tmp_path, workdir, archive):
@@ -419,6 +427,23 @@ def test_cli_replace(root, tmp_path, workdir, archive):
     assert len(packed) == src.stat().st_size
     assert rpk.in_place_margin(packed) >= rpk.in_place_margin(src.read_bytes())
     assert contents(rpk.refpack(packed))["levels\\a.lvl"] == LEVEL_A[:-20]
+
+
+def test_cli_refuses_a_worse_margin(root, tmp_path, workdir):
+    # The original holds random data first and zeros last, so its stream ends
+    # in a few short codes and its margin is good. Swapping the two (zeros
+    # first, random last) packs to about the same size but leaves the random
+    # literals to the end, where the writer would overrun them: refused.
+    rng = random.Random(7)
+    noise = bytes(rng.randrange(256) for _ in range(3000))
+    zeros = b"\0" * 3000
+    src = tmp_path / "Levels.rpk"
+    src.write_bytes(rpk.refpack_compress(make_archive([("a.bin", noise), ("c.bin", zeros)])))
+    (tmp_path / "z").write_bytes(zeros)
+    (tmp_path / "n").write_bytes(noise)
+    r = run_cli(root, "replace", src, workdir / "out.rpk", "a.bin", tmp_path / "z", "c.bin", tmp_path / "n")
+    assert r.returncode != 0 and "in-place margin" in r.stderr, r.stderr
+    assert not (workdir / "out.rpk").exists()
 
 
 def test_cli_refuses_a_larger_result(root, tmp_path, workdir, archive):

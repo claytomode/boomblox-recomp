@@ -3,16 +3,21 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:          # pull requests from forks too: no secrets are used
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  # The ModernGekko commit the mods build against. tools/setup.sh gets it as the
-  # ModernGekko-Template submodule; keep the two in step.
+  # The ModernGekko commit the mods are checked against. tools/setup.sh clones the
+  # latest ModernGekko-Template and takes whatever ModernGekko commit it pins, so a
+  # local checkout can drift from this; update it when the template moves.
   MODERNGEKKO_REPO: https://github.com/ExpansionPak/ModernGekko.git
   MODERNGEKKO_COMMIT: edd460adad0e82b56909af1d793642c83b6d31c8
+  # A missing compiler, cmake, capstone or header fails the run instead of skipping.
+  BOOMBLOX_TESTS_REQUIRE_ALL: "1"
 
 jobs:
   unit:
@@ -22,9 +27,9 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -48,4 +53,4 @@ jobs:
           echo "MODERNGEKKO_INCLUDE=$dir/include" >> "$GITHUB_ENV"
 
       - name: Unit tests
-        run: python -m pytest tests -ra
+        run: python -m pytest tests

@@ -121,13 +121,13 @@ def xref(dol, target):
             if op == 15 and ra == 0:          # lis rd, imm
                 hi[rd] = (imm << 16) & 0xFFFFFFFF
                 continue
-            if op == 14 and ra in hi:         # addi rd, ra, simm
+            if op == 14 and ra and ra in hi:  # addi rd, ra, simm (ra = 0 is li, not r0)
                 if (hi[ra] + simm) & 0xFFFFFFFF == target:
                     yield a, "lis+addi"
-            elif op == 24 and rd in hi:       # ori ra, rs, uimm (source is rs, bits 21-25)
+            elif op == 24 and rd in hi:       # ori rA, rS, UIMM: the source rS is PPC bits 6-10
                 if (hi[rd] | imm) & 0xFFFFFFFF == target:
                     yield a, "lis+ori"
-            elif op in MEM_OPS and ra in hi:  # loads/stores
+            elif op in MEM_OPS and ra and ra in hi:  # loads/stores (ra = 0 means no base)
                 if (hi[ra] + simm) & 0xFFFFFFFF == target:
                     yield a, "lis+mem"
             if w == 0x4E800020:               # blr: forget register state
