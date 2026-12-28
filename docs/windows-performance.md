@@ -1,0 +1,113 @@
+# Windows performance: what we measured and what to try next
+
+The recompiled game code runs at about half speed on Windows. This explains why the Windows
+build runs the game on Dolphin's JIT instead (see "Windows: JIT mode" in the README), what we
+measured and tried, and what could make the recompiled code full speed on Windows.
+
+All numbers are from one machine: Ryzen 7 5800X3D (boosts to about 4.35 GHz under load),
+RTX 3070, 64 GB RAM, Windows 11, Vulkan. Most come from one save state, a gameplay spot the
+player found slow. "First 20 s" means the average of the window title's FPS over the first
+20 seconds after loading it.
+
+## Symptoms
+
+- Menus mostly ran at 60. In gameplay the game held 25 to 33 FPS, dropping to single
+  digits at scene changes.
+- The audio sounded doubled and garbled. That is Dolphin's audio when the emulated
+  console runs slower than real time, not a separate bug.
+
+## What it is not
+
+| Suspect | Finding |
+|---|---|
+| CPU clock, BIOS, power plan | Boosts to about 4.35 GHz while the game runs, on the Balanced plan |
+| Timer resolution | 1 ms |
+| Memory integrity (VBS) | Enabled in settings but not running |
+| GPU or graphics API | The video thread is nearly idle. Vulkan 29.8 FPS, Direct3D 11 27.7 FPS (first 20 s) |
+| Shader compilation | Would show as stutter that goes away on revisits. This is a steady half speed |
+| The throw mod | Without mods: 31.9 FPS vs 29.8 (about 7%) |
+
+During the slow part, one CPU thread (the one running the game code) is at 100%.
+Sampling its instruction pointer at that point:
+
+- about 69% in the recompiled module (`gRBKE69_recomp.dll`),
+- about 29% in the ModernGekko runtime: mod hook lookups (`ModManager::Dispatch` and
+  `HostCallContains`, about 9%), REL section bookkeeping (about 3%), and the dispatcher
+  (`StaticRecompCore::Run`, `ResolveNativeAddress`, `ChunkIndexOf`, about 6%),
+- within the module, about 13% in floating-point helpers (`ppc_psq_store_inline`,
+  `ppc_fsubs` and similar).
+
+No stack probes (`__chkstk`) and no large XMM register saves turned up in hot functions.
+
+## What we tried
+
+| Change | Result | Kept |
+|---|---|---|
+| Build the module with Clang (VS's clang-cl) instead of MSVC | Matches the other recomps' advice; the ModernGekko guide measured MSVC about 40% slower | yes |
+| `-O3 -march=x86-64-v3` (AVX2, BMI, MOVBE) | Part of the 23-29 to 30-39 FPS gain with idle skip | yes |
+| Idle skip: `StaticRecompIdlePC = 0x8036CB38` (the FIFO-wait busy loop in the function at `0x8036CA9C`) | Removed the largest hot spot; some scenes rose from about 28 to 40-58 FPS | local `Dolphin.ini` only, not needed in JIT mode |
+| Inline `dcbst`/`dcbf`/`dcbi` (`dolrecomp-inline-data-cache-ops.patch`) | Runtime round trips fell from millions to about 65,000; +5 to 9% | yes |
+| Rescan REL sections only after an icache invalidation | No measurable change | no |
+| Loop budget 4096, call depth 128 (as the SpongeBob and WMXIX ports use) | No change at first, slightly slower later | no |
+| Dolphin's Jit64 core | **59.9 FPS, locked**, but mods did not run | became JIT mode |
+| JIT mode: Jit64 with mod hooks compiled into its blocks (`moderngekko-jit-mode-with-mods.patch`) | **59.9 FPS locked** with fastmem; pull-back throws verified with simulated mouse input (press, release, strength and grade all logged) | yes, Windows default |
+
+Best result for the recompiled code: 30.5 FPS over the first 20 s and 38.7 over 40 s.
+
+On macOS the same code was measured at 1.6 to 2.7 times real time, but headless in boot and
+attract-mode scenes, not in this gameplay spot, so the two numbers are not a clean
+comparison. Apple's chips also run this kind of generated code unusually well. The gap may
+be part hardware and part a Windows-specific cost we have not found.
+
+## How JIT mode works
+
+`STATICRECOMP_JIT=1` (x86-64 only) makes `StaticRecompCore` hand all guest code to the Jit64
+core it already keeps as a fallback, with block linking and fastmem on. When Jit64 compiles
+an instruction at an address a mod patches or hooks, it emits a call into the runtime. The
+call copies guest state into the mod ABI's `CPUState`, runs `ModManager`, and copies the
+state back. If a patch replaced the function, the block exits to the new PC. If a hook
+queued a return hook, the return address's block is invalidated so that it is recompiled
+with the check. The SpongeBob and Rocket Power ports ship the JIT core by default too; as far
+as we found, theirs does not run mod hooks.
+
+## Avenues to look at next
+
+Roughly in order of expected value against effort.
+
+1. **Profile-guided optimization.** `moderngekko-port pgo-run` builds an instrumented
+   module; play from the save state, then rebuild with the profile. Other ports report +10
+   to 22%. VS's LLVM ships `llvm-profdata` and the profile runtime. Note that `port run`
+   activates its own non-PGO build, so run the PGO module with the runner's `--module`.
+2. **Dispatch chaining (Mario Party 7, commit 2300dfdb).** Instead of returning to the
+   runtime after every chunk, the module chains straight into the next verified chunk until
+   a cycle budget runs out. It reported dispatch overhead going from 48 to 4000 cycles per
+   dispatch. It only works with the runtime's cooperation: `cycle_budget` set before
+   each dispatch, zeroed in every hook (MMIO, SPR, icbi, CoreTiming, interrupts, host calls),
+   the chunk state array shared with the module, and stop PCs for idle skip. MP7's own
+   Dolphin-hosted path never sets the budget, so it is untested there. Our module also
+   refuses to chain when `host_call` is set, which mods require. Their code is in the
+   research notes below.
+3. **Cheaper mod dispatch.** About 9% goes to hash lookups for mod hooks on every dispatch.
+   A bitmap of hooked addresses, or pre-resolving hooks into the generated code at build
+   time, would remove most of it.
+4. **Build the runtime with Clang too.** ModernGekko itself is built with MSVC here, and on
+   macOS with Clang. It is 29% of the game thread.
+5. **`DOLRECOMP_UNSAFE_DIRECT_CALLS=1` and `DOLRECOMP_C_SPARSE_ENTRIES=1`.** DolRecomp
+   options; the first measured +10.6% elsewhere but skips self-modifying-code checks.
+6. **`GXRUNTIME_GAMECUBE_ONLY` / `GXRUNTIME_NO_MEM_WRITE_JOURNAL`** (MP7): drop the MEM2
+   check and the write journal from every memory access. Boom Blox is a Wii game and uses
+   MEM2, so only the journal half applies.
+7. **Find the Windows-specific cost, if there is one.** Profile the same save state on macOS
+   in gameplay (not headless) to see whether the gap is hardware or something specific to
+   Windows: calling convention costs in the generated C, the Windows x64 ABI's callee-saved
+   XMM registers, or Windows' handling of the module's large functions.
+
+## Research notes
+
+- The ModernGekko recomp guide's Windows numbers: Clang 46.8 FPS vs MSVC 27.8 on its test
+  game, with `-O3 -march=x86-64-v3` and PGO as its tuning steps.
+- Mario Party 7 recomp (Vyzroh/mp7-recomp): fast dispatch (2300dfdb), lazy timebase and
+  inline dispatch (88173a6d), inline cache ops (the same idea as our patch).
+- Medal of Honor: Frontline recomp: ModManager early-out when no mods are loaded (does not
+  apply; we load one), gather-pipe and external-write fast paths.
+- ModernGekko is archived; its authors moved their own project to a different runtime.

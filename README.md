@@ -77,7 +77,9 @@ runs all game code on Dolphin's JIT, and the mods' patches and hooks are compile
 JIT's code, so the throw controls work unchanged
 (`patches/moderngekko-jit-mode-with-mods.patch`). Other ModernGekko ports (SpongeBob, Rocket
 Power) also ship the JIT core by default. `STATICRECOMP_JIT=0` runs the recompiled module
-instead. Making the recompiled code full speed on Windows is open work.
+instead. Making the recompiled code full speed on Windows is open work: see
+[`docs/windows-performance.md`](docs/windows-performance.md) for what was measured and what to
+try next.
 
 ## Build from source
 
@@ -191,7 +193,8 @@ or `=400` (longer). Details in [`mods/pullback-throw/README.md`](mods/pullback-t
 - `runtime/user/`: runner configuration (controller bindings, settings)
 - `patches/`: fixes to the fetched toolchain, applied by `tools/setup.sh` / `tools/setup.ps1`
 - `docs/`: notes on [throwing](docs/throwing.md), the [throw mod design](docs/throw-mod-design.md),
-  [fonts](docs/fonts.md), [tool status](docs/tools-status.md) and [frame rate](docs/framerate.md)
+  [fonts](docs/fonts.md), [tool status](docs/tools-status.md), [frame rate](docs/framerate.md) and
+  [Windows performance](docs/windows-performance.md)
 - `third_party/`: fetched toolchain (git-ignored)
 
 ## License
