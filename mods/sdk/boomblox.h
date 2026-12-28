@@ -54,13 +54,16 @@
 #define BB_FN_BLOCK_CREATE          0x8015EA70u /* sym: PQRS::Block::CreateBlock [V] r3 = subtype (BB_BLOCK_SUBTYPE_*) -> new block */
 #define BB_FN_BLOCK_SPAWN           0x8015EB78u /* sym: Block::Spawn [V] r3 = reference (pointer to a pointer) to a BlockData; creates, inits and adds a block */
 #define BB_FN_ARCHETYPE_LOAD        0x801040BCu /* sym: PQRS::BlockArchetype::Load [V] */
-#define BB_FN_ARCHETYPE_GET_PROPERTY 0x80103260u /* decomp: BlockArchetype::GetProperty [V, matched] (arch, id, f32* out) -> bool */
-#define BB_FN_ARCHETYPE_SET_PROPERTY 0x80103634u /* decomp: BlockArchetype::SetProperty [V, matched] (arch, id, f1 = value) */
-#define BB_FN_ARCHETYPE_HAS_FLAG    0x80103238u /* decomp: BlockArchetype::HasFlag [V, matched] (arch, mask) -> bool */
+#define BB_FN_ARCHETYPE_GET_PROPERTY 0x80103260u /* sym: PQRS::BlockArchetype::GetProperty [V, matched] (arch, id, f32* out) -> bool */
+#define BB_FN_ARCHETYPE_SET_PROPERTY 0x80103634u /* sym: PQRS::BlockArchetype::SetProperty [V, matched] (arch, id, f1 = value) */
+#define BB_FN_ARCHETYPE_HAS_FLAG    0x80103238u /* sym: PQRS::BlockArchetype::HasFlag [V, matched] (arch, mask) -> bool */
 
 /* Memory and game loop. */
 #define BB_FN_OPERATOR_NEW          0x802E8848u /* sym: operator_new_tagged [V] r3 = size, r4 = "...::HeapMem" tag */
 #define BB_FN_OPERATOR_DELETE       0x802E86D8u /* sym: operator_delete [V] */
+#define BB_FN_GET_REFRESH_HZ        0x800B9B50u /* sym: GetRefreshHz [V, matched] -> f1 = g_refreshHz */
+#define BB_FN_GET_TICK_SECONDS      0x8013D7E0u /* sym: GetTickSeconds [V, matched] -> f1 = 1 / g_refreshHz */
+#define BB_FN_GET_TICK_MS           0x8013D808u /* sym: GetTickMs [V, matched] -> f1 = GetTickSeconds() * 1000 */
 #define BB_FN_SCHEDULER_UPDATE      0x802A5040u /* sym: Scheduler_Update [V] docs/framerate.md */
 #define BB_FN_GAME_TICK             0x802E90C0u /* sym: Game_Tick [V] docs/framerate.md */
 
@@ -269,6 +272,108 @@ static inline void bb_return_f32(CPUState* s, double value)
     s->fpr[1] = single;
     s->ps1[1] = single;
     s->pc = s->lr;
+}
+
+/* --- calling game functions (host ABI 3+) ------------------------------------ */
+
+/* Call bb_init(api) from on_load once (per source file that calls game code).
+ * Then, inside a patch, hook or callback, with the CPUState* the mod was given:
+ *
+ *     bb_call2(s, BB_FN_ARCHETYPE_HAS_FLAG, arch.addr, BB_BLOCK_FLAG_IMMOBILE)
+ *
+ * calls the game's own (recompiled) function and returns its r3. Float arguments
+ * go in with bb_set_farg first; a float result is bb_result_f32(s) afterwards.
+ * Like a `bl`, the call may change volatile registers (r0, r3-r12, f0-f13, cr,
+ * ctr): read your own arguments before calling. lr and pc are kept, so a patch
+ * still returns normally afterwards.
+ *
+ * bb_call_original does the same but skips mod patches and hooks at that address,
+ * so a patch can call the function it replaces (only on entry: if the original
+ * branches back to its own start, the patch runs again).
+ *
+ * Exceptions inside the callee are handled by the game's own handlers, as in normal
+ * play. Do not call functions that wait (threads, DVD, VI retrace, GX drain) or
+ * enable interrupts: the host delivers none during a call, and a call that does not
+ * return is abandoned after about 1.4 s of guest time or 2 s of wall time. A call
+ * fails (returns 0 and sets bb_call_failed, which stays set until you clear it) when
+ * the host is older than ABI 3, when it is not made on the CPU thread with the state
+ * the mod was given, when nesting is deeper than 64, or when it is abandoned. After
+ * an abandoned call the registers in CPUState are as before it; memory changes the
+ * callee made stay. */
+#if defined(__GNUC__) || defined(__clang__)
+#define BB_MAYBE_UNUSED __attribute__((unused))
+#else
+#define BB_MAYBE_UNUSED
+#endif
+static const ModernGekkoModHostApi* bb_host_api BB_MAYBE_UNUSED;
+static int bb_call_failed BB_MAYBE_UNUSED;   /* sticky: reset it yourself */
+
+static inline void bb_init(const ModernGekkoModHostApi* api) { bb_host_api = api; }
+
+static inline int bb_can_call(void)
+{
+    return bb_host_api && bb_host_api->abi_version >= 3u && bb_host_api->call_guest;
+}
+
+static inline uint32_t bb_call_with(CPUState* s, uint32_t fn, uint32_t flags)
+{
+    if (!bb_can_call() || !bb_host_api->call_guest(bb_host_api->user_data, s, fn, flags)) {
+        bb_call_failed = 1;
+        return 0u;
+    }
+    return s->gpr[3];
+}
+
+static inline uint32_t bb_call(CPUState* s, uint32_t fn) { return bb_call_with(s, fn, 0u); }
+static inline uint32_t bb_call_original(CPUState* s, uint32_t fn)
+{
+    return bb_call_with(s, fn, MODERNGEKKO_GUEST_CALL_ORIGINAL);
+}
+static inline uint32_t bb_call1(CPUState* s, uint32_t fn, uint32_t a0)
+{
+    s->gpr[3] = a0;
+    return bb_call(s, fn);
+}
+static inline uint32_t bb_call2(CPUState* s, uint32_t fn, uint32_t a0, uint32_t a1)
+{
+    s->gpr[3] = a0; s->gpr[4] = a1;
+    return bb_call(s, fn);
+}
+static inline uint32_t bb_call3(CPUState* s, uint32_t fn, uint32_t a0, uint32_t a1, uint32_t a2)
+{
+    s->gpr[3] = a0; s->gpr[4] = a1; s->gpr[5] = a2;
+    return bb_call(s, fn);
+}
+static inline uint32_t bb_call4(CPUState* s, uint32_t fn, uint32_t a0, uint32_t a1, uint32_t a2,
+                                uint32_t a3)
+{
+    s->gpr[3] = a0; s->gpr[4] = a1; s->gpr[5] = a2; s->gpr[6] = a3;
+    return bb_call(s, fn);
+}
+
+/* Float argument n (0-based: f1, f2, ...) for the next call, as a single. */
+static inline void bb_set_farg(CPUState* s, unsigned n, double value)
+{
+    float single = (float)value;
+    if (n >= 8u)
+        return;                                  /* only f1-f8 carry arguments */
+    s->fpr[1 + n] = single;
+    s->ps1[1 + n] = single;
+}
+
+/* The float result (f1) of the last call. */
+static inline float bb_result_f32(CPUState* s) { return (float)s->fpr[1]; }
+
+/* Call a virtual function: slot is the byte offset in the vtable (vtable + slot
+ * holds the function address), obj goes in r3. */
+static inline uint32_t bb_call_virtual1(CPUState* s, uint32_t obj, uint32_t slot)
+{
+    uint32_t fn = obj ? bb_u32(s, bb_u32(s, obj) + slot) : 0u;
+    if (!fn) {
+        bb_call_failed = 1;
+        return 0u;
+    }
+    return bb_call1(s, fn, obj);
 }
 
 /* --- typed accessors -------------------------------------------------------- */

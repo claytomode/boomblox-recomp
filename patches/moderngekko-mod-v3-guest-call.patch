@@ -1,0 +1,208 @@
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
+@@ -54,6 +54,7 @@
+   bool DispatchableAt(u32 address);
+   bool FastDispatchableAt(u32 address);
+   bool IsHostCallAddress(u32 address) const;
++  bool CallGuest(CPUState* cpu, u32 address, u32 flags);
+   bool ShouldYieldAt(u32 address);
+ 
+   void ClearCache() override;
+@@ -167,6 +168,7 @@
+   bool m_module_active = false;
+   u32 m_host_call_passthrough_pc = 0;
+   bool m_host_call_passthrough = false;
++  u32 m_guest_call_depth = 0;
+   std::unique_ptr<JitBase> m_fallback_jit;
+ 
+   u64 m_native_dispatches = 0;
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_Run.cpp
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_Run.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include "Core/PowerPC/StaticRecomp/StaticRecompCore.h"
++#include "Core/Core.h"
+ #include "Core/System.h"
+ #include "Core/PowerPC/PowerPC.h"
+ #include "Core/PowerPC/Interpreter/Interpreter.h"
+@@ -12,6 +13,8 @@
+ #include "Core/Config/ConfigManager.h"
+ #include "Core/HW/SystemTimers.h"
+ 
++#include <algorithm>
++#include <chrono>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <memory>
+@@ -274,3 +277,155 @@
+   system.GetCoreTiming().Advance();
+   system.GetPPCState().downcount -= system.GetInterpreter().SingleStepInner();
+ }
++
++bool StaticRecompCore::CallGuest(CPUState* cpu, u32 address, u32 flags)
++{
++  // Only the core's own state, on the CPU thread, is live; a mod gets exactly that
++  // pointer in its patch, hook or callback.
++  if (cpu != &m_guest || (address & 3u) != 0 || !Core::IsCPUThread())
++    return false;
++  if (m_guest_call_depth >= 64)
++  {
++    std::fprintf(stderr, "[staticrecomp] guest call to %08x: nesting too deep\n", address);
++    return false;
++  }
++
++  // The callee returns with blr to a sentinel address, one per nesting level so that
++  // return hooks queued at one level are not taken by another. Nothing executes
++  // there: the loop stops before fetching it. 0xFFFFFFFC is the native-region query.
++  const u32 sentinel = 0xFFFFFFF0u - 0x10u * m_guest_call_depth;
++  // A callee that never returns (it waits for an interrupt or another thread) is
++  // abandoned after about 1.4 s of guest time or 2 s of wall time, whichever comes
++  // first, instead of hanging the emulator. The cycle bound also keeps Dolphin's
++  // downcount, charged as the call runs, from overflowing.
++  constexpr u64 MAX_CYCLES = 1'000'000'000ull;
++  const auto wall_start = std::chrono::steady_clock::now();
++
++  auto& power_pc = m_system.GetPowerPC();
++  auto& ppc = power_pc.GetPPCState();
++  auto& interpreter = m_system.GetInterpreter();
++  const CPU::State* run_state = m_system.GetCPU().GetStatePtr();
++  const CPUState saved = m_guest;
++  const u32 saved_exceptions = ppc.Exceptions;
++  m_guest.lr = sentinel;
++  m_guest.pc = address;
++  ++m_guest_call_depth;
++
++  // Charge as Run() does, so guest time (derived from Dolphin's downcount at every
++  // SyncIn) keeps moving during the call.
++  u64 cycles = 0;
++  u64 iterations = 0;
++  const auto charge = [&] {
++    const s64 c = -m_guest.downcount;
++    m_guest.downcount = 0;
++    const u64 effective = static_cast<u64>(c > 0 ? c : 1);
++    cycles += effective;
++    ppc.downcount -= static_cast<int>(effective);
++    AdvanceGuestTimebase(effective);
++  };
++
++  bool ok = true;
++  bool skip_host_call = (flags & STATICRECOMP_GUEST_CALL_SKIP_HOST_CALL) != 0;
++  while ((m_guest.pc & ~3u) != sentinel)
++  {
++    // Only a shutdown ends a call early: a pause, savestate or another thread's
++    // CPUThreadGuard (State::Stepping) just waits for this host call to return.
++    const bool too_long =
++        cycles > MAX_CYCLES ||
++        ((++iterations & 0xFFFu) == 0 &&
++         std::chrono::steady_clock::now() - wall_start > std::chrono::seconds(2));
++    if (too_long || *run_state == CPU::State::PowerDown)
++    {
++      std::fprintf(stderr, "[staticrecomp] guest call to %08x: did not return (pc %08x)\n",
++                   address, m_guest.pc);
++      ok = false;
++      break;
++    }
++    const u32 pc = m_guest.pc;
++    const bool at_entry = skip_host_call && pc == address;
++    skip_host_call = false;
++
++    if (!at_entry && m_guest.host_call && IsHostCallAddress(pc))
++    {
++      bool handled = m_guest.host_call(&m_guest, pc);
++      if (!handled && pc < m_guest.ram_size)
++        handled = m_guest.host_call(&m_guest, pc | 0x80000000u);
++      if (handled)
++      {
++        charge();
++        continue;
++      }
++      // Hooks ran but nothing replaced the function: execute it below.
++    }
++
++    if (m_module_active && DispatchableAt(pc) && !IsHostCallAddress(pc))
++    {
++      u32 linked = pc;
++      if (m_has_rel_modules)
++        ResolveNativeAddress(pc, &linked, nullptr);
++      m_guest.pc = linked;
++      m_module->dispatch(&m_guest, linked);
++      if (m_has_rel_modules)
++        m_guest.pc = TranslateRelAddress(m_guest.pc);
++      charge();
++      // As in Run(): native code has already redirected to the exception vector, so
++      // the game's handler runs inside the call; an exception Dolphin raised (through
++      // the memory hooks) is delivered the same way.
++      if (m_guest.exception)
++      {
++        m_guest.exception = 0;
++        m_guest.program_exception = 0;
++        ++m_native_exceptions;
++      }
++      if ((ppc.Exceptions & SYNC_EXCEPTION_MASK) != 0)
++      {
++        SyncOut();
++        power_pc.CheckExceptions();
++        SyncIn();
++      }
++      continue;
++    }
++
++    // Not covered by native code, or a function a mod hooks: one instruction in the
++    // interpreter, which works on Dolphin's PowerPCState and delivers synchronous
++    // exceptions itself.
++    SyncOut();
++    const int step_cycles = interpreter.SingleStepInner();
++    ppc.downcount -= step_cycles;
++    SyncIn();
++    cycles += static_cast<u64>(step_cycles > 0 ? step_cycles : 1);
++    ++m_fallback_steps;
++  }
++
++  // Return hooks on the callee are queued under this level's sentinel: let the host
++  // run them before the caller's lr comes back.
++  if (ok && m_guest.host_call && IsHostCallAddress(sentinel))
++    m_guest.host_call(&m_guest, sentinel);
++
++  --m_guest_call_depth;
++  if (ok)
++  {
++    m_guest.lr = saved.lr;
++    m_guest.pc = saved.pc;
++  }
++  else
++  {
++    // Abandoned: put the CPUState registers back (memory changes stay) and drop
++    // synchronous exceptions raised inside the call; asynchronous ones (external,
++    // decrementer) stay as the hardware left them.
++    const u64 timebase = m_guest.timebase;
++    m_guest = saved;
++    m_guest.timebase = timebase;
++    m_guest.downcount = 0;
++    ppc.Exceptions = (ppc.Exceptions & ~SYNC_EXCEPTION_MASK) | (saved_exceptions & SYNC_EXCEPTION_MASK);
++    SyncOut();
++  }
++  return ok;
++}
++
++bool StaticRecompCallGuest(CPUState* cpu, u32 address, u32 flags)
++{
++  if (!cpu || !cpu->external_user_data)
++    return false;
++  return static_cast<StaticRecompCore*>(cpu->external_user_data)->CallGuest(cpu, address, flags);
++}
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompModuleSource.h
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompModuleSource.h
+@@ -45,3 +45,12 @@
+   HostCallRangeContains host_call_range_contains = nullptr;
+   void* host_call_user = nullptr;
+ };
++
++// Runs guest code at `address` to completion on `cpu` (the core's own state, as passed
++// to a host call), the way a `bl` from the current function would: arguments in
++// r3-r10/f1-f8, result in r3/f1. lr and pc are restored afterwards. With
++// STATICRECOMP_GUEST_CALL_SKIP_HOST_CALL, host calls (mod patches and hooks) at
++// `address` itself are skipped, so a patch can call the function it replaces.
++// Returns false if the call could not run to completion. CPU thread only.
++constexpr u32 STATICRECOMP_GUEST_CALL_SKIP_HOST_CALL = 1u;
++bool StaticRecompCallGuest(CPUState* cpu, u32 address, u32 flags);

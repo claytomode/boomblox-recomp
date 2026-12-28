@@ -22,8 +22,8 @@ Boom Blox, running natively on a PC, in four parts:
      - the symbol map;
      - the docs;
      - verified, readable C++ for the systems mods touch.
-   - Next is the guest-call API, so a mod can call the game's own functions. That turns
-     "poke a field" mods into "add a tool or a block type" mods.
+   - Mods can call the game's own functions (the guest-call API, host ABI 3, `bb_call*`
+     in the SDK). That turns "poke a field" mods into "add a tool or a block type" mods.
    - Wanted later: file redirection from `mods/`, custom levels (the level format is
      documented) and Create-mode saves as files.
 4. **Easy to install.** You download it, point it at your own disc dump once, and play:
@@ -47,8 +47,8 @@ The decomp serves the mods. It is not a goal of its own
 - **Out of scope:** Havok, the Wii SDK, NintendoWare and EA's shared libraries. They
   stay as recompiled code.
 - **What it is for:** the decomp feeds `symbols/RBKE69.txt`, `mods/sdk/boomblox.h` and
-  the docs. Once mods can call game functions (the guest-call API), matched functions can
-  also be replaced from a mod.
+  the docs. Since mods can call game functions (the guest-call API), matched functions
+  can also be replaced from a mod.
 
 ## Rules that follow from the goal
 

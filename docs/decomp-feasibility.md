@@ -326,12 +326,14 @@ game functions matched. Next step 2 below would turn this into a measured rate.
 
 Gaps to close first:
 
-- **No guest calls from host C.** The mod ABI has no "call guest function at address"
-  ([`mod_abi.h`](../third_party/ModernGekko-Template/lib/ModernGekko/include/moderngekko/mod_abi.h)
-  has events, exports and overlay drawing) [V]. A host replacement for `OnActivateHeld`
-  could not call `FeedSamples` or the tracker. DolRecomp already emits a function lookup
-  (`emit_function_lookup`, `third_party/DolRecomp/src/backend/dispatch.h`), so exposing
-  it looks small [I].
+- **Guest calls from host C: closed.** The mod ABI had no "call guest function at
+  address" [V]. Host ABI 3 adds `call_guest`
+  (`patches/runner-mod-v3-guest-call.patch`, `patches/moderngekko-mod-v3-guest-call.patch`).
+  - It runs the callee to completion on the mod's own CPU state, in a nested dispatch
+    loop.
+  - The SDK wraps it as `bb_call*` and `bb_call_original`.
+  - `tools/test/guestcall_test.py` passes all 8 checks on a headless boot [V]: leaf and
+    nested calls, a call through a mod patch, calling the original, and arguments.
 - **Two languages.** Decomp C++ (native pointers, big-endian structs) is not mod C (guest
   addresses, accessors). Two ways to use one source for both [I]:
   - compile the decomp C++ with the identified CodeWarrior to PPC and recompile those
@@ -419,7 +421,6 @@ count below after the audit's fixes [V, `tools/decomp/match.py`].
   untested.
 - **Layouts** [I]. Class layouts were faked to fit. Real headers bring their own puzzles,
   like +0x118 above.
-- **The mod ABI** lacks guest calls [V], which limits replacing functions with callees.
 - **Leaked or AI-written sources** [I]. The research found no trustworthy Boom Blox,
   Havok 4.x or EA-internal source. EASTL is open source (BSD; the 1.11.03 snapshot is the
   closest), and the game has the earlier 1.0x. One repo pointing at a Mediafire
@@ -427,9 +428,8 @@ count below after the audit's fixes [V, `tools/decomp/match.py`].
 
 ## Next steps
 
-1. **Close the guest-call gap.** Expose DolRecomp's function lookup to mods, then port one
-   matched function (`OnActivateHeld`) to a `RECOMP_PATCH` that calls its callees, and run
-   the throw tests.
+1. **Use the guest-call API (done: host ABI 3).** Port one matched function
+   (`OnActivateHeld`) to a `RECOMP_PATCH` that calls its callees, and run the throw tests.
 2. **Widen the sample before trusting the rates.** Try 20 functions at random from the
    game block, weighted by size, including loops, switches and EASTL algorithms, to
    measure the match rate and time without my selection bias.

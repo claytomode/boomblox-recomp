@@ -31,6 +31,39 @@ Fixes to upstream code that `tools/setup.sh` applies after fetching it.
   Exposed as `ModernGekkoModHostApi::overlay` (host ABI version 2). Used by
   the pull-back throw meter. `runner-*.patch` files apply to
   `lib/ModernGekko` itself.
+- `moderngekko-mod-v3-guest-call.patch` (Dolphin side) and
+  `runner-mod-v3-guest-call.patch` (ModernGekko side): mods can call guest functions.
+  - **Host ABI 3** adds `ModernGekkoModHostApi::call_guest(user_data, state, address,
+    flags)`.
+  - **Core side:** the static-recomp core runs the callee on its own CPU state in a
+    nested loop, until the callee returns to a sentinel link register. The
+    loop runs native dispatches, host calls (so other mods' patches and hooks still
+    apply) and single interpreter steps for code that is not native. lr and pc are
+    restored afterwards.
+  - **Calling the original:** `MODERNGEKKO_GUEST_CALL_ORIGINAL` skips host calls at
+    the entry address, so a patch can call the function it replaces.
+  - **Exceptions:** guest exceptions go to the game's own handlers inside the call,
+    as in `Run()`, whether the code is native or interpreted.
+  - **Interrupts:** the host delivers no interrupts during a call. Interpreted code that
+    re-enables them (`mtmsr`) may still take one, and a thread switch there means the
+    call never returns.
+  - **Time limit:** a call that doesn't return is abandoned after about 1.4 s of guest
+    time or 2 s of wall time, or at shutdown. A pause, savestate or another thread's
+    CPU guard just waits.
+  - **Timing:** cycles are charged to Dolphin's downcount as the call runs, so guest
+    time advances during it.
+  - **Refusal:** a call is refused when it comes from another thread or with another
+    state pointer, or when nesting is deeper than 64.
+  - **After an abandoned call:** the registers in `CPUState` are restored, synchronous
+    exceptions raised inside the call are dropped, and so are return hooks queued
+    inside it. Memory changes and other SPRs stay.
+  - **Nesting:** each nesting level returns to its own sentinel (0xFFFFFFF0 -
+    0x10 * depth), so return hooks queued at one level are taken only at that level.
+  - **Speed:** code in chunks with a mod patch or hook runs one interpreter step at a
+    time, so calling the original of a patched function is slow.
+  - **Wiring:** `ModManager::SetGuestCaller` connects the loader to the core before
+    mods load.
+  - **Test:** `tools/test/guestcall_test.py`.
 
 Status of the LLVM patches: with both the LLVM module builds and links, but it crashes
 shortly after boot (`Oversized range in GetPointerForRange`). The C backend
