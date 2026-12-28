@@ -32,23 +32,24 @@ import struct
 
 SDA_BASE = 0x805E9100   # r13, set in __start
 SDA2_BASE = 0x805ED800  # r2
+SAVEGPR = (0x80486668, 0x80486740)   # _savegpr_14.._restgpr_31 (Metrowerks runtime)
 
 # (tag, regex on a string or symbol name). First match wins, so order matters.
 RULES = [
     ("havok", r"^hk[A-Z]|\bhk[A-Z]\w+::|\.hk\b|Havok|HK_|hkbase|^(Tt|St|Lt)[A-Z][A-Za-z0-9]+$|3AxisSweep|^Manifold$|ContactMgr|OverlapsPntr|ListnrPntr|MinumTim"),
     ("nw4hbm", r"nw4hbm|homebutton|HomeButton|\bHBM|home_button|\.brlyt|\.brlan|\.brfnt"),
     ("nw4r", r"nw4r|NW4R"),
-    ("rvl_sdk", r"^(OS|GX|DVD|NAND|WPAD|KPAD|VI|AI|AX|DSP|SC|IPC|EXI|SI|PAD|CARD|WUD|WENC|NWC24|ESP|ES_|ISFS|IOS|HIO2|ENC|MEM|TPL|AXFX|MIX|SYN|SEQ|BTE?|bta_|btm_|bt[a-z]_|l2c|gap|sdp|hci|RFCOMM|USB|VF|NCD|NET|SO|WiiConnect)[A-Z_a-z]|\b(OS|DVD|NAND|NWC24|WPAD|KPAD|SC|DSP|EXI|SI|VI|GX|AX|AI|ESP|IPC|USB|WUD|CARD)[A-Za-z]*\.c\b|<< RVL_SDK|ncdsystem\.c|dvdfs\.c|Revolution|__start|__init_|__OS|__GX|__DVD|__VI|__CARD|__PAD|__AX|__AI|__DSP|__EXI|__SI|__IPC"),
-    ("msl_runtime", r"^(std::|Metrowerks::|!std::)|basic_string::|MSL|__va_arg|__cvt|__ptmf|__construct|__destroy|__dt__|__ct__|^(strcmp|strcpy|strlen|memcpy|memset|memmove|printf|sprintf|vsprintf|snprintf|vsnprintf|sscanf|fopen|fwrite|fread|fclose|malloc|free|qsort|atof|strtod|strtol|strtoul|tolower|toupper|fmod|sin|cos|tan|atan2?|sqrt|pow|exp|log10?|floor|ceil|ldexp|frexp|modf|abs|labs|wcslen|mbstowcs|wcstombs)$"),
+    ("rvl_sdk", r"^(OS|GX|DVD|NAND|WPAD|KPAD|VI|AI|AX|DSP|SC|IPC|EXI|SI|PAD|CARD|WUD|WENC|NWC24|ESP|ES_|ISFS|IOS|HIO2|ENC|MEM|TPL|AXFX|MIX|SYN|SEQ|BTE?|bta_|btm_|bt[a-z]_|l2c|gap|sdp|hci|RFCOMM|USB|VF|NCD|NET|SO|WiiConnect)[A-Z][a-z]\w*(?:\(|:|$)|\b(OS|DVD|NAND|NWC24|WPAD|KPAD|SC|DSP|EXI|SI|VI|GX|AX|AI|ESP|IPC|USB|WUD|CARD)[A-Za-z]*\.c\b|<< RVL_SDK|ncdsystem\.c|dvdfs\.c|Revolution|__start|__init_|__OS|__GX|__DVD|__VI|__CARD|__PAD|__AX|__AI|__DSP|__EXI|__SI|__IPC"),
+    ("msl_runtime", r"^(std::|Metrowerks::|!std::|![a-z_]+!!)|basic_string::|MSL|__va_arg|__cvt|__ptmf|__construct|__destroy|__dt__|__ct__|^(strcmp|strcpy|strlen|memcpy|memset|memmove|printf|sprintf|vsprintf|snprintf|vsnprintf|sscanf|fopen|fwrite|fread|fclose|malloc|free|qsort|atof|strtod|strtol|strtoul|tolower|toupper|fmod|sin|cos|tan|atan2?|sqrt|pow|exp|log10?|floor|ceil|ldexp|frexp|modf|abs|labs|wcslen|mbstowcs|wcstombs)$"),
     ("metrotrk", r"MetroTRK|^TRK|TRK_"),
     ("zlib", r"invalid (block type|literal|distance|window size|bit length|code lengths)|unknown compression method|incorrect (header|data|length) check|oversubscribed|incomplete (literal|distance|dynamic)|inflate |deflate "),
     ("game", r"^PQRS::|PQRS::"),
-    ("lion", r"^Lion|Lion[A-Z]\w+\.cpp|^Particle\w+\.cpp|@ParticleBehaviour|ParticleBehaviour|ParticleEmitter|ParticleBucket|ParticlePalette|ParticleDescriptor|ParticleHashList|^Scubi|Scubi\.cpp|ShaderCore|Groper|lion(bloom|gloom)tex|^LPP_|bgloom"),
+    ("lion", r"^Lion|Lion[A-Z]\w+\.cpp|^Particle\w+\.cpp|@ParticleBehaviour|ParticleBehaviour|ParticleEmitter|ParticleBucket|ParticlePalette|ParticleDescriptor|ParticleHashList|^Scubi|Scubi\.cpp|Groper|lion(bloom|gloom)tex|^LPP_|bgloom"),
     ("audio", r"^[Tt]b[A-Z]|tbsound|Tb[A-Z]\w+\.h|TbDebug|BankContainer|CCategoryContainer|categorycontainer|mp3monitor|mapstreamer|audiobody|audioplaceholder|concurrentsentence|placeholdersentence|oneshot\w*element|tbfile|tbrealfileaccess|tbsyscommand|ChannelManager::|AquireVoice|^Audio::|^SAS::|SND library|AUDIO ASSERT|placeholder with|WiiWAV|MixerFunction|^audio::"),
-    ("render", r"^(ModelRender|ModelAssetManager|ModelInstanceManager|ModelPropManager|ModelSkinManager|FogMapRender|SlotAllocator|materialmanager|texturemanager|primitivemodifier|romfont|scene|screen|texture|targa)\.cpp|RenderWare|^RW[A-Z]|ModelSkinManager::|ModelInstanceManager::|RenderFramework|^fx_light$|FogMapRender"),
+    ("render", r"^(ModelRender|ModelAssetManager|ModelInstanceManager|ModelPropManager|ModelSkinManager|FogMapRender|SlotAllocator|materialmanager|texturemanager|primitivemodifier|romfont|scene|screen|texture|targa)\.cpp|RenderWare|^RW[A-Z]|ModelSkinManager::|ModelInstanceManager::|RenderFramework|ShaderCore|EngineTexture|EngineMaterial|PRIMITIVE_|^fx_light$|FogMapRender"),
     ("cct", r"^CCT[: ]"),
-    ("eacore", r"big_vfs|filesys\.cpp|hlafile|hlsfile|shpcreate|globalallocator|GlobalAllocator|LocalAllocator|StringPool|GCN_Mem_Alloc|shared\.cpp|heap\.cpp|memalloc\.cpp|^EA::|^EAUK::|cSubtitleArray|^RCMP::|^CLI::|^CLI|^MemCard::|RealInputSystem|TimeManager::|realfilestream|realmodule|^EMM::|^RFW|logs\\\\%s"),
-    ("game", r"\bcGush|Gush |^(BallModel|BevelBlockModel\w*|WiiCursor|DynamicModel\w+|CrowdMood)::|\.rpk\b|^\$[A-Z_]+|^UI_|^editor_|^wiimote_|^FX_|^WT_|^WP_|^tf_art|^char_"),
+    ("eacore", r"big_vfs|filesys\.cpp|hlafile|hlsfile|shpcreate|globalallocator|GlobalAllocator|LocalAllocator|StringPool|GCN_Mem_Alloc|shared\.cpp|heap\.cpp|memalloc\.cpp|^EA::|^EAUK::|cSubtitleArray|^RCMP::|^CLI::|^CLI|^MemCard::|RealInputSystem|TimeManager::|realfilestream|realmodule|^EMM::|^RFW|\bcGush|Gush |logs\\\\%s"),
+    ("game", r"^(BallModel|BevelBlockModel\w*|WiiCursor|DynamicModel\w+|CrowdMood)::|\.rpk\b|^\$[A-Z_]+|^UI_|^editor_|^wiimote_|^FX_|^WT_|^WP_|^tf_art|^char_"),
     ("eastl", r"^EASTL"),
 ]
 RULES = [(t, re.compile(r)) for t, r in RULES]
@@ -89,12 +90,13 @@ class Dol:
 def load_map(path):
     rows = {}
     if path:
-        for line in open(path):
-            line = line.split("#", 1)[0].strip()
+        for raw in open(path):
+            line = raw.split("#", 1)[0].strip()
             if not line:
                 continue
+            lib = raw.split("#", 1)[1].strip() if "#" in raw else ""
             a, s, n = line.split(None, 2)
-            rows[int(a, 16)] = (int(s, 16), n.split()[0])
+            rows[int(a, 16)] = (int(s, 16), n.split()[0], lib)
     return rows
 
 
@@ -118,9 +120,47 @@ def find_strings(dol, minlen=4):
     return out
 
 
+# Instructions after which a new function may begin.
+ENDERS = {0x4E800020, 0x4E800420, 0x4C000064, 0}   # blr, bctr, rfi, padding
+
+
+def ends_function(w):
+    return w is not None and (w in ENDERS or w & 0xFC000003 == 0x48000000)   # or b
+
+
+def find_jump_tables(dol, words):
+    """Targets of switch jump tables: lis/addi base ... lwzx; mtctr; bctr."""
+    targets = set()
+    for a, w in words.items():
+        if w != 0x4E800420:
+            continue
+        window = [(x, words.get(x, 0)) for x in range(a - 64, a, 4)]
+        if not any(v & 0xFC0007FE == 0x7C00002E for _, v in window):   # lwzx
+            continue
+        hi = {}
+        base = None
+        for x, v in window:
+            op, rd, ra, imm = v >> 26, (v >> 21) & 31, (v >> 16) & 31, v & 0xFFFF
+            if op == 15 and ra == 0:
+                hi[rd] = imm << 16
+            elif op == 14 and ra in hi:
+                base = (hi[ra] + (imm - 0x10000 if imm & 0x8000 else imm)) & 0xFFFFFFFF
+        if base is None or dol.off(base) is None or dol.in_text(base):
+            continue
+        k = base
+        while True:
+            t = dol.u32(k)
+            if t is None or not dol.in_text(t) or abs(t - a) > 0x10000:
+                break
+            targets.add(t)
+            k += 4
+    return targets
+
+
 def find_functions(dol, syms):
     starts = set(syms)
     words = dict(dol.words())
+    called = set()
     for a, w in words.items():
         if w & 0xFC000003 == 0x48000001:          # bl
             disp = w & 0x03FFFFFC
@@ -128,21 +168,20 @@ def find_functions(dol, syms):
                 disp -= 0x04000000
             t = (a + disp) & 0xFFFFFFFF
             if dol.in_text(t):
-                starts.add(t)
-    # Frame-opening instruction after a blr, b or padding.
+                called.add(t)
+    starts |= called
+    # Frame-opening instruction after the end of the previous function.
     for a, w in words.items():
-        if w & 0xFFFF8000 == 0x94218000:          # stwu r1, -N(r1)
-            prev = words.get(a - 4)
-            if prev is None or prev in (0x4E800020, 0) or prev & 0xFC000003 == 0x48000000:
-                starts.add(a)
-        if w & 0xFFFFFF00 == 0x542B0700:          # clrlwi r11, r1, N: aligned-stack prologue
-            if words.get(a - 4) in (0x4E800020, 0):
-                starts.add(a)
-        if w == 0x7C0802A6:                       # mflr r0
-            prev = words.get(a - 4)
-            if prev in (0x4E800020, 0) and words.get(a + 4, 0) & 0xFFFF8000 == 0x94218000:
-                starts.add(a)
-    # Code pointers in data that land just after a blr (vtables, callbacks).
+        prev = words.get(a - 4)
+        if w & 0xFFFF8000 == 0x94218000 and (prev is None or ends_function(prev)):   # stwu r1, -N(r1)
+            starts.add(a)
+        if w & 0xFFFFFF00 == 0x542B0700 and ends_function(prev):   # clrlwi r11, r1, N: aligned stack
+            starts.add(a)
+        if w == 0x7C0802A6 and ends_function(prev) and words.get(a + 4, 0) & 0xFFFF8000 == 0x94218000:
+            starts.add(a)                         # mflr r0; stwu
+    # Code pointers in data that land just after the end of a function
+    # (vtables, callbacks), except switch-table case labels.
+    jt = find_jump_tables(dol, words)
     ptrs = collections.Counter()
     for i, o, b, s in dol.datas:
         for k in range(0, s - 3, 4):
@@ -150,10 +189,12 @@ def find_functions(dol, syms):
             if v & 3 == 0 and dol.in_text(v):
                 ptrs[v] += 1
     for v in ptrs:
-        prev = words.get(v - 4)
-        if v in starts or prev in (0x4E800020, 0) or (prev is not None and prev & 0xFC000003 == 0x48000000):
+        if v in jt:
+            continue
+        if v in starts or ends_function(words.get(v - 4)):
             starts.add(v)
-    return sorted(starts), words, ptrs
+    starts -= {t for t in jt if t not in called and t not in syms}
+    return sorted(starts), words, ptrs, jt
 
 
 def scan_refs(words, fstart, fend, strings):
@@ -195,36 +236,67 @@ def scan_refs(words, fstart, fend, strings):
     return refs
 
 
-def find_vtables(dol, fset):
-    """Runs of >= 2 words in .data that are function starts, after a (rtti, 0) header."""
+def find_vtables(dol, fset, jt, strings):
+    """CodeWarrior vtables in .data: a (rtti, offset) header, then >= 2 code pointers.
+
+    rtti is 0 (RTTI off, as for the game's classes) or points at a type_info whose
+    first word is a name string. offset is 0, or minus the subobject offset for a
+    secondary vtable. The run starts at a known function and continues over any
+    aligned code pointer that is not a switch case label.
+    """
     out = []
     for i, o, b, s in dol.datas:
         if i != 12:
             continue
-        k = 0
+        k = 8
         while k < s:
             v = struct.unpack_from(">I", dol.data, o + k)[0]
-            if v in fset:
-                j = k
-                while j < s and struct.unpack_from(">I", dol.data, o + j)[0] in fset:
-                    j += 4
-                n = (j - k) // 4
-                if n >= 2 and k >= 8:
-                    rtti, offset = struct.unpack_from(">II", dol.data, o + k - 8)
-                    if offset == 0 or offset >= 0xFFFF0000:
-                        out.append((b + k - 8, n, rtti))
-                k = j
-            else:
+            if v not in fset:
                 k += 4
+                continue
+            j = k
+            while j < s:
+                t = struct.unpack_from(">I", dol.data, o + j)[0]
+                if t & 3 or not dol.in_text(t) or t in jt:
+                    break
+                j += 4
+            n = (j - k) // 4
+            rtti, offset = struct.unpack_from(">II", dol.data, o + k - 8)
+            rtti_ok = rtti == 0 or (dol.off(rtti) is not None and not dol.in_text(rtti)
+                                    and dol.u32(rtti) in strings)
+            if n >= 2 and rtti_ok and (offset == 0 or offset >= 0xFFFF0000):
+                out.append((b + k - 8, n, rtti))
+            k = max(j, k + 4)
     return out
 
 
-def classify(texts):
-    for t in texts:
+SIG_LIBS = (("MSL_", "msl_runtime"), ("Runtime.", "msl_runtime"), ("TRK", "metrotrk"),
+            ("homebutton", "nw4hbm"))
+
+
+def classify(name, texts, lib=""):
+    """A signature name decides alone: by its library, else by the rules, else Wii SDK.
+    Otherwise the tag most of the function's strings agree on wins; ties go to
+    the string used first."""
+    if name:
+        for prefix, tag in SIG_LIBS:
+            if lib.startswith(prefix):
+                return tag
+        for tag, rx in RULES:
+            if rx.search(name):
+                return tag
+        return "rvl_sdk"
+    votes = collections.Counter()
+    first = {}
+    for n, t in enumerate(texts):
         for tag, rx in RULES:
             if rx.search(t):
-                return tag
-    return None
+                votes[tag] += 1
+                first.setdefault(tag, n)
+                break
+    if not votes:
+        return None
+    return max(votes, key=lambda tag: (votes[tag], -first[tag]))
 
 
 def main():
@@ -238,7 +310,7 @@ def main():
     dol = Dol(args.dol)
     syms = load_map(args.map)
     strings = find_strings(dol)
-    starts, words, ptrs = find_functions(dol, syms)
+    starts, words, ptrs, jt = find_functions(dol, syms)
     text_end = {b: b + s for _, b, s in dol.text}
 
     funcs = []
@@ -250,7 +322,9 @@ def main():
         refs = scan_refs(words, a, end, strings)
         texts = [strings[r] for r in refs]
         name = syms[a][1] if a in syms else None
-        tag = classify(([name] if name else []) + texts)
+        tag = classify(name, texts, syms[a][2] if a in syms else "")
+        if a < dol.text[1][1]:                   # text0 is .init: startup code
+            tag = "init"
         funcs.append([a, end - a, tag, "sig" if name else ("str" if tag else ""), name, texts])
 
     # EASTL template code is emitted into whichever object uses it, so an
@@ -277,6 +351,8 @@ def main():
             else:
                 i += 1
 
+    # Everything calls the SDK and the C runtime, so calls into them say nothing.
+    BASE = {"rvl_sdk", "msl_runtime"}
     # Call graph (callees only: a library calls into its own code and the
     # libraries below it, while anything may call it). Hub functions called from
     # many places (memcpy, allocators) are not evidence.
@@ -296,19 +372,45 @@ def main():
                     callees[k].add(j)
                     ncallers[j] += 1
     hubs = {j for j, n in ncallers.items() if n > 40}
+    # _savegpr_N / _restgpr_N: every entry is its own call target, few callers each.
+    hubs |= {k for k, f in enumerate(funcs) if SAVEGPR[0] <= f[0] < SAVEGPR[1]}
+
+    def nearest_tags(k):
+        """Tags of the closest tagged functions before and after k."""
+        out = set()
+        for step in (-1, 1):
+            j = k + step
+            while 0 <= j < len(funcs) and funcs[j][2] is None:
+                j += step
+            if 0 <= j < len(funcs):
+                out.add(funcs[j][2])
+        return out
+
+    def propagate(allow_base):
+        for _ in range(6):
+            changed = 0
+            for k, f in enumerate(funcs):
+                if f[2] is not None:
+                    continue
+                votes = collections.Counter(funcs[j][2] for j in callees[k]
+                                            if j not in hubs and funcs[j][2])
+                if not allow_base:
+                    votes = collections.Counter({t: n for t, n in votes.items() if t not in BASE})
+                if len(votes) != 1 or sum(votes.values()) < 2:
+                    continue
+                tag = next(iter(votes))
+                # A call into the SDK or runtime only counts inside an SDK or runtime stretch.
+                if tag in BASE and tag not in nearest_tags(k):
+                    continue
+                f[2], f[3] = tag, "call"
+                changed += 1
+            if not changed:
+                break
 
     fill("fill")
-    for _ in range(6):
-        changed = 0
-        for k, f in enumerate(funcs):
-            if f[2] is not None:
-                continue
-            votes = collections.Counter(funcs[j][2] for j in callees[k] if j not in hubs and funcs[j][2])
-            if len(votes) == 1 and sum(votes.values()) >= 2:
-                f[2], f[3] = next(iter(votes)), "call"
-                changed += 1
-        if not changed:
-            break
+    propagate(allow_base=False)
+    fill("fill")
+    propagate(allow_base=True)
     fill("fill")
     for f in funcs:
         if f[2] is None and f[3] == "eastl":
@@ -334,7 +436,7 @@ def main():
             f.write(f"{a:08X}-{e:08X}  {e - a:8X}  {n:5d}  {t}\n")
 
     fset = set(starts)
-    vts = find_vtables(dol, fset)
+    vts = find_vtables(dol, fset, jt, strings)
     with open(os.path.join(args.out, "vtables.tsv"), "w") as f:
         for a, n, rtti in vts:
             name = ""

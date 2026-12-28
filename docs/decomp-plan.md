@@ -22,18 +22,18 @@ below needs them. Do not use or commit leaked source of any of these.
 
 1. **Map the binary. Done:** see [`docs/binary-map.md`](binary-map.md),
    [`symbols/RBKE69.txt`](../symbols/RBKE69.txt) and `tools/re/binmap.py`.
-   - The game code (`PQRS::`, Boom Blox's codename) is one block, 0x8000DFA8-0x80251234:
-     2.27 MB, about 42% of the code and about 22,000 functions, including the EASTL
-     template code it instantiates.
-   - Havok is 13% of the code. The Wii SDK, the home button menu and the Metrowerks
-     libraries are 20%. EA's shared libraries are 19%: Lion effects, the ShaderCore
-     renderer, audio, CCT animation and the EA Wii framework.
+   - The game code (`PQRS::`, Boom Blox's codename) is one block, from 0x80008720 to
+     about 0x80250000: 2.28 MiB, about 43% of the code and about 22,000 functions,
+     including the EASTL template code it instantiates.
+   - EA's shared libraries are 27% of the code: Lion effects, the ShaderCore renderer,
+     audio, CCT animation and the EA Wii framework. The Wii SDK, the home button menu and
+     the Metrowerks libraries are 17%. Havok is 13%.
    - The game classes have no RTTI. Their names come from the 734 allocation tags
      (`PQRS::...::HeapMem`) passed to `new`.
-2. **Naming pass (new; 1-2 days, before step 3).** Pair each of the 1,261 candidate
-   vtables with the constructor that stores it and that constructor's allocation tag.
-   Write the class names and virtual slots to the symbols file. Every later step needs
-   this table.
+2. **Naming pass (new; 1-2 days, before step 3).** Pair each of the 1,239 vtables
+   with the constructor that stores it and that constructor's allocation tag. Write
+   the class names and virtual slots to the symbols file. Every later step needs this
+   table.
 3. **Throwing and tools (3-5 days).** Partly done in `docs/throwing.md` and
    `mods/pullback-throw/mod.c` (GetPercent `0x8015A6A8`, IsValidThrow `0x80158ACC`,
    press/held/release `0x80159370` / `0x8015969C` / `0x80159920`, grade at tool `+0x2FC`).
