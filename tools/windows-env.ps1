@@ -16,6 +16,13 @@
 $ModuleOptLevel = '3'
 $ModuleCFlags = '-march=x86-64-v3'
 
+# Direct calls between chunks (patches/dolrecomp-direct-chunk-calls.patch):
+# generated code calls a function in another chunk directly instead of going
+# back to the dispatcher, while the runtime marks that chunk safe (verified, no
+# mod hook, no idle-skip PC). About +34% FPS here (docs/windows-performance.md).
+# moderngekko-port includes this variable in its module cache key.
+if (-not $env:DOLRECOMP_C_DIRECT_CALLS) { $env:DOLRECOMP_C_DIRECT_CALLS = '1' }
+
 # Game modules are built under a short root (the ModernGekko recomp guide's
 # advice): each module's build folder carries an 81-character cache key, and
 # the Windows compiler and linker stop at 260 characters. moderngekko-port's

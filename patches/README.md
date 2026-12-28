@@ -54,6 +54,18 @@ applies after fetching it.
   so mods work unchanged. A hook that queues a return hook invalidates the
   return address's block so it is recompiled with the check. x86-64 only;
   macOS keeps running the recompiled code.
+- `dolrecomp-direct-chunk-calls.patch` and
+  `moderngekko-module-direct-chunk-calls.patch`: with
+  `DOLRECOMP_C_DIRECT_CALLS=1` (set on Windows by `tools/windows-env.ps1`), a
+  guest `bl` into another chunk becomes a direct C call instead of a return to
+  the dispatcher. Each call checks one byte per chunk that the module exports
+  (`staticrecomp_chunk_callable`) and the runtime sets only while the chunk's
+  code is verified and it holds no mod hook, REL code or idle-skip PC; anything
+  else takes the dispatcher as before. About +34% for the recompiled code on
+  Windows (38 to 51 FPS). Untested on macOS, which leaves it off.
+- `runner-port-direct-calls-and-pgo-cflags.patch`: `moderngekko-port` adds
+  `DOLRECOMP_C_DIRECT_CALLS` to the module cache key, and its PGO builds keep
+  CFLAGS (such as `-march`) instead of replacing them.
 
 Status of the LLVM patches: with both the LLVM module builds and links, but it crashes
 shortly after boot (`Oversized range in GetPointerForRange`). The C backend

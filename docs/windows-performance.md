@@ -87,6 +87,37 @@ attract-mode scenes, not in this gameplay spot, so the two numbers are not a cle
 comparison. Apple's chips also run this kind of generated code unusually well. The gap may
 be part hardware and part a Windows-specific cost we have not found.
 
+### Third round (December 28): direct calls
+
+Same save state and method (recompiled code, JIT mode off, 40 s averages; runs alternated
+with the baseline):
+
+| Change | Result | Kept |
+|---|---|---|
+| Baseline | 37.5 to 38.2 FPS (28.5 to 29.3 over the first 20 s) | |
+| PGO: `moderngekko-port pgo-run`, trained with 24 automated throws from the save state | 38.4 to 38.6, no change | no |
+| **Direct calls between chunks** (`dolrecomp-direct-chunk-calls.patch`, `moderngekko-module-direct-chunk-calls.patch`) | **51.1 to 51.3 FPS** (42.4 to 43.2 over the first 20 s, peaks of 60.9), **about +34%** | yes |
+
+Direct calls: DolRecomp already had the emitter side (`emit_set_chunk_table()`), but the
+pipeline never gave it the chunk table, so every guest `bl` into another chunk returned
+to the dispatcher. The patch passes the main executable's chunk starts to the emitter
+when `DOLRECOMP_C_DIRECT_CALLS=1` (set by `tools/windows-env.ps1`). Each emitted call is
+guarded by one byte per chunk, `dolrecomp_chunk_callable[]`, which the module exports and
+the runtime keeps up to date: a chunk is callable only while its code is verified, it is
+not in a REL, and it holds no mod hook, forced-fallback range or the idle-skip PC.
+Anything else goes through the dispatcher as before, so the mod and self-modifying-code
+checks keep working. Here 249 of 341 chunks are callable. Pull-back throws were verified
+on the recompiled code with direct calls on (press, release, strength and grade 3 all
+logged). macOS does not turn it on yet; it is untested there.
+
+PGO did nothing measurable, unlike the +10 to 22% other ports report. `pgo-run` also
+replaced CFLAGS (and so `-march`) with its own flags;
+`runner-port-direct-calls-and-pgo-cflags.patch` fixes that, and adds
+`DOLRECOMP_C_DIRECT_CALLS` to the module cache key.
+
+The recompiled code still averages about 51 FPS in this spot, so JIT mode (60 FPS locked)
+stays the Windows default.
+
 ## How JIT mode works
 
 `STATICRECOMP_JIT=1` (x86-64 only) makes `StaticRecompCore` hand all guest code to the Jit64
@@ -102,17 +133,13 @@ as we found, theirs does not run mod hooks.
 
 Roughly in order of expected value against effort.
 
-1. **Direct calls between chunks.** DolRecomp can emit a guest `bl` into another chunk as
-   a direct C call (`emit_set_chunk_table()` in `src/backend/emitter.c`), but
-   `src/app/pipeline.c` never calls it, so every call and return goes back through the
-   runtime's dispatcher. The SpongeBob port measured 54.6 to 59.7 FPS from turning it on;
-   the Rumble port extended it to `bctrl`. It bypasses the mod hook check, so hooked targets
-   must be left out or guarded cheaply (a Mario Galaxy port saw no gain because its guard
-   cost as much as the dispatch), and RELs need checking.
-2. **Profile-guided optimization.** `moderngekko-port pgo-run` builds an instrumented
-   module; play from the save state, then rebuild with the profile. Other ports report +10
-   to 22%. VS's LLVM ships `llvm-profdata` and the profile runtime. Note that `port run`
-   activates its own non-PGO build, so run the PGO module with the runner's `--module`.
+1. **Extend direct calls to `bctrl`.** Done for `bl` (third round, +34%). The Rumble port
+   extended them to `bctrl`, the virtual calls this C++ game makes everywhere; those still
+   go through the dispatcher here, and so do returns through `blr`.
+2. **Find out why PGO did nothing.** Check that the profile reached the link
+   (`llvm-profdata show`) and that ThinLTO used it. Other ports report +10 to 22%. Note
+   that `port run` activates its own non-PGO build, so run the PGO module with the
+   runner's `--module`.
 3. **Dispatch chaining (Mario Party 7, commit 2300dfdb).** Instead of returning to the
    runtime after every chunk, the module chains straight into the next verified chunk until
    a cycle budget runs out. It reported dispatch overhead going from 48 to 4000 cycles per

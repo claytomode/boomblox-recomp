@@ -1,0 +1,166 @@
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
+index adca903..a1d26c9 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.cpp
+@@ -256,6 +256,15 @@ void StaticRecompCore::Init()
+ void StaticRecompCore::Shutdown()
+ {
+   g_static_recomp_core = nullptr;
++  if (m_chunk_callable)
++  {
++    const auto callable = std::count_if(m_chunk_state.begin(), m_chunk_state.end(),
++                                        [this, i = size_t{0}](u8) mutable {
++                                          return m_chunk_callable[i++] != 0;
++                                        });
++    std::fprintf(stderr, "[staticrecomp] direct calls: %lld of %zu chunks callable\n",
++                 static_cast<long long>(callable), m_chunk_state.size());
++  }
+   std::fprintf(stderr,
+                "[staticrecomp] shutdown: native=%llu fallback=%llu native_exc=%llu hook_fb=%llu "
+                "smc_failed=%u verifications=%llu reverify_events=%llu bursts=%llu cycles=%llu\n",
+@@ -362,6 +371,20 @@ void StaticRecompCore::LoadModule()
+   m_has_rel_modules = desc->num_rel_modules != 0;
+   m_chunk_state.assign(desc->num_chunk_ranges, CHUNK_UNVERIFIED);
+   m_chunk_host_call_state.assign(desc->num_chunk_ranges, 0);
++  m_chunk_callable = nullptr;
++  if (m_library.IsOpen())
++  {
++    using GetCallable = u8* (*)(u32*);
++    const auto get_callable =
++        reinterpret_cast<GetCallable>(m_library.GetSymbolAddress("staticrecomp_chunk_callable"));
++    u32 callable_count = 0;
++    u8* callable = get_callable ? get_callable(&callable_count) : nullptr;
++    if (callable && callable_count == desc->num_chunk_ranges)
++    {
++      std::fill(callable, callable + callable_count, u8{0});
++      m_chunk_callable = callable;
++    }
++  }
+   m_effective_chunk_hashes.assign(desc->chunk_hashes,
+                                   desc->chunk_hashes + desc->num_chunk_ranges);
+   m_chunk_rel_sections.assign(desc->num_chunk_ranges, -1);
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
+index 1d61aca..61072d5 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore.h
+@@ -135,6 +135,7 @@ private:
+   bool IsForcedFallbackAddress(u32 address) const;
+   bool ChunkContainsHostCall(u32 index) const;
+   void VerifyChunk(u32 index);
++  void UpdateChunkCallable(u32 index);
+   bool ResolveNativeAddress(u32 runtime_address, u32* linked_address, u32* rel_section_index);
+   bool ResolveRuntimeAddress(u32 linked_address, u32* runtime_address) const;
+   u32 TranslateRelAddress(u32 linked_address);
+@@ -191,6 +192,9 @@ private:
+   // D4 guard state: parallel to m_module->chunk_ranges.
+   std::vector<u8> m_chunk_state;
+   mutable std::vector<u8> m_chunk_host_call_state;
++  // The module's direct-call table (staticrecomp_chunk_callable), parallel to
++  // m_chunk_state, or null when the module has none.
++  u8* m_chunk_callable = nullptr;
+   std::vector<StaticRecompRange> m_forced_fallback_ranges;
+   struct ActiveRelSection
+   {
+diff --git a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_SMC.cpp b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_SMC.cpp
+index 491c57e..15679e8 100644
+--- a/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_SMC.cpp
++++ b/Source/Core/Core/PowerPC/StaticRecomp/StaticRecompCore_SMC.cpp
+@@ -97,6 +97,7 @@ void StaticRecompCore::RefreshRelSections()
+       --m_failed_chunks;
+     m_chunk_state[i] = CHUNK_UNVERIFIED;
+     m_effective_chunk_hashes[i] = m_module->chunk_hashes[i];
++    UpdateChunkCallable(i);
+   }
+ }
+ 
+@@ -293,6 +294,7 @@ void StaticRecompCore::VerifyChunk(u32 index)
+   if (runtime_start < 0x80000000u || offset >= ram_size || length > ram_size - offset)
+   {
+     m_chunk_state[index] = CHUNK_FAILED;
++    UpdateChunkCallable(index);
+     ++m_failed_chunks;
+     ERROR_LOG_FMT(POWERPC, "StaticRecomp: chunk [0x{:08X},0x{:08X}) outside guest RAM",
+                   chunk.start, chunk.end);
+@@ -314,10 +316,12 @@ void StaticRecompCore::VerifyChunk(u32 index)
+   if (hash == m_effective_chunk_hashes[index])
+   {
+     m_chunk_state[index] = CHUNK_VERIFIED;
++    UpdateChunkCallable(index);
+   }
+   else
+   {
+     m_chunk_state[index] = CHUNK_FAILED;
++    UpdateChunkCallable(index);
+     ++m_failed_chunks;
+     std::fprintf(stderr,
+                  "[staticrecomp] SMC: chunk [0x%08X,0x%08X) hash mismatch; interpreter until "
+@@ -367,7 +371,29 @@ void StaticRecompCore::OnICacheInvalidate(u32 address, u32 length)
+       if (m_chunk_state[i] == CHUNK_FAILED)
+         --m_failed_chunks;
+       m_chunk_state[i] = CHUNK_UNVERIFIED;
++      UpdateChunkCallable(i);
+       ++m_reverify_events;
+     }
+   }
+ }
++
++// A direct call from generated code into a chunk skips the dispatcher: its code
++// verification, the mod host-call check and idle skipping. So a chunk is
++// callable only while verified, outside any REL, free of mod hooks and forced
++// fallback ranges, and not holding the idle-skip PC.
++void StaticRecompCore::UpdateChunkCallable(u32 index)
++{
++  if (!m_chunk_callable || index >= m_chunk_state.size())
++    return;
++  const StaticRecompRange& chunk = m_module->chunk_ranges[index];
++  bool callable = m_chunk_state[index] == CHUNK_VERIFIED &&
++                  (index >= m_chunk_rel_sections.size() || m_chunk_rel_sections[index] < 0) &&
++                  !(m_idle_pc >= chunk.start && m_idle_pc < chunk.end) &&
++                  !ChunkContainsHostCall(index);
++  for (const StaticRecompRange& range : m_forced_fallback_ranges)
++  {
++    if (callable && range.start < chunk.end && chunk.start < range.end)
++      callable = false;
++  }
++  m_chunk_callable[index] = callable ? 1 : 0;
++}
+diff --git a/module-template/module.exports b/module-template/module.exports
+index 6a4e9ca..3615437 100644
+--- a/module-template/module.exports
++++ b/module-template/module.exports
+@@ -1,6 +1,7 @@
+ {
+   global:
+     staticrecomp_get_module;
++    staticrecomp_chunk_callable;
+     /* The lockstep verifier dlsym's this to install the module's RAM write
+        journal. Without it StaticRecompLockstepVerifier::Init() prints
+        "module lacks ppc_set_mem_write_journal export" and silently disables
+diff --git a/module-template/module_export.c b/module-template/module_export.c
+index 04bce0b..659ab57 100644
+--- a/module-template/module_export.c
++++ b/module-template/module_export.c
+@@ -89,6 +89,13 @@ static void chassis_on_state_loaded(CPUState* ctx)
+ 
+ #include "module_tables.inc"
+ 
++// Direct calls between chunks (DolRecomp, DOLRECOMP_C_DIRECT_CALLS=1). Generated
++// code calls straight into another chunk only while that chunk's byte here is
++// set; the chassis sets it once the chunk's code is verified and clears it on
++// invalidation, and never sets it for chunks holding a mod hook or the idle-skip
++// PC. All zero (no chassis support) behaves exactly like a module without them.
++unsigned char dolrecomp_chunk_callable[MODULE_CHUNK_RANGE_COUNT];
++
+ static const StaticRecompModuleDesc s_desc = {
+     STATICRECOMP_ABI_VERSION,
+     GXRUNTIME_CPU_ABI_VERSION,
+@@ -118,3 +125,9 @@ RECOMP_MODULE_EXPORT const StaticRecompModuleDesc* staticrecomp_get_module(void)
+ {
+     return &s_desc;
+ }
++
++RECOMP_MODULE_EXPORT unsigned char* staticrecomp_chunk_callable(u32* count)
++{
++    *count = MODULE_CHUNK_RANGE_COUNT;
++    return dolrecomp_chunk_callable;
++}

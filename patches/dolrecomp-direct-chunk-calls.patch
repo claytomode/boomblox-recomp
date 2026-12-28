@@ -1,0 +1,116 @@
+diff --git a/src/app/pipeline.c b/src/app/pipeline.c
+index 512d020..a4d52e1 100644
+--- a/src/app/pipeline.c
++++ b/src/app/pipeline.c
+@@ -1254,6 +1254,37 @@ int emit_code_sections_split(const LoadedCodeSection* sections,
+     FunctionList funcs = {0};
+     SMCAnalysis smc = {0};
+ 
++    // Direct calls between chunks (opt-in): the emitter needs every chunk's start
++    // address, in the same sorted order as the module's chunk range table, before
++    // any chunk is written. Only the main executable's code sections take part.
++    u32* direct_starts = NULL;
++    u32 direct_count = 0;
++    {
++        const char* direct = getenv("DOLRECOMP_C_DIRECT_CALLS");
++        if (direct && direct[0] == '1') {
++            u32 total = 0;
++            for (u32 s = 0; s < section_count; s++)
++                if (sections[s].size && sections[s].data &&
++                    strcmp(sections[s].label, "text") == 0)
++                    total += (sections[s].size / 4u + chunk_instructions - 1u) /
++                             chunk_instructions;
++            direct_starts = total ? (u32*)malloc(total * sizeof(u32)) : NULL;
++            for (u32 s = 0; direct_starts && s < section_count; s++) {
++                if (!sections[s].size || !sections[s].data ||
++                    strcmp(sections[s].label, "text") != 0)
++                    continue;
++                for (u32 i = 0; i < sections[s].size / 4u; i += chunk_instructions)
++                    direct_starts[direct_count++] = sections[s].address + i * 4u;
++            }
++            for (u32 i = 1; i < direct_count; i++)   // insertion sort; a few hundred
++                for (u32 j = i; j > 0 && direct_starts[j - 1] > direct_starts[j]; j--) {
++                    u32 t = direct_starts[j]; direct_starts[j] = direct_starts[j - 1];
++                    direct_starts[j - 1] = t;
++                }
++            printf("direct calls between chunks: %u chunks\n", direct_count);
++        }
++    }
++
+     for (u32 s = 0; s < section_count; s++) {
+         const LoadedCodeSection* section = &sections[s];
+         if (section->size == 0 || !section->data) continue;
+@@ -1398,6 +1429,8 @@ int emit_code_sections_split(const LoadedCodeSection* sections,
+             file_count++;
+         }
+ 
++        emit_set_chunk_table(strcmp(section->label, "text") == 0 ? direct_starts : NULL,
++                             direct_count);
+         u32 active_jobs = effective_chunk_jobs(section_job_count, jobs);
+         printf("  writing %u chunks with %u job%s\n",
+                section_job_count, active_jobs, active_jobs == 1 ? "" : "s");
+@@ -1415,6 +1448,8 @@ int emit_code_sections_split(const LoadedCodeSection* sections,
+         free(insts);
+     }
+ 
++    emit_set_chunk_table(NULL, 0);
++    free(direct_starts);
+     {
+         char smc_report_path[1100];
+         if (snprintf(smc_report_path, sizeof(smc_report_path), "%s_smc.txt", stem) >=
+diff --git a/src/backend/emitter.c b/src/backend/emitter.c
+index d98176a..219da6b 100644
+--- a/src/backend/emitter.c
++++ b/src/backend/emitter.c
+@@ -340,6 +340,22 @@ static u32 chunk_start_for(u32 addr) {
+     return lo ? g_chunk_starts[lo - 1u] : 0;
+ }
+ 
++// Index of that chunk in the sorted table (which matches the module's chunk
++// range table), or -1.
++static int chunk_index_for(u32 addr) {
++    if (!g_chunk_starts || !g_chunk_count)
++        return -1;
++    u32 lo = 0, hi = g_chunk_count;
++    while (lo < hi) {
++        u32 mid = lo + (hi - lo) / 2u;
++        if (g_chunk_starts[mid] <= addr)
++            lo = mid + 1u;
++        else
++            hi = mid;
++    }
++    return lo ? (int)(lo - 1u) : -1;
++}
++
+ 
+ // A cross-chunk `bl` whose target chunk is known: call it directly instead of
+ // returning to the chassis. The chassis round trip costs two rel-section scans,
+@@ -358,13 +374,17 @@ static bool emit_cross_chunk_call(FILE* out, const PPCInst* inst,
+     u32 target_chunk = chunk_start_for(inst->branch_target);
+     if (!target_chunk)
+         return false;
++    int target_index = chunk_index_for(inst->branch_target);
+     // Without a local continuation label there is nothing to resume into, so
+     // the call would buy nothing over the plain return.
+     if (!branch_target_is_local(func_start, func_end, continuation))
+         return false;
+ 
+     fprintf(out, "            ctx->pc = 0x%08Xu;\n", inst->branch_target);
+-    fprintf(out, "            if (dolrecomp_call_enter()) {\n");
++    // The chassis marks a chunk callable only while its code is verified and it
++    // holds no mod hook or idle-skip PC; otherwise the call takes the chassis path.
++    fprintf(out, "            if (dolrecomp_chunk_callable[%d] && dolrecomp_call_enter()) {\n",
++            target_index);
+     fprintf(out, "                void func_%08X(CPUState* ctx);\n", target_chunk);
+     fprintf(out, "                func_%08X(ctx);\n", target_chunk);
+     fprintf(out, "                dolrecomp_call_leave();\n");
+@@ -509,6 +529,9 @@ void emit_header_for_cpu(FILE* out, DolRecompCPU cpu) {
+         "#define DOLRECOMP_C_MAX_CALL_DEPTH 24\n"
+         "#endif\n"
+         "extern unsigned dolrecomp_call_depth;\n"
++        "/* One byte per chunk, set by the chassis: nonzero when a direct call into\n"
++        "   that chunk is safe (verified code, no mod hook, no idle-skip PC). */\n"
++        "extern unsigned char dolrecomp_chunk_callable[];\n"
+         "static inline int dolrecomp_call_enter(void) {\n"
+         "    if (dolrecomp_call_depth >= (unsigned)DOLRECOMP_C_MAX_CALL_DEPTH)\n"
+         "        return 0;\n"
