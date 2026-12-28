@@ -267,7 +267,7 @@ def fit_to_size(data, flags, size):
         return fit_in_place(packed, size)
     except ValueError:
         pass
-    lo, hi = 0, len(data)              # longest prefix whose stream still fits
+    lo, hi = 0, len(data)              # a long prefix whose stream still fits
     best = packed
     while lo < hi:
         mid = (lo + hi + 1) // 2

@@ -137,6 +137,15 @@ def test_encoder_stays_inside_the_game_window(name):
     assert max_backref(packed) < 0x4000
 
 
+def test_repeat_exactly_one_window_back_is_not_referenced():
+    # A repeat exactly 0x4000 bytes back is just outside the window.
+    rng = random.Random(9)
+    block = bytes(rng.randrange(256) for _ in range(0x4000))
+    packed = rpk.refpack_compress(block + block[:100])
+    assert rpk.refpack(packed) == block + block[:100]
+    assert max_backref(packed) < 0x4000
+
+
 def test_far_repeat_is_not_referenced():
     # The repeat sits 20 KB back, past the 16 KiB window: it must come out as
     # literals, so the stream is at least as long as the noise it holds.
@@ -218,6 +227,12 @@ def test_fit_in_place_splits_each_run_once_first():
     longer = rpk.fit_in_place(packed, len(packed) + 2)
     assert rpk.refpack(longer) == data
     assert literal_runs(longer) == [4, 12, 4, 12]
+    # With more runs than bytes needed, the earliest runs are split.
+    three = bytes(range(16)) * 2 + bytes(range(50, 66)) * 2 + bytes(range(100, 116))
+    packed3 = rpk.refpack_compress(three)
+    assert literal_runs(packed3) == [16, 16, 16]
+    assert literal_runs(rpk.fit_in_place(packed3, len(packed3) + 1)) == [4, 12, 16, 16]
+    assert literal_runs(rpk.fit_in_place(packed3, len(packed3) + 2)) == [4, 12, 4, 12, 16]
     # Needing more than one per run goes on, earliest first.
     longest = rpk.fit_in_place(packed, len(packed) + 4)
     assert rpk.refpack(longest) == data
