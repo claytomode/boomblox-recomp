@@ -533,7 +533,8 @@ with `lab/name` copied from that level (`"$TYPE_LAB_GENERIC_NIGHT"`). What happe
 - It loaded with 3 `MobileBlock`s and 1 `GoalBlock`, as `lvl.py blocks` predicts, and the
   goal sat on the slabs without ending the level.
 - Three throws that missed ended it with "NICE TRY!" (the failure).
-- One throw that knocked the goal off ended it with the medal screen: "1 Throw", "GOLD!".
+- One throw that knocked the goal off ended it with the medal screen: "1 Throw",
+  "GOLD!".
 
 The tested file had CRLF line endings after the first line, like the shipped files (a
 copy of the block below has LF endings; whether LF loads is untested).

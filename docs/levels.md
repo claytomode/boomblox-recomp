@@ -264,7 +264,8 @@ GAME_DIR=$PWD/build/mygame tools/run.sh
 ```
 
 NAME is the end of the asset's name as `rpk.py list` prints it; `/` may be used for `\`.
-It must match exactly one asset: 15 level names are also the end of another's (for
+It must match exactly one asset: 9 level names (and 6 stack names) are also the end of
+another's (for
 example `Bluster.compressed.lvl`), so give the folder too
 (`campaign_medieval/Bluster.compressed.lvl`).
 
@@ -289,8 +290,6 @@ are how the writer keeps to what the shipped archives do:
   32-byte boundaries) and the original end padding survive. A rebuild that changes
   nothing unpacks byte for byte the same as the original, checked for `Levels.rpk` and
   `Shell.rpk`. Only `Levels.rpk` has been loaded in the game.
-- **A name must match one asset.** `replace` refuses a name that is the end of more than
-  one asset name (`confirmation.compressed.screen` also ends `rulesconfirmation...`).
 - **Symlinked sub-folders are not read.** A disc folder whose `files/`, `sys/` and other
   entries were symlinks gave "The disc could not be read" [V]. The runtime builds the
   file table with a recursive directory scan that does not follow directory links

@@ -18,11 +18,11 @@ of the output buffer, every shipped stream's writer would run 2 to 26 bytes
 past its unread input (in_place_margin is -2 to -26; it can never be above 0,
 since the end code makes it 0). So if the game decompresses in place, it
 leaves some slack, and the shipped streams sit close to that limit; a stream
-that compressed better would use more of it. That is inferred, not tested. So the stream is
-lengthened to the original's size by splitting literal runs at its start, and
-its margin is checked against the original's. A result larger than the original is
-refused: it would need a new size in the disc's file table (sys/fst.bin) and
-a check that the game's buffer still fits.
+that compressed better would use more of it. That is inferred, not tested.
+So the stream is lengthened to the original's size by splitting literal runs
+at its start, and its margin is checked against the original's. A result
+larger than the original is refused: it would need a new size in the disc's
+file table (sys/fst.bin) and a check that the game's buffer still fits.
 
 An .rpk is one EA RefPack stream holding big-endian chunks (STRM, AGRP, GHDR,
 ASET, STRS). Each ASET names an asset by an absolute offset and size in the
@@ -290,7 +290,7 @@ def rebuild(buf, replacements):
             out += bytes(nxt + shift - len(out))
     missing = set(replacements) - done
     if missing:
-        raise ValueError(f"no asset ends with {sorted(missing)}")
+        raise ValueError("no asset ends with " + ", ".join(sorted(missing)))
     total = end + shift
     struct.pack_into(">I", out, 4, total)                           # STRM size
     struct.pack_into(">I", out, data_chunk + 4, total - data_chunk)  # DATA size
@@ -346,10 +346,13 @@ def main():
         if "build" not in os.path.normpath(out).split(os.sep):
             sys.exit("write to a folder under build/: the archive is game data")
         raw = open(src, "rb").read()
+        keys = [pairs[k].replace("/", "\\") for k in range(0, len(pairs), 2)]
+        if len(set(keys)) != len(keys):
+            sys.exit("the same NAME is given twice")
         try:
-            new = rebuild(load(src), {pairs[k].replace("/", "\\"): open(pairs[k + 1], "rb").read()
-                                      for k in range(0, len(pairs), 2)})
-        except ValueError as e:
+            new = rebuild(load(src), {key: open(pairs[k * 2 + 1], "rb").read()
+                                      for k, key in enumerate(keys)})
+        except (ValueError, OSError) as e:
             sys.exit(str(e))
         packed = refpack_compress(new, raw[0] if raw[1] == 0xFB else 0x15)
         if refpack(packed) != new:
